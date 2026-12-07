@@ -3,15 +3,21 @@ package com.gtladd.gtladditions.api.machine.mutable
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.multiblock.CoilWorkableElectricMultiblockMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
-import com.gtladd.gtladditions.api.machine.IWirelessThreadModifierParallelMachine
+import com.gtladd.gtladditions.api.machine.IConcurrentMachine
+import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
+import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic
+import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 import kotlin.math.min
 import kotlin.math.pow
 
 open class MutableCoilElectricMultiblockMachine(holder: IMachineBlockEntity) :
     CoilWorkableElectricMultiblockMachine(holder),
-    IWirelessThreadModifierParallelMachine {
+    IWirelessElectricMultiblockMachine,
+    IThreadModifierMachine,
+    IConcurrentMachine,
+    ParallelMachine {
 
     private var threadPartMachine: IThreadModifierPart? = null
 

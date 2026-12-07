@@ -6,6 +6,8 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper
 import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gtladd.gtladditions.api.machine.IGTLAddMultiRecipeMachine
+import com.gtladd.gtladditions.api.machine.logic.concurrent.ConcurrentRecipeEngine
+import com.gtladd.gtladditions.api.machine.logic.concurrent.IConcurrentRecipeLogic
 import com.gtladd.gtladditions.api.machine.multiblock.GTLAddWorkableElectricMultipleRecipesMachine
 import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler
 import com.gtladd.gtladditions.api.recipe.WirelessGTRecipe
@@ -13,8 +15,10 @@ import com.gtladd.gtladditions.common.data.ParallelData
 import com.gtladd.gtladditions.integration.gtlcore.monitor.BatchMonitorInputs
 import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import it.unimi.dsi.fastutil.longs.LongBooleanPair
+import it.unimi.dsi.fastutil.longs.LongLongPair
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import org.gtlcore.gtlcore.api.machine.ISuspendableMachine
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe
@@ -23,13 +27,17 @@ import org.gtlcore.gtlcore.api.recipe.RecipeResult
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.*
 import org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic
 import org.gtlcore.gtlcore.integration.monitor.MachineMonitorEntries
+import org.gtlcore.gtlcore.utils.NumberUtils
 import java.math.BigInteger
 import java.util.*
 import java.util.function.BiPredicate
 import java.util.function.Predicate
 
-open class GTLAddMultipleRecipesLogic : MultipleRecipesLogic {
+open class GTLAddMultipleRecipesLogic :
+    MultipleRecipesLogic,
+    IConcurrentRecipeLogic {
     private var batchMonitorInputs: BatchMonitorInputs? = null
+    private val concurrent = ConcurrentRecipeEngine(this, this)
     protected val limited: IGTLAddMultiRecipeMachine
     protected val recipeCheck: BiPredicate<GTRecipe, IRecipeLogicMachine>?
     protected val beforeWorking: Predicate<IRecipeLogicMachine>?
@@ -69,6 +77,7 @@ open class GTLAddMultipleRecipesLogic : MultipleRecipesLogic {
         if (match != null && matchRecipeOutput(machine, match)) {
             setupRecipe(match)
         }
+        recipeDirty = false
         pruneMonitorInputs()
     }
 
@@ -81,9 +90,12 @@ open class GTLAddMultipleRecipesLogic : MultipleRecipesLogic {
             status = Status.SUSPEND
             suspendableMachine.`gtlcore$setSuspendAfterFinish`(false)
         } else {
-            getGTRecipe()?.takeIf { matchRecipeOutput(machine, it) }?.let {
-                setupRecipe(it)
-                if (isWorking && progress == 0 && duration > 0) return
+            // With a Compressed Astral Array the next tick switches to concurrent processes instead.
+            if (!isConcurrentEnabled()) {
+                getGTRecipe()?.takeIf { matchRecipeOutput(machine, it) }?.let {
+                    setupRecipe(it)
+                    if (isWorking && progress == 0 && duration > 0) return
+                }
             }
             status = Status.IDLE
         }
@@ -134,11 +146,13 @@ open class GTLAddMultipleRecipesLogic : MultipleRecipesLogic {
 
     override fun interruptRecipe() {
         batchMonitorInputs = null
+        concurrent.clear()
         super.interruptRecipe()
     }
 
     override fun resetRecipeLogic() {
         batchMonitorInputs = null
+        concurrent.clear()
         super.resetRecipeLogic()
     }
 
@@ -216,16 +230,19 @@ open class GTLAddMultipleRecipesLogic : MultipleRecipesLogic {
     protected open fun lookupRecipeIterator(): Set<GTRecipe> = if (isLock) {
         when {
             lockRecipe == null -> {
-                lockRecipe = machine.recipeType.lookup.find(machine, this::checkRecipe)
+                lockRecipe = findLockRecipe()
                 lockRecipe?.let { Collections.singleton(it) } ?: emptySet()
             }
             checkRecipe(lockRecipe) -> Collections.singleton(lockRecipe)
             else -> emptySet()
         }
     } else {
-        machine.recipeType.lookup.getRecipeIterator(machine, this::checkRecipe).asSequence()
-            .toCollection(ObjectOpenHashSet())
+        matchingRecipes().asSequence().toCollection(ObjectOpenHashSet())
     }
+
+    protected open fun matchingRecipes(): Iterator<GTRecipe> = machine.recipeType.lookup.getRecipeIterator(machine, this::checkRecipe)
+
+    protected open fun findLockRecipe(): GTRecipe? = machine.recipeType.lookup.find(machine, this::checkRecipe)
 
     protected open fun checkRecipe(recipe: GTRecipe): Boolean = matchRecipe(machine, recipe) &&
         IGTRecipe.of(recipe).euTier <= getMachine().tier &&
@@ -240,6 +257,77 @@ open class GTLAddMultipleRecipesLogic : MultipleRecipesLogic {
     }
 
     protected open fun getMaxParallel(recipe: GTRecipe, limit: Long): Long = IParallelLogic.getMaxParallel(this.machine, recipe, limit)
+
+    // ========================================
+    // CONCURRENT MODE
+    // ========================================
+
+    override fun serverTick() {
+        if (!concurrent.isEnabled) return super.serverTick()
+        if (!concurrent.serverTick()) {
+            subscription?.unsubscribe()
+            subscription = null
+        }
+    }
+
+    override fun updateTickSubscription() {
+        concurrent.markLookupPending()
+        super.updateTickSubscription()
+    }
+
+    override fun getConcurrentEngine(): ConcurrentRecipeEngine = concurrent
+
+    override fun getConcurrentRecipes(): Iterator<GTRecipe> = if (isLock) {
+        val locked = lockRecipe
+        when {
+            locked == null -> {
+                val found = findLockRecipe()
+                lockRecipe = found
+                if (found != null && (allowsConcurrentRecipeRepeats() || !concurrent.isRecipeActive(found.id))) {
+                    Collections.singleton(found).iterator()
+                } else {
+                    Collections.emptyIterator()
+                }
+            }
+
+            checkConcurrentCandidate(locked) -> Collections.singleton(locked).iterator()
+            else -> Collections.emptyIterator()
+        }
+    } else {
+        concurrentLookupRecipes()
+    }
+
+    protected fun checkConcurrentCandidate(recipe: GTRecipe): Boolean =
+        (allowsConcurrentRecipeRepeats() || !concurrent.isRecipeActive(recipe.id)) && checkRecipe(recipe)
+
+    protected open fun concurrentLookupRecipes(): Iterator<GTRecipe> =
+        machine.recipeType.lookup.getRecipeIterator(machine, ::checkConcurrentCandidate)
+
+    override fun canStartConcurrent(): Boolean = beforeWorking == null || beforeWorking.test(machine)
+
+    override fun getConcurrentParallels(recipe: GTRecipe): LongLongPair =
+        LongLongPair.of(getMaxParallel(recipe, Long.MAX_VALUE), getConcurrentProcessParallel(recipe))
+
+    protected open fun getConcurrentProcessParallel(recipe: GTRecipe): Long =
+        NumberUtils.saturatedMultiply(parallel.maxParallel.toLong(), getMultipleThreads().toLong())
+
+    override fun getConcurrentEnergyReduction(): Double = reductionEUt
+
+    override fun getConcurrentDurationReduction(): Double = reductionDuration
+
+    // ========================================
+    // PERSISTENCE
+    // ========================================
+
+    override fun saveCustomPersistedData(tag: CompoundTag, forDrop: Boolean) {
+        super.saveCustomPersistedData(tag, forDrop)
+        if (!forDrop) concurrent.save(tag)
+    }
+
+    override fun loadCustomPersistedData(tag: CompoundTag) {
+        super.loadCustomPersistedData(tag)
+        concurrent.load(tag)
+    }
 
     companion object {
         private const val MAX_THREADS = 128L

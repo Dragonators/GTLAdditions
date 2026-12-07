@@ -4,6 +4,7 @@ import com.gregtechceu.gtceu.api.GTValues
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability
+import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.chance.boost.ChanceBoostFunction
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
@@ -19,6 +20,7 @@ import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
 import org.gtlcore.gtlcore.api.machine.trait.MEPatternRecipeHandlePart
 import org.gtlcore.gtlcore.api.machine.trait.RecipeHandlePart
+import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
 import org.gtlcore.gtlcore.utils.NumberUtils
 import org.gtlcore.gtlcore.utils.datastructure.Int128
@@ -37,6 +39,20 @@ object ChanceParallelLogic {
             this.amount += amount
         }
     }
+
+    fun <M> getMaxParallel(
+        machine: M,
+        recipe: GTRecipe,
+        parallelAmount: Long
+    ): Long where M : ParallelMachine, M : IRecipeLogicMachine = getMaxParallel(
+        machine,
+        recipe,
+        parallelAmount,
+        machine.recipeLogic.chanceCaches,
+        recipe.type.chanceFunction,
+        IGTRecipe.of(recipe).euTier,
+        machine.chanceTier
+    )
 
     fun getMaxParallel(
         holder: ParallelMachine,

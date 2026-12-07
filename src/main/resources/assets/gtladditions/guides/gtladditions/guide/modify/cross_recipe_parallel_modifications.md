@@ -14,7 +14,6 @@ item_ids:
   - gtceu:suprachronal_assembly_line
   - gtceu:nano_core
   - gtceu:uev_compressed_fusion_reactor
-  - gtceu:large_recycler
   - gtceu:advanced_sps_crafting
   - gtceu:petrochemical_plant
   - gtceu:wood_distillation
@@ -58,7 +57,6 @@ These existing multiblocks can gain or enhance cross-recipe parallel processing 
 * <ItemLink id="gtceu:suprachronal_assembly_line" />: base multiplier 1.
 * <ItemLink id="gtceu:nano_core" />: base multiplier 1.
 * <ItemLink id="gtceu:uev_compressed_fusion_reactor" />: base multiplier 2.
-* <ItemLink id="gtceu:large_recycler" />: base multiplier 2048.
 * <ItemLink id="gtceu:advanced_sps_crafting" />: base multiplier 1.
 * <ItemLink id="gtceu:petrochemical_plant" />: base multiplier 32.
 * <ItemLink id="gtceu:wood_distillation" />: base multiplier 128.

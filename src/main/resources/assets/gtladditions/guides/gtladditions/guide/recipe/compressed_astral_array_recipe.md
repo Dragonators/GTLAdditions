@@ -27,4 +27,15 @@ item_ids:
 
 </Column>
 
+<Column gap="2" fullWidth={true}>
+
+## Concurrent Mode
+
+* Placing 1 <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} /> in the compressed array slot of the <ItemLink id="gtladditions:thread_modifier_hatch" /> automatically upgrades compatible multiblock machines to Concurrent Mode;
+* Placing it in the internal controller slot of <ItemLink id="gtladditions:taixu_turbid_array" /> also enables Concurrent Mode while keeping 100% success rates.
+* Up to 64 recipes each hold a concurrent process and run independently and asynchronously.
+* See <ItemLink id="gtladditions:thread_modifier_hatch" /> for the detailed rules.
+
+</Column>
+
 </Column>

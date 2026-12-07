@@ -23,10 +23,7 @@ import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
-import org.gtlcore.gtlcore.api.machine.ISuspendableMachine
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
-import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.handleRecipeOutput
-import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.matchRecipeOutput
 import org.gtlcore.gtlcore.common.data.GTLRecipeModifiers
 import org.gtlcore.gtlcore.utils.Registries.getItem
 import org.gtlcore.gtlcore.utils.Registries.getItemStack
@@ -50,6 +47,7 @@ class BiologicalSimulationLaboratory(holder: IMachineBlockEntity) :
                 override fun getSlotLimit(slot: Int): Int = 1
                 override fun onContentsChanged() {
                     recalculateParameters()
+                    if (!isRemote && isFormed) onConcurrentStateChanged()
                 }
             }
         }
@@ -77,6 +75,11 @@ class BiologicalSimulationLaboratory(holder: IMachineBlockEntity) :
     }
 
     fun isMultiRecipeEnabled(): Boolean = isMultiRecipe
+
+    fun hasNanCertificate(): Boolean = NAN_CERTIFICATE.`is`(machineStorage.storage.getStackInSlot(0).item)
+
+    // Concurrent mode needs the multi-recipe mode of the Nan Certificate.
+    override fun isConcurrentEnabled(): Boolean = hasNanCertificate() && super.isConcurrentEnabled()
 
     override fun createUIWidget(): Widget {
         val widget = super.createUIWidget()
@@ -119,6 +122,7 @@ class BiologicalSimulationLaboratory(holder: IMachineBlockEntity) :
         maxParallels = maxParallel
         reductionEUt = reductionEut
         this@BiologicalSimulationLaboratory.reductionDuration = reductionDuration
+        getRecipeLogic().setReduction(reductionEut, reductionDuration)
     }
 
     override fun onMachineRemoved() = clearInventory(machineStorage)
@@ -131,25 +135,10 @@ class BiologicalSimulationLaboratory(holder: IMachineBlockEntity) :
 
         override fun getMachine(): BiologicalSimulationLaboratory = super.getMachine() as BiologicalSimulationLaboratory
 
-        override fun findAndHandleRecipe() {
-            lastRecipe = null
-            recipeStatus = null
-            val match = if (this.isNanCertificate) {
-                getGTRecipe()
-            } else {
-                this.oneRecipe
-            }
-            if (match != null && matchRecipeOutput(this.machine, match)) {
-                setupRecipe(match)
-            }
-            pruneMonitorInputs()
-        }
+        override fun getGTRecipe(): GTRecipe? = if (isNanCertificate) super.getGTRecipe() else oneRecipe
 
         val isNanCertificate: Boolean
-            get() {
-                val item = getMachine().machineStorage.storage.getStackInSlot(0)
-                return item.item == getItem("gtceu:nan_certificate")
-            }
+            get() = getMachine().hasNanCertificate()
 
         val oneRecipe: GTRecipe?
             get() {
@@ -169,26 +158,6 @@ class BiologicalSimulationLaboratory(holder: IMachineBlockEntity) :
                     lab.reductionDuration
                 )
             }
-
-        override fun onRecipeFinish() {
-            machine.afterWorking()
-            lastRecipe?.let { handleRecipeOutput(this.machine, it) }
-
-            val suspendableMachine = machine as? ISuspendableMachine
-            if (suspendableMachine?.`gtlcore$isSuspendAfterFinish`() == true) {
-                status = Status.SUSPEND
-                suspendableMachine.`gtlcore$setSuspendAfterFinish`(false)
-            } else {
-                (if (this.isNanCertificate) getGTRecipe() else this.oneRecipe)?.takeIf { matchRecipeOutput(machine, it) }?.let {
-                    setupRecipe(it)
-                    return
-                }
-                status = Status.IDLE
-            }
-            progress = 0
-            duration = 0
-            pruneMonitorInputs()
-        }
     }
 
     companion object {

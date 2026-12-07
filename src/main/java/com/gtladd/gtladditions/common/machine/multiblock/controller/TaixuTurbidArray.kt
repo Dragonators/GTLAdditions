@@ -7,15 +7,17 @@ import com.gregtechceu.gtceu.api.block.ICoilType
 import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.IO
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.gui.GuiTextures
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.MetaMachine
 import com.gregtechceu.gtceu.api.machine.feature.IMachineLife
+import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
-import com.gregtechceu.gtceu.api.recipe.content.Content
+import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient
 import com.gregtechceu.gtceu.common.block.CoilBlock
 import com.gregtechceu.gtceu.common.data.GTMaterials
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes
@@ -23,6 +25,8 @@ import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder
 import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.api.machine.IAstralArrayInteractionMachine
 import com.gtladd.gtladditions.api.machine.logic.AddMutableRecipesLogic
+import com.gtladd.gtladditions.api.machine.logic.concurrent.ConcurrentLookupScope
+import com.gtladd.gtladditions.api.machine.logic.concurrent.ConcurrentProcess
 import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler
 import com.gtladd.gtladditions.api.recipe.WirelessGTRecipe
 import com.gtladd.gtladditions.common.data.ParallelData
@@ -38,6 +42,8 @@ import com.lowdragmc.lowdraglib.misc.ItemStackTransfer
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
 import it.unimi.dsi.fastutil.longs.LongBooleanPair
+import it.unimi.dsi.fastutil.longs.LongLongPair
+import it.unimi.dsi.fastutil.objects.Object2LongMaps
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import net.minecraft.ChatFormatting
@@ -45,11 +51,14 @@ import net.minecraft.MethodsReturnNonnullByDefault
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
+import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
+import org.gtlcore.gtlcore.api.machine.trait.RecipeHandlePart
 import org.gtlcore.gtlcore.api.pattern.util.IValueContainer
 import org.gtlcore.gtlcore.api.recipe.IAdvancedContentModifier
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
+import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
 import org.gtlcore.gtlcore.common.data.GTLMaterials
 import org.gtlcore.gtlcore.utils.NumberUtils
 import org.gtlcore.gtlcore.utils.Registries
@@ -115,12 +124,50 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
 
     fun getRealParallel(): Long = maxParallel
 
+    /**
+     * Calculate parallelism for the single tag ingredient in a Chaos Weave recipe.
+     *
+     * - GTLCore's `IParallelLogic.calculate` stops at the first stack in its item map that matches the tag `Ingredient`.
+     *   Ordinary input buses and ME stocking buses can consume multiple matching stacks together. Counting only the
+     *   first can stall the recipe if that stack falls short of one craft, or leave a process underfilled.
+     * - For [RecipeHandlePart], sum all matching counts with saturating addition before dividing by the amount per craft.
+     * - For `MEPatternRecipeHandlePart`, delegate to [IParallelLogic.getMaxParallel] to keep pattern slots isolated.
+     */
+    private fun getInputParallel(recipe: GTRecipe, limit: Long): Long {
+        val handle = (this as IRecipeCapabilityMachine).getActiveRecipeHandle(recipe)
+        if (handle !is RecipeHandlePart) return IParallelLogic.getMaxParallel(this, recipe, limit)
+
+        val input = recipe.getInputContents(ItemRecipeCapability.CAP).single()
+        val ingredient = ItemRecipeCapability.CAP.of(input.content)
+        val required = when (ingredient) {
+            is LongIngredient -> ingredient.actualAmount
+            is SizedIngredient -> ingredient.amount.toLong()
+            else -> 1L
+        }
+
+        var available = 0L
+        val items = handle.getSelfContent(ItemRecipeCapability.CAP, needConfirmMEStock())
+        for (entry in Object2LongMaps.fastIterable(items)) {
+            if (ingredient.test(entry.key)) available = NumberUtils.saturatedAdd(available, entry.longValue)
+        }
+        return minOf(limit, available / required)
+    }
+
+    fun hasCompressedAstralArray(): Boolean =
+        COMPRESSED_ASTRAL_ARRAY_ITEM.`is`(machineStorage.storage.getStackInSlot(0).item)
+
+    override fun isConcurrentEnabled(): Boolean = hasCompressedAstralArray()
+
     // ==================== Life Cycle ====================
     private fun createMachineStorage(): NotifiableItemStackHandler {
         val handler = NotifiableItemStackHandler(this, 1, IO.NONE, IO.BOTH) { _ ->
             object : ItemStackTransfer(1) {
                 override fun onContentsChanged() {
                     recalculateItemCache()
+                    if (!isRemote && isRecipeLogicAvailable) {
+                        getRecipeLogic().setUseMultipleRecipes(astralArrayCount > 0 || hasCompressedAstralArray())
+                        onConcurrentStateChanged()
+                    }
                 }
             }
         }
@@ -148,7 +195,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
 
         recalculateAll()
 
-        if (astralArrayCount > 0) getRecipeLogic().setUseMultipleRecipes(true)
+        getRecipeLogic().setUseMultipleRecipes(astralArrayCount > 0 || hasCompressedAstralArray())
     }
 
     // ==================== GUI ====================
@@ -172,7 +219,8 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
         "gtceu.machine.taixu.storage.tooltip.3".toComponent,
         "gtceu.machine.taixu.storage.tooltip.4".toComponent,
         "gtceu.machine.taixu.storage.tooltip.5".toComponent,
-        "gtceu.machine.taixu.storage.tooltip.6".toComponent
+        "gtceu.machine.taixu.storage.tooltip.6".toComponent,
+        "gtceu.machine.taixu.storage.tooltip.7".toComponent
     )
 
     override fun addDisplayText(textList: MutableList<Component?>) {
@@ -218,7 +266,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
     private fun recalculateItemCache() {
         val itemStack = machineStorage.storage.getStackInSlot(0)
         val item = itemStack.item
-        val isAstralArray = ASTRAL_ARRAY_ITEM.`is`(item)
+        val isAstralArray = ASTRAL_ARRAY_ITEM.`is`(item) || COMPRESSED_ASTRAL_ARRAY_ITEM.`is`(item)
 
         val slotBonus = when {
             ENDERIUM_ITEM.`is`(item) -> ENDERIUM_BONUS * itemStack.count
@@ -339,6 +387,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
 
         // Constants - Recipe
         private const val RECIPE_DURATION = 100
+        private const val CONCURRENT_DURATION = 20
         private const val RECIPE_EU_MULTIPLIER = 524288L
 
         private val coil: Lazy<Array<Int>> = lazyOf(
@@ -353,6 +402,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
         private val SPACETIME_ITEM: ItemStack = Registries.getItemStack("gtceu:spacetime_nanoswarm", 64)
         private val ETERNITY_ITEM: ItemStack = Registries.getItemStack("gtceu:eternity_nanoswarm", 64)
         private val ASTRAL_ARRAY_ITEM: ItemStack = GTLAddItems.ASTRAL_ARRAY.asStack()
+        private val COMPRESSED_ASTRAL_ARRAY_ITEM: ItemStack = GTLAddItems.COMPRESSED_ASTRAL_ARRAY.asStack()
         private const val MAX_ASTRAL_ARRAY_COUNT = 2048
 
         private val VALID_ITEMS: Set<Item> = setOf(
@@ -360,14 +410,15 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
             DRACONIUM_ITEM.item,
             SPACETIME_ITEM.item,
             ETERNITY_ITEM.item,
-            ASTRAL_ARRAY_ITEM.item
+            ASTRAL_ARRAY_ITEM.item,
+            COMPRESSED_ASTRAL_ARRAY_ITEM.item
         )
 
         // ==================== Recipe Modifier ====================
         fun recipeModifier(machine: MetaMachine, recipe: GTRecipe): GTRecipe? {
             if (machine !is TaixuTurbidArray) return null
 
-            val maxParallel = IParallelLogic.getMaxParallel(machine, recipe, machine.maxParallel)
+            val maxParallel = machine.getInputParallel(recipe, machine.maxParallel)
             if (maxParallel <= 0) return null
 
             return parallelWithFixedEutModifier(machine, outputWithoutEutModifier(machine, recipe), maxParallel)
@@ -417,7 +468,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
             val parallelRecipe = modifiedRecipe.copy(IAdvancedContentModifier.preciseMultiplier(minParallel), false)
             parallelRecipe.duration = RECIPE_DURATION
             parallelRecipe.tickInputs[EURecipeCapability.CAP] =
-                listOf(Content(RECIPE_EU_MULTIPLIER * GTValues.V[machine.tier], 10000, 10000, 0, null, null))
+                listOf(RecipeCalculationHelper.guaranteedContent(RECIPE_EU_MULTIPLIER * GTValues.V[machine.tier]))
             IGTRecipe.of(parallelRecipe).setHasTick(true)
 
             return parallelRecipe
@@ -443,6 +494,11 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
                         .map { outputWithoutEutModifier(taixu, it) }
                         .toCollection(ObjectOpenHashSet())
                 }
+            }
+
+            override fun calculateParallel(machine: IRecipeLogicMachine, match: GTRecipe, remain: Long): LongLongPair {
+                val parallel = getMachine().getInputParallel(match, remain)
+                return LongLongPair.of(parallel, parallel)
             }
 
             override fun calculateParallels(): ParallelData? {
@@ -521,6 +577,32 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
             }
 
             override fun getMultipleThreads(): Int = 128
+
+            override fun allowsConcurrentRecipeRepeats(): Boolean = true
+
+            override fun startConcurrentProcess(recipe: GTRecipe, scope: ConcurrentLookupScope): ConcurrentProcess? {
+                val taixu = getMachine()
+                val tier = taixu.tier.coerceIn(0, GTValues.MAX)
+                val eut = BigInteger.valueOf(RECIPE_EU_MULTIPLIER)
+                    .multiply(BigInteger.valueOf(GTValues.V[tier]))
+                    .multiply(BigInteger.valueOf(RECIPE_DURATION * 16L / CONCURRENT_DURATION))
+                if (!scope.hasEnoughEnergy(eut, CONCURRENT_DURATION)) {
+                    RecipeResult.of(machine, RecipeResult.FAIL_NO_ENOUGH_EU_IN)
+                    return null
+                }
+
+                val rawLimit = NumberUtils.saturatedMultiply(taixu.getRealParallel(), getMultipleThreads().toLong())
+                val maxFluid = maxOf(
+                    if (taixu.tier >= GTValues.UXV) taixu.uuAmplifierAmount else 0L,
+                    if (taixu.tier >= GTValues.MAX) taixu.uuMatterAmount else 0L
+                )
+                val processLimit = if (maxFluid > 0L) minOf(rawLimit, Long.MAX_VALUE / maxFluid) else rawLimit
+                val parallel = taixu.getInputParallel(recipe, processLimit)
+                val expandThreshold = maxOf(1L, processLimit / 4L)
+                if (parallel < 1L || (getConcurrentEngine().isRecipeActive(recipe.id) && parallel < expandThreshold)) return null
+
+                return scope.startProcess(outputWithoutEutModifier(taixu, recipe), parallel, CONCURRENT_DURATION, eut)
+            }
         }
     }
 }

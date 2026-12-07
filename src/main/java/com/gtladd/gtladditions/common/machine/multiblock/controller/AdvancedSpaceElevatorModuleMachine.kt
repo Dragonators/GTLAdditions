@@ -166,7 +166,12 @@ class AdvancedSpaceElevatorModuleMachine(holder: IMachineBlockEntity) :
         val value = super.onWorking()
         if (this.offsetTimer % 10L == 0L) {
             this.getSpaceElevatorTier()
-            if (this.spaceElevatorTier < 1) getRecipeLogic().setProgress(0)
+            if (this.spaceElevatorTier < 1) {
+                getRecipeLogic().apply {
+                    val concurrent = getConcurrentEngine()
+                    if (concurrent.isActive) concurrent.setProgress(0) else progress = 0
+                }
+            }
         }
         return value
     }

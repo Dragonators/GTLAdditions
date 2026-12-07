@@ -89,7 +89,6 @@ GTLAdditions-owned machines:
 External machines changed by this mod to use the greedy setting:
 
 <Row>
-    <BlockImage id="gtceu:large_recycler" scale="3" />
     <BlockImage id="gtceu:a_mass_fabricator" scale="3" />
     <BlockImage id="gtceu:dimensionally_transcendent_mixer" scale="3" />
     <BlockImage id="gtceu:suprachronal_assembly_line" scale="3" />

@@ -89,7 +89,6 @@ GTLAdditions 自有机器：
 本 mod 改造为贪婪设定的外部机器：
 
 <Row>
-    <BlockImage id="gtceu:large_recycler" scale="3" />
     <BlockImage id="gtceu:a_mass_fabricator" scale="3" />
     <BlockImage id="gtceu:dimensionally_transcendent_mixer" scale="3" />
     <BlockImage id="gtceu:suprachronal_assembly_line" scale="3" />

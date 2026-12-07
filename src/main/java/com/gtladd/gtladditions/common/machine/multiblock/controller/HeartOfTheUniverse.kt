@@ -29,6 +29,8 @@ open class HeartOfTheUniverse(
 ) : GTLAddWorkableElectricMultipleRecipesMachine(holder, *args) {
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = HeartOfTheUniverseLogic(this)
 
+    override fun supportsConcurrentMode(): Boolean = false
+
     override fun getMaxParallel(): Int = 1
 
     override fun getLimitedDuration(): Int = 20

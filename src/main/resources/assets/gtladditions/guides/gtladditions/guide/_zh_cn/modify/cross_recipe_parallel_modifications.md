@@ -14,7 +14,6 @@ item_ids:
   - gtceu:suprachronal_assembly_line
   - gtceu:nano_core
   - gtceu:uev_compressed_fusion_reactor
-  - gtceu:large_recycler
   - gtceu:advanced_sps_crafting
   - gtceu:petrochemical_plant
   - gtceu:wood_distillation
@@ -58,7 +57,6 @@ item_ids:
 * <ItemLink id="gtceu:suprachronal_assembly_line" />：基础倍率 1。
 * <ItemLink id="gtceu:nano_core" />：基础倍率 1。
 * <ItemLink id="gtceu:uev_compressed_fusion_reactor" />：基础倍率 2。
-* <ItemLink id="gtceu:large_recycler" />：基础倍率 2048。
 * <ItemLink id="gtceu:advanced_sps_crafting" />：基础倍率 1。
 * <ItemLink id="gtceu:petrochemical_plant" />：基础倍率 32。
 * <ItemLink id="gtceu:wood_distillation" />：基础倍率 128。

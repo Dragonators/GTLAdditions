@@ -20,8 +20,8 @@ item_ids:
 
 * 太虚浊化阵处理混沌编织配方，作为 <ItemLink id="gtceu:large_recycler" link={false} /> 的上位替代。
 * 结构只能使用一个激光仓。
-* 机器固定耗能为当前电压下 524288 A。
-* 常规模式固定耗时 5 秒；跨配方模式下最终配方耗时固定为 1 秒，并额外使用 16 倍总耗能。
+* 常规模式下固定耗时 5 秒，机器在当前电压下以 524288 A 运行。
+* 跨配方模式下固定耗时 1 秒，总耗能为常规模式的 16 倍。
 * 机器固定拥有 128 个跨配方线程。
 
 </Column>
@@ -35,8 +35,18 @@ item_ids:
 * <ItemLink id="gtceu:draconium_nanoswarm" /> 每个提供 0.05 成功率加成。
 * <ItemLink id="gtceu:spacetime_nanoswarm" /> 每个提供 0.1 成功率加成。
 * <ItemLink id="gtceu:eternity_nanoswarm" /> 每个提供 0.2 成功率加成。
-* 放入 <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> 作为槽位物品时，<FluidLink id="gtceu:uu_amplifier" /> 和 <FluidLink id="gtceu:uu_matter" /> 成功率直接达到 100%。该槽位不接受 <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} />。
+* 在主机槽位放入 <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> 后，<FluidLink id="gtceu:uu_amplifier" /> 和 <FluidLink id="gtceu:uu_matter" /> 成功率直接达到 100%。
+* 在主机槽位放入 <ItemLink id="gtladditions:compressed_astral_array" /> 后，机器开启并发模式，并保持 100% 的成功率。
 * 额外嵌入 <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> 时，最多可嵌入 2048 个星阵；每个 <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} /> 按 1024 个计入，嵌入第一颗星阵后会开启跨配方模式。
+
+</Column>
+
+<Column gap="2" fullWidth={true}>
+
+### 并发模式
+
+* 每个进程固定耗时 1 秒（20 tick），耗能为常规模式的 16 倍。
+* 已有进程在运行同一标签配方时，若额外的同标签物品可支持的并行数达到单进程并行上限的 1/4，即可为该配方再开一个进程。
 
 </Column>
 

@@ -4,11 +4,10 @@ import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
-import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic
-import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
 import com.gregtechceu.gtceu.common.data.GTItems
 import com.gregtechceu.gtceu.common.data.GTMaterials
+import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.EntityType
@@ -33,8 +32,7 @@ class WeatherControlMachine(holder: IMachineBlockEntity) : StorageMachine(holder
             data.putInt(FIELD_TIER, tier.ordinal)
 
             val radon = FluidIngredient.of(GTMaterials.Radon.getFluid(FluidStorageKeys.GAS, tier.radonPerTick))
-            val chance = ChanceLogic.getMaxChancedValue()
-            tickInputs[FluidRecipeCapability.CAP] = listOf(Content(radon, chance, chance, 0, null, null))
+            tickInputs[FluidRecipeCapability.CAP] = listOf(RecipeCalculationHelper.guaranteedContent(radon))
             IGTRecipe.of(this).setHasTick(true)
         }
     }

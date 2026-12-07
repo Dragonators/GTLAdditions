@@ -96,7 +96,7 @@ open class GTLAddWirelessWorkableElectricMultipleRecipesMachine(holder: IMachine
         this.refreshTier()
     }
 
-    override fun getMaxVoltage(): Long = 0
+    override fun getMaxVoltage(): Long = if (uuid != null) GTValues.VEX[tier] else 0L
 
     override fun getWirelessNetworkEnergyHandler(): IWirelessNetworkEnergyHandler = selfWirelessNetworkTrait
 

@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.machine.feature.IMachineLife
 import com.gregtechceu.gtceu.api.machine.feature.IMachineModifyDrops
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleRecipesLogic
+import com.gtladd.gtladditions.api.machine.logic.concurrent.IConcurrentRecipeLogic
 import com.gtladd.gtladditions.api.machine.multiblock.GTLAddWorkableElectricMultipleRecipesMachine
 import com.gtladd.gtladditions.api.machine.multiblock.GTLAddWorkableElectricParallelHatchMultipleRecipesMachine
 import com.gtladd.gtladditions.common.data.ParallelData
@@ -88,15 +89,17 @@ class AntientropyCondensationCenter(holder: IMachineBlockEntity, vararg args: An
     override fun addDisplayText(textList: MutableList<Component?>) {
         super.addDisplayText(textList)
         if (!isFormed()) return
-        textList.addAll(
-            arrayOf(
+        if (IConcurrentRecipeLogic.of(this) == null) {
+            textList.add(
                 "gtceu.multiblock.antientropy_condensation_center.dust_cryotheum".toComponent(
                     getDisplayedCryotheumDustCost()
-                ),
-                "gtladditions.machine.antientropy_condensation_center.heat_capacitor".toComponent(
-                    (if (hasRelativisticHeatCapacitor()) "✓" else "x").literal
-                        .withStyle(if (hasRelativisticHeatCapacitor()) ChatFormatting.GREEN else ChatFormatting.RED)
                 )
+            )
+        }
+        textList.add(
+            "gtladditions.machine.antientropy_condensation_center.heat_capacitor".toComponent(
+                (if (hasRelativisticHeatCapacitor()) "✓" else "x").literal
+                    .withStyle(if (hasRelativisticHeatCapacitor()) ChatFormatting.GREEN else ChatFormatting.RED)
             )
         )
     }
@@ -124,6 +127,7 @@ class AntientropyCondensationCenter(holder: IMachineBlockEntity, vararg args: An
                 else -> {
                     if (!player.isCreative) stack.shrink(HEAT_CAPACITOR_STACK_SIZE)
                     relativisticHeatCapacitorInstalled = true
+                    if (isFormed) onConcurrentStateChanged()
                     serverPlayer?.sendSystemMessage("gtladditions.message.antientropy_condensation_center.heat_capacitor_installed".toComponent)
                 }
             }
@@ -139,6 +143,8 @@ class AntientropyCondensationCenter(holder: IMachineBlockEntity, vararg args: An
             list.add(ItemStack(GTLAddItems.RELATIVISTIC_HEAT_CAPACITOR.asItem(), HEAT_CAPACITOR_STACK_SIZE))
         }
     }
+
+    override fun isConcurrentEnabled(): Boolean = relativisticHeatCapacitorInstalled && super.isConcurrentEnabled()
 
     fun hasRelativisticHeatCapacitor(): Boolean = relativisticHeatCapacitorInstalled
 

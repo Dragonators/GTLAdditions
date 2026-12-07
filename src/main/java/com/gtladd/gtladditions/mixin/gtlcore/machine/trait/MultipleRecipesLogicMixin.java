@@ -2,7 +2,6 @@ package com.gtladd.gtladditions.mixin.gtlcore.machine.trait;
 
 import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine;
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeStatus;
-import org.gtlcore.gtlcore.api.recipe.IGTRecipe;
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic;
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier;
 import org.gtlcore.gtlcore.api.recipe.RecipeResult;
@@ -139,8 +138,7 @@ public abstract class MultipleRecipesLogicMixin extends RecipeLogic implements I
                            at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(DD)D"),
                            remap = false,
                            require = 1)
-    private double gtladditions$finishBatch(double duration, @Local(name = "output") GTRecipe output) {
-        IGTRecipe.of(output).setBatchProcessed(true);
+    private double gtladditions$finishBatch(double duration) {
         return Math.round(duration);
     }
 
@@ -210,6 +208,11 @@ public abstract class MultipleRecipesLogicMixin extends RecipeLogic implements I
         } else {
             gtladditions$batchInputs = null;
         }
+    }
+
+    @Inject(method = "findAndHandleRecipe", at = @At("RETURN"), remap = false, require = 1)
+    private void gtladditions$clearRecipeDirty(CallbackInfo ci) {
+        this.recipeDirty = false;
     }
 
     @Inject(method = { "findAndHandleRecipe", "onRecipeFinish" }, at = @At("RETURN"), remap = false, require = 1)

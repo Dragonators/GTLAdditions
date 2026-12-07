@@ -172,10 +172,9 @@ object RecipeCalculationHelper {
 
         val d = totalEu / maxEUt
         val eut = if (d > minDuration) maxEUt else (totalEu / minDuration).toLong()
-        recipe.tickInputs[EURecipeCapability.CAP] = listOf(Content(eut, 10000, 10000, 0, null, null))
+        recipe.tickInputs[EURecipeCapability.CAP] = listOf(guaranteedContent(eut))
         recipe.duration = maxOf(d, minDuration.toDouble()).roundToInt()
         IGTRecipe.of(recipe).setHasTick(true)
-        IGTRecipe.of(recipe).isBatchProcessed = true
         return recipe
     }
 
@@ -187,15 +186,18 @@ object RecipeCalculationHelper {
         recipeType: GTRecipeType = GTRecipeTypes.DUMMY_RECIPES
     ): WirelessGTRecipe {
         val eut = totalEu.divide(BigInteger.valueOf(duration.toLong())).negate()
-        val recipe = WirelessGTRecipeBuilder
+        return WirelessGTRecipeBuilder
             .ofRaw(recipeType)
             .output(ItemRecipeCapability.CAP, itemOutputs)
             .output(FluidRecipeCapability.CAP, fluidOutputs)
             .duration(duration)
             .setWirelessEut(eut)
             .buildRawRecipe()
-        IGTRecipe.of(recipe).isBatchProcessed = true
-        return recipe
+    }
+
+    fun guaranteedContent(content: Any): Content {
+        val chance = ChanceLogic.getMaxChancedValue()
+        return Content(content, chance, chance, 0, null, null)
     }
 
     fun collectOutputs(
@@ -449,30 +451,12 @@ object RecipeCalculationHelper {
 
     val FORGE_OF_THE_ANTICHRIST_SPECIAL_INPUT_RULES: Map<ResourceLocation, Content> by lazy {
         mapOf(
-            ResourceLocation("kubejs", "stellar_forge/contained_exotic_matter") to Content(
-                LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit"))),
-                ChanceLogic.getMaxChancedValue(),
-                ChanceLogic.getMaxChancedValue(),
-                0,
-                null,
-                null
-            ),
-            ResourceLocation("kubejs", "stellar_forge/extremely_durable_plasma_cell") to Content(
-                LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:extremely_durable_plasma_cell"))),
-                ChanceLogic.getMaxChancedValue(),
-                ChanceLogic.getMaxChancedValue(),
-                0,
-                null,
-                null
-            ),
-            ResourceLocation("kubejs", "stellar_forge/contained_kerr_newmann_singularity") to Content(
-                LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit"))),
-                ChanceLogic.getMaxChancedValue(),
-                ChanceLogic.getMaxChancedValue(),
-                0,
-                null,
-                null
-            )
+            ResourceLocation("kubejs", "stellar_forge/contained_exotic_matter") to
+                guaranteedContent(LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit")))),
+            ResourceLocation("kubejs", "stellar_forge/extremely_durable_plasma_cell") to
+                guaranteedContent(LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:extremely_durable_plasma_cell")))),
+            ResourceLocation("kubejs", "stellar_forge/contained_kerr_newmann_singularity") to
+                guaranteedContent(LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit"))))
         )
     }
 

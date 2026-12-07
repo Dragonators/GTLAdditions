@@ -15,7 +15,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 
 import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine;
+import com.gtladd.gtladditions.api.machine.gui.ConcurrentDisplay;
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic;
+import com.gtladd.gtladditions.api.machine.logic.concurrent.IConcurrentRecipeLogic;
 import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler;
 import com.gtladd.gtladditions.utils.CommonUtils;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -73,7 +75,8 @@ public abstract class WorkableElectricMultiblockMachineMixin {
                                                                   @Local(argsOnly = true) List<Component> textList) {
         final var realThis = (WorkableElectricMultiblockMachine) (Object) this;
         if (realThis.isFormed() && gtladditions$wirelessNetworkEnergyHandler != null && gtladditions$wirelessNetworkEnergyHandler.isOnline() &&
-                ((realThis.recipeLogic instanceof MutableRecipesLogic<?> mutableRecipesLogic && mutableRecipesLogic.isMultipleRecipeMode()) ||
+                ((realThis.recipeLogic instanceof MutableRecipesLogic<?> mutableRecipesLogic &&
+                        (mutableRecipesLogic.isMultipleRecipeMode() || mutableRecipesLogic.getConcurrentEngine().isActive())) ||
                         realThis.recipeLogic instanceof MultipleRecipesLogic)) {
 
             var totalEu = gtladditions$wirelessNetworkEnergyHandler.getMaxAvailableEnergy();
@@ -93,5 +96,21 @@ public abstract class WorkableElectricMultiblockMachineMixin {
         } else {
             return builder.addEnergyUsageLine(this.energyContainer);
         }
+    }
+
+    // Concurrent processes have no single progress; their summary takes the progress line.
+    @Redirect(method = "addDisplayText",
+              at = @At(value = "INVOKE",
+                       target = "Lcom/gregtechceu/gtceu/api/machine/multiblock/MultiblockDisplayText$Builder;addProgressLine(D)Lcom/gregtechceu/gtceu/api/machine/multiblock/MultiblockDisplayText$Builder;"),
+              remap = false,
+              require = 1)
+    private MultiblockDisplayText.Builder redirectProgressLine(MultiblockDisplayText.Builder builder,
+                                                               double progressPercent,
+                                                               @Local(argsOnly = true) List<Component> textList) {
+        var concurrent = IConcurrentRecipeLogic.of((WorkableElectricMultiblockMachine) (Object) this);
+        if (concurrent == null) return builder.addProgressLine(progressPercent);
+
+        textList.add(ConcurrentDisplay.summary(concurrent));
+        return builder;
     }
 }

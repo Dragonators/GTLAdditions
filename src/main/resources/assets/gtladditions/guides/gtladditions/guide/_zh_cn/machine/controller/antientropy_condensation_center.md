@@ -45,6 +45,7 @@ item_ids:
 * 手持一组 <ItemLink id="gtladditions:relativistic_heat_capacitor" /> 右键主机，可以将其嵌入反熵冷凝中枢。
 * 嵌入后耗能倍率变为 0.35。
 * 嵌入后单次工作至多消耗 1 个 <ItemLink id="kubejs:dust_cryotheum" />；如果本轮总并行数不超过 INT.MAX，则不消耗 <ItemLink id="kubejs:dust_cryotheum" />。
+* 嵌入后在 <ItemLink id="gtladditions:thread_modifier_hatch" /> 中放入 <ItemLink id="gtladditions:compressed_astral_array" /> 可进入并发模式，并发模式下不再消耗 <ItemLink id="kubejs:dust_cryotheum" />。
 * 拆除主机时会返还已嵌入的一组 <ItemLink id="gtladditions:relativistic_heat_capacitor" />。
 
 </Column>

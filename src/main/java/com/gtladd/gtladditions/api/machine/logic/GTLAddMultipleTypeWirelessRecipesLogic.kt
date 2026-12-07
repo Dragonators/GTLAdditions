@@ -7,9 +7,7 @@ import com.gtladd.gtladditions.api.machine.wireless.GTLAddWirelessWorkableElectr
 import com.gtladd.gtladditions.api.recipe.WirelessGTRecipe
 import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import java.math.BigInteger
-import java.util.*
 import java.util.function.BiPredicate
 
 open class GTLAddMultipleTypeWirelessRecipesLogic : GTLAddMultipleWirelessRecipesLogic {
@@ -32,18 +30,14 @@ open class GTLAddMultipleTypeWirelessRecipesLogic : GTLAddMultipleWirelessRecipe
         getMachine().recipeType
     )
 
-    override fun lookupRecipeIterator(): Set<GTRecipe> = if (isLock) {
-        when {
-            lockRecipe == null -> {
-                lockRecipe = machine.recipeTypes.firstNotNullOfOrNull { it.lookup.find(machine, this::checkRecipe) }
-                lockRecipe?.let { Collections.singleton(it) } ?: emptySet()
-            }
-            checkRecipe(lockRecipe) -> Collections.singleton(lockRecipe)
-            else -> emptySet()
-        }
-    } else {
-        machine.recipeTypes.asSequence()
-            .flatMap { it.lookup.getRecipeIterator(machine, this::checkRecipe).asSequence() }
-            .toCollection(ObjectOpenHashSet())
-    }
+    override fun matchingRecipes(): Iterator<GTRecipe> = machine.recipeTypes.asSequence()
+        .flatMap { it.lookup.getRecipeIterator(machine, this::checkRecipe).asSequence() }
+        .iterator()
+
+    override fun concurrentLookupRecipes(): Iterator<GTRecipe> = machine.recipeTypes.asSequence()
+        .flatMap { it.lookup.getRecipeIterator(machine, ::checkConcurrentCandidate).asSequence() }
+        .iterator()
+
+    override fun findLockRecipe(): GTRecipe? =
+        machine.recipeTypes.firstNotNullOfOrNull { it.lookup.find(machine, this::checkRecipe) }
 }

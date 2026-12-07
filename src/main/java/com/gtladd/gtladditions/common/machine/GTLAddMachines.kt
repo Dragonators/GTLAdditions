@@ -320,7 +320,8 @@ object GTLAddMachines {
                 "gtladditions.machine.thread_modifier_hatch.tooltips.0".toComponent,
                 "gtladditions.machine.thread_modifier_hatch.tooltips.1".toComponent,
                 "gtladditions.machine.thread_modifier_hatch.tooltips.2".toComponent,
-                "gtladditions.machine.thread_modifier_hatch.tooltips.3".toComponent
+                "gtladditions.machine.thread_modifier_hatch.tooltips.3".toComponent,
+                "gtladditions.machine.thread_modifier_hatch.tooltips.4".toComponent
             )
             .tooltipBuilder(GTLAdd_ADD)
             .register()

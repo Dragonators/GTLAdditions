@@ -6,17 +6,23 @@ import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper
-import com.gtladd.gtladditions.api.machine.IWirelessThreadModifierParallelMachine
+import com.gtladd.gtladditions.api.machine.IConcurrentMachine
+import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
+import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic
 import it.unimi.dsi.fastutil.longs.LongLongPair
+import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.common.machine.multiblock.electric.PCBFactoryMachine
 
 class MutablePCBFactoryMachine(holder: IMachineBlockEntity) :
     PCBFactoryMachine(holder),
-    IWirelessThreadModifierParallelMachine {
+    IWirelessElectricMultiblockMachine,
+    IThreadModifierMachine,
+    IConcurrentMachine,
+    ParallelMachine {
     private var threadPartMachine: IThreadModifierPart? = null
 
     private val nanoSwarmMultiplier: Double

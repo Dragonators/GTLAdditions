@@ -45,6 +45,7 @@ item_ids:
 * Right-click the controller while holding a stack of <ItemLink id="gtladditions:relativistic_heat_capacitor" /> to embed it into the Antientropy Condensation Center.
 * After embedding, the EU multiplier becomes 0.35.
 * After embedding, a work cycle consumes at most 1 <ItemLink id="kubejs:dust_cryotheum" />. If the total parallel of this cycle does not exceed INT.MAX, it consumes no <ItemLink id="kubejs:dust_cryotheum" />.
+* After embedding, inserting a <ItemLink id="gtladditions:compressed_astral_array" /> into the <ItemLink id="gtladditions:thread_modifier_hatch" /> unlocks Concurrent Mode, which no longer consumes <ItemLink id="kubejs:dust_cryotheum" />.
 * When the controller is broken, the embedded stack of <ItemLink id="gtladditions:relativistic_heat_capacitor" /> is returned.
 
 </Column>

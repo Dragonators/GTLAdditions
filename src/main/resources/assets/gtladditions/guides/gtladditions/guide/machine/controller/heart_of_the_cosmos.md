@@ -98,4 +98,21 @@ At tier 3, the more planes have been annihilated, the more the same fuel produce
 
 </Column>
 
+<Column gap="2" fullWidth={true}>
+
+### Concurrent Mode
+
+* At structure tier 3, insert a <ItemLink id="gtladditions:compressed_astral_array" /> into the compressed slot of the <ItemLink id="gtladditions:thread_modifier_hatch" /> to activate Concurrent Mode; below tier 3 Concurrent Mode stays inactive.
+* One recipe can hold several concurrent processes at once, up to 64; each process gets the full thread parallel and draws its own auxiliary fluids.
+* Annihilation still takes a fixed 1 second.
+* Active processes generate spacetime resonance. With `c` as the number of active processes, each new process settles its power multiplier and extra fluid consumption ratio as follows:
+
+<Latex math = "Power\ multiplier = 64^{\frac{c - 1}{63}}" />
+
+<Latex math = "Extra\ fluid\ consumption = 1 - 0.9 * (\frac{c - 1}{63})^2" />
+
+* With all 64 processes running, power is multiplied by 64 and the Constraint Stabilizer and Annihilation Amplifier consumption drops to 10%.
+
+</Column>
+
 </Column>

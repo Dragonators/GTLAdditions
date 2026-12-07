@@ -3,13 +3,19 @@ package com.gtladd.gtladditions.api.machine.mutable
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
-import com.gtladd.gtladditions.api.machine.IWirelessThreadModifierParallelMachine
+import com.gtladd.gtladditions.api.machine.IConcurrentMachine
+import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
+import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic
+import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 
 open class MutableElectricMultiblockMachine(holder: IMachineBlockEntity, vararg args: Any?) :
     WorkableElectricMultiblockMachine(holder, *args),
-    IWirelessThreadModifierParallelMachine {
+    IWirelessElectricMultiblockMachine,
+    IThreadModifierMachine,
+    IConcurrentMachine,
+    ParallelMachine {
     private var threadPartMachine: IThreadModifierPart? = null
 
     override fun createRecipeLogic(vararg args: Any?): RecipeLogic = MutableRecipesLogic(this)
@@ -19,6 +25,12 @@ open class MutableElectricMultiblockMachine(holder: IMachineBlockEntity, vararg 
 
     override fun onStructureInvalid() {
         super.onStructureInvalid()
+        threadPartMachine = null
+        getRecipeLogic().setUseMultipleRecipes(false)
+    }
+
+    override fun onPartUnload() {
+        super.onPartUnload()
         threadPartMachine = null
         getRecipeLogic().setUseMultipleRecipes(false)
     }

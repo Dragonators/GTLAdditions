@@ -3,27 +3,20 @@ package com.gtladd.gtladditions.api.machine.logic
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gtladd.gtladditions.api.machine.multiblock.GTLAddWorkableElectricMultipleRecipesMachine
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
-import java.util.Collections
 import java.util.function.Predicate
 
 open class GTLAddMultipleTypeRecipesLogic(
     machine: GTLAddWorkableElectricMultipleRecipesMachine,
     beforeWorking: Predicate<IRecipeLogicMachine>? = null
 ) : GTLAddMultipleRecipesLogic(machine, beforeWorking) {
-    override fun lookupRecipeIterator(): Set<GTRecipe> = if (isLock) {
-        when {
-            lockRecipe == null -> {
-                lockRecipe = machine.recipeTypes.firstNotNullOfOrNull { it.lookup.find(machine, this::checkRecipe) }
-                lockRecipe?.let { Collections.singleton(it) } ?: emptySet()
-            }
+    override fun matchingRecipes(): Iterator<GTRecipe> = machine.recipeTypes.asSequence()
+        .flatMap { it.lookup.getRecipeIterator(machine, this::checkRecipe).asSequence() }
+        .iterator()
 
-            checkRecipe(lockRecipe) -> Collections.singleton(lockRecipe)
-            else -> emptySet()
-        }
-    } else {
-        machine.recipeTypes.asSequence()
-            .flatMap { it.lookup.getRecipeIterator(machine, this::checkRecipe).asSequence() }
-            .toCollection(ObjectOpenHashSet())
-    }
+    override fun concurrentLookupRecipes(): Iterator<GTRecipe> = machine.recipeTypes.asSequence()
+        .flatMap { it.lookup.getRecipeIterator(machine, ::checkConcurrentCandidate).asSequence() }
+        .iterator()
+
+    override fun findLockRecipe(): GTRecipe? =
+        machine.recipeTypes.firstNotNullOfOrNull { it.lookup.find(machine, this::checkRecipe) }
 }

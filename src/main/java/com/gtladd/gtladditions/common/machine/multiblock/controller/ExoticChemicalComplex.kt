@@ -83,6 +83,9 @@ class ExoticChemicalComplex(holder: IMachineBlockEntity) :
 
     override fun monitorRecipeTypeName(): Component = ExoticChemicalMonitor.modeName(ExoticChemicalMonitor.recipeMode(this))
 
+    // Units schedule their own batches; the complex has no concurrent mode.
+    override fun supportsConcurrentMode(): Boolean = false
+
     // Unit logics are nested in the coordinator's save. Registering them as peer traits would share GT's NBT keys.
     override fun attachTraits(trait: MachineTrait) {
         if (trait !is ExoticChemicalUnitLogic) super.attachTraits(trait)

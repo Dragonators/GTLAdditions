@@ -118,7 +118,8 @@ public abstract class ParallelProviderMixin {
                         if (workableElectricMultiblockMachine instanceof TaixuTurbidArray taixu) {
                             compoundTag.putLong("parallel", taixu.getRealParallel());
                         } else compoundTag.putLong("parallel", ((ParallelMachine) workableElectricMultiblockMachine).getMaxParallel());
-                        if (mutableRecipesLogic.isMultipleRecipeMode() && mutableRecipesLogic.getMultipleThreads() > 1)
+                        if ((mutableRecipesLogic.isMultipleRecipeMode() || mutableRecipesLogic.getConcurrentEngine().isActive()) &&
+                                mutableRecipesLogic.getMultipleThreads() > 1)
                             compoundTag.putLong("threads", mutableRecipesLogic.getMultipleThreads());
                     } else if (blockEntity.getMetaMachine() instanceof ParallelMachine controller) {
                         compoundTag.putLong("parallel", controller.getMaxParallel());

@@ -2,6 +2,7 @@ package com.gtladd.gtladditions.common.modify
 
 import com.gregtechceu.gtceu.api.GTValues
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
+import com.gregtechceu.gtceu.api.machine.MachineDefinition
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility
@@ -17,7 +18,6 @@ import com.gtladd.gtladditions.api.machine.GTLAddPartAbility
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic
 import com.gtladd.gtladditions.api.machine.mutable.AddMutableElectricParallelHatchMultiblockMachine
 import com.gtladd.gtladditions.api.machine.mutable.MutableCoilElectricParallelHatchMultiblockMachine
-import com.gtladd.gtladditions.api.machine.mutable.MutableElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.mutable.MutableElectricParallelHatchMultiblockMachine
 import com.gtladd.gtladditions.api.pattern.patchPatternPredicates
 import com.gtladd.gtladditions.api.pattern.patternPredicateSelector
@@ -66,10 +66,22 @@ import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineB
 import org.gtlcore.gtlcore.common.data.machines.MultiBlockMachineA
 import org.gtlcore.gtlcore.common.data.machines.MultiBlockMachineB
 import java.util.function.BiConsumer
-import kotlin.math.pow
-import kotlin.math.roundToInt
 
 object MutableMultiBlockModify {
+
+    private val concurrentDisabledMachines: Set<MachineDefinition> by lazy {
+        setOf(
+            MultiBlockMachineA.FISHING_GROUND,
+            MultiBlockMachineA.LARGE_GREENHOUSE,
+            MultiBlockMachineA.PETROCHEMICAL_PLANT,
+            MultiBlockMachineB.WOOD_DISTILLATION,
+            AdvancedMultiBlockMachineA.PCB_FACTORY,
+            AdvancedMultiBlockMachineB.COMPRESSED_FUSION_REACTOR[GTValues.UEV],
+            MultiBlockMachineA.SUPER_PARTICLE_COLLIDER
+        )
+    }
+
+    fun isConcurrentDisabled(definition: MachineDefinition?): Boolean = definition in concurrentDisabledMachines
 
     fun init() {
         val mutableMachines = listOf(
@@ -81,7 +93,6 @@ object MutableMultiBlockModify {
             AdvancedMultiBlockMachineA.SUPRACHRONAL_ASSEMBLY_LINE,
             MultiBlockMachineA.NANO_CORE,
             AdvancedMultiBlockMachineB.COMPRESSED_FUSION_REACTOR[GTValues.UEV],
-            MultiBlockMachineA.LARGE_RECYCLER,
             MultiBlockMachineA.ADVANCED_SPS_CRAFTING,
             MultiBlockMachineA.PETROCHEMICAL_PLANT,
             MultiBlockMachineB.WOOD_DISTILLATION,
@@ -203,7 +214,6 @@ object MutableMultiBlockModify {
             AdvancedMultiBlockMachineA.SUPRACHRONAL_ASSEMBLY_LINE to patternPredicateSelector({ GTLBlocks.MOLECULAR_CASING.get() }, PartAbility.PARALLEL_HATCH),
             MultiBlockMachineA.NANO_CORE to patternPredicateSelector({ GTLBlocks.NAQUADAH_ALLOY_CASING.get() }, PartAbility.INPUT_LASER),
             AdvancedMultiBlockMachineB.COMPRESSED_FUSION_REACTOR[GTValues.UEV] to patternPredicateSelector({ GTLFusionCasingBlock.getCasingState(GTValues.UEV) }, PartAbility.PARALLEL_HATCH),
-            MultiBlockMachineA.LARGE_RECYCLER to patternPredicateSelector({ GTBlocks.STEEL_HULL.get() }, PartAbility.MAINTENANCE),
             MultiBlockMachineA.ADVANCED_SPS_CRAFTING to patternPredicateSelector({ GTBlocks.FUSION_CASING_MK2.get() }, PartAbility.PARALLEL_HATCH),
             MultiBlockMachineA.PETROCHEMICAL_PLANT to patternPredicateSelector({ GTBlocks.CASING_STAINLESS_CLEAN.get() }, PartAbility.PARALLEL_HATCH),
             MultiBlockMachineB.WOOD_DISTILLATION to patternPredicateSelector({ GTBlocks.CASING_INVAR_HEATPROOF.get() }, PartAbility.PARALLEL_HATCH),
@@ -263,12 +273,6 @@ object MutableMultiBlockModify {
 
         MultiBlockMachineA.LARGE_GREENHOUSE.setMachineSupplier { blockEntity: IMachineBlockEntity ->
             AddMutableElectricParallelHatchMultiblockMachine(blockEntity)
-        }
-
-        MultiBlockMachineA.LARGE_RECYCLER.setMachineSupplier { blockEntity: IMachineBlockEntity ->
-            object : MutableElectricMultiblockMachine(blockEntity) {
-                override fun getMaxParallel(): Int = 4.0.pow(tier - 4).roundToInt()
-            }
         }
 
         MultiBlockMachineA.A_MASS_FABRICATOR.setMachineSupplier { blockEntity: IMachineBlockEntity ->

@@ -27,4 +27,15 @@ item_ids:
 
 </Column>
 
+<Column gap="2" fullWidth={true}>
+
+## 并发模式
+
+* 将 1 个 <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} /> 放入 <ItemLink id="gtladditions:thread_modifier_hatch" /> 的压缩星阵槽，兼容的多方块机器会自动升级为并发模式；
+* 将其放入 <ItemLink id="gtladditions:taixu_turbid_array" /> 主机内部槽位也可在保留 100% 成功率的同时开启并发模式。
+* 最多 64 条配方各占一个并发进程，独立异步运行。
+* 详细规则见 <ItemLink id="gtladditions:thread_modifier_hatch" />。
+
+</Column>
+
 </Column>

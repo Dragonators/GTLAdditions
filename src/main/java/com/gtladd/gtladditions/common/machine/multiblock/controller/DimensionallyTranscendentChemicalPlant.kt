@@ -19,6 +19,8 @@ class DimensionallyTranscendentChemicalPlant(holder: IMachineBlockEntity) : GTLA
 
     override fun getRecipeLogic(): DimensionallyTranscendentChemicalPlantLogic = super.getRecipeLogic() as DimensionallyTranscendentChemicalPlantLogic
 
+    override fun supportsConcurrentMode(): Boolean = false
+
     companion object {
         class DimensionallyTranscendentChemicalPlantLogic(
             parallel: DimensionallyTranscendentChemicalPlant,

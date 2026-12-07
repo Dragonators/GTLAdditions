@@ -1,5 +1,8 @@
 package com.gtladd.gtladditions.common.machine.multiblock.controller
 
+import com.google.common.collect.Iterators
+import com.google.common.collect.PeekingIterator
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.IO
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.data.chemical.material.Material
@@ -11,6 +14,7 @@ import com.gregtechceu.gtceu.api.machine.feature.IMachineLife
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.content.Content
+import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
 import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine
 import com.gtladd.gtladditions.api.machine.feature.StructureTierSpec
@@ -18,8 +22,13 @@ import com.gtladd.gtladditions.api.machine.feature.TierCondition
 import com.gtladd.gtladditions.api.machine.feature.TierCost
 import com.gtladd.gtladditions.api.machine.feature.TierRequirement
 import com.gtladd.gtladditions.api.machine.gui.StructureTierPage
+import com.gtladd.gtladditions.api.machine.logic.concurrent.ConcurrentLookupScope
+import com.gtladd.gtladditions.api.machine.logic.concurrent.ConcurrentProcess
+import com.gtladd.gtladditions.api.machine.logic.concurrent.ConcurrentRecipeEngine
+import com.gtladd.gtladditions.api.machine.logic.concurrent.IConcurrentRecipeLogic
 import com.gtladd.gtladditions.api.machine.multiblock.GTLAddWorkableElectricMultipleRecipesMachine
 import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler
+import com.gtladd.gtladditions.api.recipe.ChanceParallelLogic
 import com.gtladd.gtladditions.api.recipe.WirelessGTRecipe
 import com.gtladd.gtladditions.common.data.ParallelData
 import com.gtladd.gtladditions.common.data.StructureRenderType
@@ -29,27 +38,36 @@ import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.HeartB
 import com.gtladd.gtladditions.common.machine.trait.StructureModifyTrait
 import com.gtladd.gtladditions.common.machine.trait.StructureTierTrait
 import com.gtladd.gtladditions.common.material.GTLAddMaterial
+import com.gtladd.gtladditions.utils.ComponentExtensions.literal
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.gtladd.gtladditions.utils.recipe.MachineUtil
 import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
+import com.lowdragmc.lowdraglib.side.fluid.FluidStack
 import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced
 import com.lowdragmc.lowdraglib.syncdata.annotation.DropSaved
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
+import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectLongPair
 import it.unimi.dsi.fastutil.objects.Reference2IntArrayMap
+import it.unimi.dsi.fastutil.objects.Reference2IntMap
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
+import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper
 import org.gtlcore.gtlcore.common.data.GTLMaterials.DimensionallyTranscendentResidue
 import org.gtlcore.gtlcore.common.data.GTLMaterials.ExcitedDtec
 import org.gtlcore.gtlcore.common.data.GTLMaterials.ExcitedDtsc
 import org.gtlcore.gtlcore.common.data.GTLMaterials.Miracle
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.util.Locale
+import kotlin.math.pow
+import kotlin.math.roundToLong
 
 class HeartOfTheCosmos(holder: IMachineBlockEntity) :
     HeartOfTheUniverse(holder),
@@ -63,7 +81,8 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
 
     @field:Persisted
     @field:DescSynced
-    override val structureTierTrait: StructureTierTrait = StructureTierTrait(this, HeartBlockLayout.tiers, structureModify)
+    override val structureTierTrait: StructureTierTrait =
+        StructureTierTrait(this, HeartBlockLayout.tiers, structureModify, onTierSynced = { onConcurrentStateChanged() })
 
     @field:Persisted
     @field:DropSaved
@@ -81,6 +100,10 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
     override fun getRecipeLogic(): HeartOfTheCosmosLogic = super.getRecipeLogic() as HeartOfTheCosmosLogic
 
     override fun checkPattern(): Boolean = structureTierTrait.checkPattern()
+
+    override fun supportsConcurrentMode(): Boolean = true
+
+    override fun isConcurrentEnabled(): Boolean = structureTier == 3 && super.isConcurrentEnabled()
 
     // ========================================
     // Structure tier
@@ -155,6 +178,19 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
                 .toComponent(FormattingUtil.formatNumbers(annihilatedPlanes))
                 .withStyle(ChatFormatting.DARK_RED)
         )
+        IConcurrentRecipeLogic.of(this)?.let {
+            val active = it.getConcurrentEngine().activeCount
+            textList.add(
+                "gtladditions.genesis_engine.resonance.power"
+                    .toComponent("%.2f".format(Locale.ROOT, getResonancePowerMultiplier(active)).literal.withStyle(ChatFormatting.GOLD))
+                    .withStyle(ChatFormatting.GRAY)
+            )
+            textList.add(
+                "gtladditions.genesis_engine.resonance.fluid"
+                    .toComponent("%.1f".format(Locale.ROOT, getAuxiliaryFluidMultiplier(active) * 100).literal.withStyle(ChatFormatting.AQUA))
+                    .withStyle(ChatFormatting.GRAY)
+            )
+        }
     }
 
     // ========================================
@@ -193,6 +229,16 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
             planes >= 1L shl 21 -> 2
             planes >= 1L shl 20 -> 1
             else -> 0
+        }
+
+        private fun getResonancePowerMultiplier(active: Int): Double {
+            val progress = (active - 1).coerceAtLeast(0) / (ConcurrentRecipeEngine.MAX_PROCESSES - 1).toDouble()
+            return 64.0.pow(progress)
+        }
+
+        private fun getAuxiliaryFluidMultiplier(active: Int): Double {
+            val progress = (active - 1).coerceAtLeast(0) / (ConcurrentRecipeEngine.MAX_PROCESSES - 1).toDouble()
+            return 1.0 - 0.9 * progress.pow(2)
         }
 
         val TIER_SPEC = StructureTierSpec(
@@ -251,18 +297,20 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
                 return false
             }
 
+            override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long =
+                ChanceParallelLogic.getMaxParallel(heart, applyBlackHoleSeedChance(recipe, planeLevel(heart.annihilatedPlanes)), limit)
+
             // Outputs are rolled in buildFinalWirelessRecipe, once the recovery fluid has set their chance.
-            override fun paralleledRecipe(recipe: GTRecipe, parallel: Long): GTRecipe = RecipeCalculationHelper.multipleRecipe(
+            override fun paralleledRecipe(recipe: GTRecipe, parallel: Long): GTRecipe =
+                RecipeCalculationHelper.multipleRecipe(applyBlackHoleSeedChance(recipe, planeLevel(heart.annihilatedPlanes)), parallel)
+
+            private fun applyBlackHoleSeedChance(recipe: GTRecipe, planeLevel: Int): GTRecipe =
                 if (heart.structureTier == 3 && recipe.id == ANNIHILATION_RECIPE) {
                     val seed = GTLAddItems.BLACK_HOLE_SEED.asStack()
-                    withItemChance(recipe, IO.IN, SEED_CHANCE shr planeLevel(heart.annihilatedPlanes)) {
-                        ItemRecipeCapability.CAP.of(it.content).test(seed)
-                    }
+                    withItemChance(recipe, IO.IN, SEED_CHANCE shr planeLevel) { ItemRecipeCapability.CAP.of(it.content).test(seed) }
                 } else {
                     recipe
-                },
-                parallel
-            )
+                }
 
             override fun buildFinalWirelessRecipe(
                 parallelData: ParallelData,
@@ -271,52 +319,171 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
                 val itemOutputs = ObjectArrayList<Content>()
                 val fluidOutputs = ObjectArrayList<Content>()
                 var eu = BigInteger.ZERO
-                var planes = 0L
                 val tier = heart.structureTier
                 val planeLevel = planeLevel(heart.annihilatedPlanes)
 
                 for ((i, recipe) in parallelData.originRecipeList.withIndex()) {
                     val parallel = parallelData.parallels[i]
                     parallelData.addInputs(parallelData.processedRecipeList!![i].inputs)
-                    var produced = recipe
-                    var power = 1L
-
-                    if (tier >= 2 && recipe.id == ANNIHILATION_RECIPE) {
-                        drawFirst(RECOVERY_FLUIDS, parallel, parallelData)?.let { chance ->
-                            produced = withItemChance(recipe, IO.OUT, chance) { it.chance < it.maxChance }
-                        }
-
-                        if (tier == 3) {
-                            power = (1L shl planeLevel) * (drawFirst(POWER_FLUIDS, parallel, parallelData) ?: 1)
-                        }
-                    }
+                    val auxiliary = applyAuxiliaryFluids(
+                        recipe,
+                        AUXILIARY_PER_PLANE * parallel,
+                        tier,
+                        planeLevel,
+                        onConsumed = parallelData::addInput
+                    )
 
                     RecipeCalculationHelper.collectOutputs(
-                        IParallelLogic.getRecipeOutputChance(machine, RecipeCalculationHelper.multipleRecipe(produced, parallel)),
+                        IParallelLogic.getRecipeOutputChance(machine, RecipeCalculationHelper.multipleRecipe(auxiliary.first(), parallel)),
                         itemOutputs,
                         fluidOutputs
                     )
-                    eu += BigDecimal.valueOf(recipe.duration * euMultiplier)
-                        .multiply(
-                            BigDecimal(BigInteger.valueOf(getWirelessRecipeEut(recipe)).multiply(BigInteger.valueOf(parallel * power)))
-                        )
-                        .toBigInteger()
-                    planes += parallel
+                    eu += calculateWirelessEu(recipe, parallel, auxiliary.secondLong())
+                    heart.annihilatedPlanes += parallel
                 }
 
-                heart.annihilatedPlanes += planes
                 return buildWirelessRecipe(itemOutputs, fluidOutputs, eu.negate())
             }
 
-            private fun drawFirst(fluids: Reference2IntArrayMap<Material>, planes: Long, parallelData: ParallelData): Int? {
-                for (entry in fluids.reference2IntEntrySet()) {
-                    val fluid = entry.key.getFluid(AUXILIARY_PER_PLANE * planes)
-                    if (MachineUtil.inputFluid(heart, fluid)) {
-                        parallelData.addInput(fluid)
-                        return entry.intValue
+            // ========================================
+            // Concurrent mode
+            // ========================================
+
+            override fun allowsConcurrentRecipeRepeats(): Boolean = true
+
+            override fun startConcurrentProcesses(scope: ConcurrentLookupScope) {
+                val engine = getConcurrentEngine()
+                val existing = engine.activeCount
+                val planeLevel = planeLevel(heart.annihilatedPlanes)
+                val batch = matchConcurrentBatches(ConcurrentRecipeEngine.MAX_PROCESSES - existing, planeLevel) ?: return
+
+                val activeCount = existing + batch.originRecipeList.size
+                val resonanceMultiplier = getResonancePowerMultiplier(activeCount)
+                val fluidMultiplier = getAuxiliaryFluidMultiplier(activeCount)
+                val duration = limited.getLimitedDuration()
+                val recoveryFluids = Iterators.peekingIterator(RECOVERY_FLUIDS.reference2IntEntrySet().iterator())
+                val powerFluids = Iterators.peekingIterator(POWER_FLUIDS.reference2IntEntrySet().iterator())
+
+                for ((i, recipeWithSeedChance) in batch.originRecipeList.withIndex()) {
+                    val parallel = batch.parallels[i]
+                    val auxiliaryFluids = ObjectArrayList<Content>(2)
+                    val auxiliary = applyAuxiliaryFluids(
+                        recipeWithSeedChance,
+                        (AUXILIARY_PER_PLANE * parallel * fluidMultiplier).roundToLong(),
+                        3,
+                        planeLevel,
+                        recoveryFluids,
+                        powerFluids
+                    ) {
+                        auxiliaryFluids.add(RecipeCalculationHelper.guaranteedContent(FluidIngredient.of(it)))
+                    }
+
+                    val wirelessEut = calculateWirelessEu(recipeWithSeedChance, parallel, auxiliary.secondLong(), resonanceMultiplier, duration)
+                    val processRecipe = engine.buildRecipe(auxiliary.first(), parallel, duration, null)
+                    if (auxiliaryFluids.isNotEmpty()) {
+                        // The monitor reads a process's consumed inputs from its recipe.
+                        processRecipe.inputs[FluidRecipeCapability.CAP]?.let { auxiliaryFluids.addAll(0, it) }
+                        processRecipe.inputs[FluidRecipeCapability.CAP] = auxiliaryFluids
+                    }
+
+                    engine.registerProcess(ConcurrentProcess(processRecipe, 0L, wirelessEut), scope)
+                    heart.annihilatedPlanes += parallel
+                }
+            }
+
+            private fun matchConcurrentBatches(freeSlots: Int, planeLevel: Int): ParallelData? {
+                val threadParallel = parallel.maxParallel.toLong() * getMultipleThreads()
+                val matchedRecipes = ObjectArrayList<GTRecipe>(freeSlots)
+                val matchedParallels = LongArrayList(freeSlots)
+
+                val candidates = super.getConcurrentRecipes()
+                while (matchedRecipes.size < freeSlots && candidates.hasNext()) {
+                    val recipe = candidates.next()
+                    val recipeWithSeedChance = applyBlackHoleSeedChance(recipe, planeLevel)
+
+                    while (matchedRecipes.size < freeSlots) {
+                        val parallel = ChanceParallelLogic.getMaxParallel(heart, recipeWithSeedChance, threadParallel)
+                        if (parallel <= 0L) break
+
+                        // Simulated outputs count chanced contents in full: the most this process can produce.
+                        val paralleled = RecipeCalculationHelper.multipleRecipe(recipeWithSeedChance, parallel)
+                        if (!RecipeRunnerHelper.matchRecipeOutput(machine, paralleled) ||
+                            !machine.beforeWorking(paralleled) ||
+                            !RecipeRunnerHelper.handleRecipeInput(machine, paralleled)
+                        ) {
+                            break
+                        }
+                        matchedRecipes.add(recipeWithSeedChance)
+                        matchedParallels.add(parallel)
+
+                        // ChanceParallelLogic skips inventory checks when parallelAmount <= 1; recheck inputs before starting another process with 0 ordinary arrays.
+                        if (matchedRecipes.size < freeSlots &&
+                            threadParallel <= 1L &&
+                            !RecipeRunnerHelper.matchRecipeInput(machine, recipe)
+                        ) {
+                            break
+                        }
                     }
                 }
 
+                return if (matchedRecipes.isEmpty) null else ParallelData(matchedRecipes, matchedParallels.toLongArray(), false)
+            }
+
+            // ========================================
+            // Helpers
+            // ========================================
+
+            private fun calculateWirelessEu(
+                recipe: GTRecipe,
+                parallel: Long,
+                powerMultiplier: Long,
+                resonanceMultiplier: Double = 1.0,
+                divisor: Int = 1
+            ): BigInteger = BigDecimal.valueOf(recipe.duration * euMultiplier * resonanceMultiplier / divisor)
+                .multiply(BigDecimal.valueOf(getWirelessRecipeEut(recipe)))
+                .multiply(BigDecimal.valueOf(parallel * powerMultiplier))
+                .toBigInteger()
+
+            private inline fun applyAuxiliaryFluids(
+                recipe: GTRecipe,
+                fluidAmount: Long,
+                tier: Int,
+                planeLevel: Int,
+                recoveryFluids: PeekingIterator<Reference2IntMap.Entry<Material>>? = null,
+                powerFluids: PeekingIterator<Reference2IntMap.Entry<Material>>? = null,
+                onConsumed: (FluidStack) -> Unit
+            ): ObjectLongPair<GTRecipe> {
+                if (tier < 2 || recipe.id != ANNIHILATION_RECIPE) return ObjectLongPair.of(recipe, 1L)
+
+                val recovery = recoveryFluids ?: Iterators.peekingIterator(RECOVERY_FLUIDS.reference2IntEntrySet().iterator())
+                var adjustedRecipe = recipe
+                consumeAuxiliaryFluid(recovery, fluidAmount, onConsumed)?.let { chance ->
+                    adjustedRecipe = withItemChance(recipe, IO.OUT, chance) { it.chance < it.maxChance }
+                }
+
+                val powerMultiplier = if (tier == 3) {
+                    val power = powerFluids ?: Iterators.peekingIterator(POWER_FLUIDS.reference2IntEntrySet().iterator())
+                    (1L shl planeLevel) * (consumeAuxiliaryFluid(power, fluidAmount, onConsumed) ?: 1)
+                } else {
+                    1L
+                }
+                return ObjectLongPair.of(adjustedRecipe, powerMultiplier)
+            }
+
+            private inline fun consumeAuxiliaryFluid(
+                fluids: PeekingIterator<Reference2IntMap.Entry<Material>>,
+                amount: Long,
+                onConsumed: (FluidStack) -> Unit
+            ): Int? {
+                while (fluids.hasNext()) {
+                    val entry = fluids.peek()
+                    val fluid = entry.key.getFluid(amount)
+                    if (MachineUtil.inputFluid(heart, fluid)) {
+                        onConsumed(fluid)
+                        return entry.intValue
+                    }
+                    fluids.next()
+                }
                 return null
             }
 

@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
 import com.gtladd.gtladditions.integration.gtlcore.monitor.ExoticChemicalMonitor;
+import com.gtladd.gtladditions.integration.gtlcore.monitor.MultiUnitMonitor;
 import com.gtladd.gtladditions.integration.gtlcore.monitor.WirelessMonitorPower;
 import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,12 +40,12 @@ public abstract class MachineMonitorViewMixin {
                require = 1,
                allow = 1)
     private static Component gtladditions$unitFraction(Component percent, @Local(name = "state") CompoundTag state) {
-        if (!state.getBoolean(ExoticChemicalMonitor.EXOTIC_MULTI_UNIT)) return percent;
+        if (!state.getBoolean(MultiUnitMonitor.MULTI_UNIT)) return percent;
 
         return Component.literal(
-                state.getInt(ExoticChemicalMonitor.EXOTIC_RUNNING_UNITS) +
+                state.getInt(MultiUnitMonitor.RUNNING_UNITS) +
                         "/" +
-                        state.getInt(ExoticChemicalMonitor.EXOTIC_UNLOCKED_UNITS));
+                        state.getInt(MultiUnitMonitor.UNIT_CAPACITY));
     }
 
     @ModifyVariable(method = "draw(Lorg/gtlcore/gtlcore/client/monitor/MachineMonitorView$Canvas;Lorg/gtlcore/gtlcore/client/monitor/MachineMonitorClient$Display;II)V",
@@ -53,12 +54,12 @@ public abstract class MachineMonitorViewMixin {
                     require = 1,
                     allow = 1)
     private static Component gtladditions$runningUnits(Component time, @Local(name = "state") CompoundTag state) {
-        if (!state.getBoolean(ExoticChemicalMonitor.EXOTIC_MULTI_UNIT)) return time;
+        if (!state.getBoolean(MultiUnitMonitor.MULTI_UNIT)) return time;
 
         return Component.translatable(
-                ExoticChemicalMonitor.RUNNING_TEXT,
-                state.getInt(ExoticChemicalMonitor.EXOTIC_RUNNING_UNITS),
-                state.getInt(ExoticChemicalMonitor.EXOTIC_UNLOCKED_UNITS));
+                state.getString(MultiUnitMonitor.UNIT_TEXT),
+                state.getInt(MultiUnitMonitor.RUNNING_UNITS),
+                state.getInt(MultiUnitMonitor.UNIT_CAPACITY));
     }
 
     @ModifyVariable(method = "draw(Lorg/gtlcore/gtlcore/client/monitor/MachineMonitorView$Canvas;Lorg/gtlcore/gtlcore/client/monitor/MachineMonitorClient$Display;II)V",
@@ -67,11 +68,11 @@ public abstract class MachineMonitorViewMixin {
                     require = 1,
                     allow = 1)
     private static double gtladditions$runningShare(double ratio, @Local(name = "state") CompoundTag state) {
-        if (!state.getBoolean(ExoticChemicalMonitor.EXOTIC_MULTI_UNIT)) return ratio;
+        if (!state.getBoolean(MultiUnitMonitor.MULTI_UNIT)) return ratio;
 
-        // The Synthesis Nexus (unit 0) is always unlocked, and only unlocked units count as running.
-        return (double) state.getInt(ExoticChemicalMonitor.EXOTIC_RUNNING_UNITS) /
-                state.getInt(ExoticChemicalMonitor.EXOTIC_UNLOCKED_UNITS);
+        // Capacity is never 0: the complex always counts its Synthesis Nexus, concurrent mode its process cap.
+        return (double) state.getInt(MultiUnitMonitor.RUNNING_UNITS) /
+                state.getInt(MultiUnitMonitor.UNIT_CAPACITY);
     }
 
     @Inject(method = "energy", at = @At("HEAD"), cancellable = true, require = 1)

@@ -485,7 +485,11 @@ object MultiBlockMachine {
 
         ATOMIC_TRANSMUTATIOON_CORE = REGISTRATE.multiblock(
             "atomic_transmutation_core",
-            Function { GTLAddCoilWorkableElectricMultipleRecipesMultiblockMachine(it) }
+            Function {
+                object : GTLAddCoilWorkableElectricMultipleRecipesMultiblockMachine(it) {
+                    override fun supportsConcurrentMode(): Boolean = false
+                }
+            }
         )
             .noneRotation()
             .tooltipTextKey("tooltip.gtladditions.discontinued".toComponent)
@@ -1163,6 +1167,7 @@ object MultiBlockMachine {
             .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.0".toComponent)
             .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.1".toComponent)
             .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.2".toComponent)
+            .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.3".toComponent)
             .tooltipTextParallelHatch()
             .tooltipOnlyTextLaser()
             .tooltipTextMultiRecipes()

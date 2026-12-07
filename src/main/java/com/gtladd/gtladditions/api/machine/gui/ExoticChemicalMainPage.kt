@@ -311,7 +311,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
         eut = nextEut
 
         val products = if (fullSync || recipe !== shownRecipe) {
-            recipe?.let(ExoticChemicalDisplay::outputs).orEmpty()
+            recipe?.let(MultiUnitDisplay::outputs).orEmpty()
         } else {
             null
         }
@@ -325,7 +325,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
         writeUpdateInfo(1) { write(it, products) }
     }
 
-    private fun write(buf: FriendlyByteBuf, products: List<ExoticChemicalOutput>?) {
+    private fun write(buf: FriendlyByteBuf, products: List<MultiUnitOutput>?) {
         buf.writeBoolean(true)
         buf.writeBoolean(available)
         buf.writeBoolean(allSuspendAfterFinish)
@@ -354,7 +354,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
         }
     }
 
-    private fun writeOutput(buf: FriendlyByteBuf, o: ExoticChemicalOutput) {
+    private fun writeOutput(buf: FriendlyByteBuf, o: MultiUnitOutput) {
         buf.writeBoolean(o.item.isEmpty)
         if (o.item.isEmpty) o.fluid.writeToPacket(buf) else buf.writeItem(o.item)
         buf.writeVarLong(o.amount)
@@ -920,7 +920,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
     @OnlyIn(Dist.CLIENT)
     private fun drawProgress(g: GuiGraphics, y: Int, st: State) {
         val v = selectedView
-        val barLabel = if (v.duration > 0) ExoticChemicalDisplay.progressLabel(v.progress, v.duration) else null
+        val barLabel = if (v.duration > 0) MultiUnitDisplay.progressLabel(v.progress, v.duration) else null
         ExoticChemicalPainter.progress(g, 171, y, 126, 13, v.progress, v.duration, st, barLabel)
     }
 

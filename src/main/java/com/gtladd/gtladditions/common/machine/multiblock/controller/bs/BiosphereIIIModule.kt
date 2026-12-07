@@ -3,6 +3,7 @@ package com.gtladd.gtladditions.common.machine.multiblock.controller.bs
 import com.google.common.primitives.Ints
 import com.gregtechceu.gtceu.api.GTValues
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
+import com.gregtechceu.gtceu.api.machine.MetaMachine
 import com.gregtechceu.gtceu.api.machine.feature.IMachineLife
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType
@@ -10,6 +11,7 @@ import com.gregtechceu.gtceu.api.recipe.RecipeHelper
 import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleTypeRecipesLogic
 import com.gtladd.gtladditions.api.machine.logic.IWirelessRecipeLogic
+import com.gtladd.gtladditions.api.machine.logic.concurrent.ConcurrentProcess
 import com.gtladd.gtladditions.api.machine.multiblock.GTLAddWorkableElectricMultipleRecipesMachine
 import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler
 import com.gtladd.gtladditions.api.recipe.IWirelessGTRecipe
@@ -21,6 +23,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
+import java.math.BigInteger
 import java.util.function.Predicate
 
 class BiosphereIIIModule(holder: IMachineBlockEntity) :
@@ -52,13 +55,21 @@ class BiosphereIIIModule(holder: IMachineBlockEntity) :
 
     override fun getHostScanPositions(): Array<BlockPos> = BiosphereIIIPosHelper.calculatePossibleHostPositions(pos)
 
+    override fun isValidHost(machine: MetaMachine?): Boolean =
+        machine is BiosphereIIIController && machine.isRecipeLogicAvailable
+
+    private fun detachHost() {
+        host?.removeModule(this)
+        setHost(null)
+    }
+
     // ========================================
     // Lifecycle
     // ========================================
 
     override fun onStructureFormed() {
         super.onStructureFormed()
-        if (!findAndConnectToHost()) removeFromHost(host)
+        if (!findAndConnectToHost()) detachHost()
     }
 
     override fun onStructureInvalid() {
@@ -68,7 +79,13 @@ class BiosphereIIIModule(holder: IMachineBlockEntity) :
 
     override fun onPartUnload() {
         super.onPartUnload()
-        removeFromHost(host)
+        detachHost()
+    }
+
+    override fun onUnload() {
+        host?.removeModule(this)
+        host = null
+        super.onUnload()
     }
 
     override fun onMachineRemoved() = removeFromHost(host)
@@ -93,13 +110,15 @@ class BiosphereIIIModule(holder: IMachineBlockEntity) :
         return Ints.saturatedCast(32L * tierDelta * engineExtraThreads)
     }
 
+    override fun isConcurrentEnabled(): Boolean = host?.isConcurrentEnabled() == true
+
     override fun getMaxParallel(): Int {
         val exponent = (host?.coilType?.coilTemperature ?: 0) / 1100
         return if (exponent >= 31) Int.MAX_VALUE else 1 shl exponent.coerceAtLeast(0)
     }
 
     private fun isHostReady(): Boolean =
-        host?.let { it.isFormed && it.tier >= GTValues.UEV && it.isWorkingEnabled } == true
+        host?.let { it.isRecipeLogicAvailable && it.tier >= GTValues.UEV && it.isWorkingEnabled } == true
 
     // ========================================
     // GUI
@@ -161,6 +180,15 @@ class BiosphereIIIModule(holder: IMachineBlockEntity) :
         override fun handleWirelessTickInput(recipe: IWirelessGTRecipe): Boolean {
             val energy = recipe.getWirelessEuTickInputs() ?: return true
             return module.host?.requestWirelessEnergy(energy) == true
+        }
+
+        override fun consumeConcurrentWirelessEnergy(energy: BigInteger): Boolean =
+            module.isHostReady() && module.host?.requestWirelessEnergy(energy) == true
+
+        override fun handleConcurrentTickRecipe(process: ConcurrentProcess): Boolean {
+            val wirelessEut = process.wirelessEut
+            if (wirelessEut != null) return consumeConcurrentWirelessEnergy(wirelessEut)
+            return module.isHostReady() && module.host?.requestEnergy(process.wiredEut) == true
         }
 
         override fun getWirelessMachine(): IWirelessElectricMultiblockMachine = module

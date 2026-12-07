@@ -1,7 +1,7 @@
 package com.gtladd.gtladditions.api.machine.logic
 
-import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine
+import com.gtladd.gtladditions.api.machine.IConcurrentMachine
 import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
 import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.common.data.ParallelData
@@ -11,9 +11,9 @@ import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 
 open class AddMutableRecipesLogic<T>(machine: T) : MutableRecipesLogic<T>(machine)
     where T : WorkableElectricMultiblockMachine,
-          T : IRecipeLogicMachine,
           T : IWirelessElectricMultiblockMachine,
           T : IThreadModifierMachine,
+          T : IConcurrentMachine,
           T : ParallelMachine {
 
     override fun calculateParallels(): ParallelData? {

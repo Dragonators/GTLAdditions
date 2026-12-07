@@ -8,8 +8,10 @@ import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.IGTLAddMultiRecipeMachine
+import com.gtladd.gtladditions.api.machine.gui.ConcurrentDisplay
 import com.gtladd.gtladditions.api.machine.gui.LimitedDurationConfigurator
 import com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleRecipesLogic
+import com.gtladd.gtladditions.api.machine.logic.concurrent.IConcurrentRecipeLogic
 import com.gtladd.gtladditions.utils.CommonUtils
 import com.gtladd.gtladditions.utils.ComponentExtensions.literal
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
@@ -208,16 +210,20 @@ open class GTLAddWorkableElectricMultipleRecipesMachine(holder: IMachineBlockEnt
     }
 
     protected open fun addWorkingStatus(textList: MutableList<Component?>) {
+        val concurrent = IConcurrentRecipeLogic.of(this)
         when {
             !isWorkingEnabled -> textList.add("gtceu.multiblock.work_paused".toComponent.withStyle(ChatFormatting.GOLD))
 
             isActive -> {
                 textList.add("gtceu.multiblock.running".toComponent.withStyle(ChatFormatting.GREEN))
-                textList.add("gtceu.multiblock.progress".toComponent((recipeLogic.progressPercent * 100).toInt()))
+                if (concurrent == null) {
+                    textList.add("gtceu.multiblock.progress".toComponent((recipeLogic.progressPercent * 100).toInt()))
+                }
             }
 
             else -> textList.add("gtceu.multiblock.idling".toComponent)
         }
+        if (concurrent != null) textList.add(ConcurrentDisplay.summary(concurrent))
     }
 
     protected open fun addRecipeLockDisplay(textList: MutableList<Component?>, iLockRecipe: ILockRecipe) {
