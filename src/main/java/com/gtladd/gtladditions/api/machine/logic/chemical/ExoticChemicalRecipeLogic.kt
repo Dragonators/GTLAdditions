@@ -136,8 +136,8 @@ class ExoticChemicalRecipeLogic(internal val host: ExoticChemicalComplex) : GTLA
             }
 
             "recipe_type" -> {
-                if (host.structureTier < 3 || !host.isRecipeLogicAvailable) return false
-                unitLogic.setDistortRecipes(check)
+                if (host.structureTier < 3 || !host.isRecipeLogicAvailable || number >= ExoticChemicalRecipeMode.entries.size) return false
+                unitLogic.setRecipeMode(ExoticChemicalRecipeMode.entries[number.toInt()])
             }
 
             "pause" -> {

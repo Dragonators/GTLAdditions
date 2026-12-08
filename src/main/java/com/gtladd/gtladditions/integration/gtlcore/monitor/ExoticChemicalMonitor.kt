@@ -4,27 +4,24 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gtladd.gtladditions.api.machine.gui.ExoticChemicalDisplay
 import com.gtladd.gtladditions.api.machine.gui.ExoticChemicalUnitState
 import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeLogic
+import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeMode
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ExoticChemicalComplex
 import com.gtladd.gtladditions.mixin.gtlcore.integration.MachineMonitorEntriesAccessor
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.network.chat.Component
-import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.DISTORT_RECIPES
+import net.minecraft.network.chat.MutableComponent
 
 object ExoticChemicalMonitor {
 
     const val EXOTIC_RECIPE_MODE = "ExoticRecipeMode"
     const val WIRELESS_TICK_INPUTS = WirelessMonitorPower.TAG
 
-    const val MODE_LARGE: Byte = 0
-    const val MODE_DISTORT: Byte = 1
-    const val MODE_MIXED: Byte = 2
-    const val MODE_DUAL_IDLE: Byte = 3
+    private val MASK_ALL = (1 shl ExoticChemicalRecipeMode.entries.size) - 1
 
-    const val LARGE_TEXT = "gtladditions.exotic_chemical.recipe.large_chemical"
-    const val DISTORT_TEXT = "gtladditions.exotic_chemical.recipe.distort"
-    const val MIXED_TEXT = "gtladditions.exotic_chemical.monitor.mode.mixed"
-    const val DUAL_IDLE_TEXT = "gtladditions.exotic_chemical.monitor.mode.dual_idle"
+    const val JOIN_TEXT = "gtladditions.exotic_chemical.monitor.mode.join"
+    const val ALL_TEXT = "gtladditions.exotic_chemical.monitor.mode.all"
+    const val MULTI_IDLE_TEXT = "gtladditions.exotic_chemical.monitor.mode.multi_idle"
 
     /** Arguments: blocked unit count, first reason component. */
     const val BLOCKED_TEXT = "gtladditions.exotic_chemical.monitor.blocked"
@@ -35,29 +32,32 @@ object ExoticChemicalMonitor {
     const val RUNNING_TEXT = "gtladditions.exotic_chemical.monitor.running_units"
 
     @JvmStatic
-    fun modeName(mode: Byte): Component = Component.translatable(
-        when (mode) {
-            MODE_DISTORT -> DISTORT_TEXT
-            MODE_MIXED -> MIXED_TEXT
-            MODE_DUAL_IDLE -> DUAL_IDLE_TEXT
-            else -> LARGE_TEXT
+    fun modeName(mask: Byte): Component {
+        val bits = mask.toInt()
+        if (bits == 0) return Component.translatable(MULTI_IDLE_TEXT)
+        if (bits == MASK_ALL) return Component.translatable(ALL_TEXT)
+
+        var result: MutableComponent? = null
+        for (mode in ExoticChemicalRecipeMode.entries) {
+            if (bits and (1 shl mode.ordinal) == 0) continue
+            val part = ExoticChemicalDisplay.recipeMode(mode)
+            result = if (result == null) part else result.append(Component.translatable(JOIN_TEXT)).append(part)
         }
-    )
+        return result ?: ExoticChemicalDisplay.recipeMode(ExoticChemicalRecipeMode.LARGE_CHEMICAL)
+    }
 
     internal fun recipeMode(host: ExoticChemicalComplex): Byte {
-        if (host.structureTier < 3) return MODE_LARGE
+        if (host.structureTier < 3) return (1 shl ExoticChemicalRecipeMode.LARGE_CHEMICAL.ordinal).toByte()
 
-        var mode = MODE_DUAL_IDLE
+        var mask = 0
         if (host.isFormed) {
             for (unit in host.getRecipeLogic().units) {
                 val recipe = unit.currentRecipe ?: continue
-                val batchMode = if (recipe.recipeType === DISTORT_RECIPES) MODE_DISTORT else MODE_LARGE
-                if (mode != MODE_DUAL_IDLE && mode != batchMode) return MODE_MIXED
-                mode = batchMode
+                mask = mask or (1 shl ExoticChemicalRecipeMode.of(recipe.recipeType).ordinal)
             }
         }
 
-        return mode
+        return mask.toByte()
     }
 
     @JvmStatic

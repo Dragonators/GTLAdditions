@@ -999,9 +999,9 @@ object MultiBlockMachine {
             .tooltipTextKey("gtladditions.multiblock.wireless_multiple_recipes_machine.tooltip.0".toComponent)
             .tooltipTextKey("gtladditions.multiblock.wireless_multiple_recipes_machine.tooltip.1".toComponent)
             .tooltipTextKey("tooltip.gtlcore.structure.source".toComponent("GTNH"))
-            .tooltipTextRecipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES)
+            .tooltipTextRecipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES, PCB_FACTORY_RECIPES)
             .tooltipBuilder(GTLAddMachines.GTLAdd_ADD)
-            .recipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES)
+            .recipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES, PCB_FACTORY_RECIPES)
             .appearanceBlock(CASING_PTFE_INERT)
             .pattern(ExoticChemicalBlockLayout::pattern)
             .workableCasingRenderer(

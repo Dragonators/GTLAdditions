@@ -3,15 +3,16 @@ package com.gtladd.gtladditions.integration.jade.provider
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.api.machine.gui.ExoticChemicalDisplay
+import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeMode
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ExoticChemicalComplex
 import com.gtladd.gtladditions.utils.jade.MultiUnitJade
 import com.gtladd.gtladditions.utils.jade.MultiUnitJade.colored
 import com.gtladd.gtladditions.utils.jade.MultiUnitJadePages
-import net.minecraft.ChatFormatting
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.Tag
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import snownee.jade.api.BlockAccessor
 import snownee.jade.api.IBlockComponentProvider
@@ -33,7 +34,7 @@ object ExoticChemicalProvider : IBlockComponentProvider, IServerDataProvider<Blo
     private class Row(
         val id: Int,
         val state: State,
-        val distortRecipes: Boolean,
+        val mode: ExoticChemicalRecipeMode,
         val progress: Int,
         val duration: Int,
         val outputCount: Int,
@@ -59,7 +60,11 @@ object ExoticChemicalProvider : IBlockComponentProvider, IServerDataProvider<Blo
         }
 
         val tier = t.getInt("tier")
-        tooltip.add(colored(ExoticChemicalDisplay.label("tier.$tier"), 0xFFFFFF))
+        val header = colored(ExoticChemicalDisplay.label("tier.$tier"), 0xFFFFFF)
+        if (tier >= 3 && t.contains("modeCounts", Tag.TAG_BYTE_ARRAY.toInt())) {
+            appendModeSummary(header, t.getByteArray("modeCounts"))
+        }
+        tooltip.add(header)
         if (t.contains("eut")) MultiUnitJade.addEnergyLine(tooltip, BigInteger(t.getByteArray("eut")))
 
         // The server sends only units with a current run (duration > 0), so like an ordinary GT machine an idle unit shows nothing.
@@ -69,7 +74,7 @@ object ExoticChemicalProvider : IBlockComponentProvider, IServerDataProvider<Blo
             Row(
                 r.getInt("id"),
                 State.entries[r.getByte("state").toInt()],
-                r.getBoolean("distortRecipes"),
+                ExoticChemicalRecipeMode.of(r.getByte("mode").toInt()),
                 r.getInt("progress"),
                 r.getInt("duration"),
                 r.getInt("outputCount"),
@@ -114,13 +119,25 @@ object ExoticChemicalProvider : IBlockComponentProvider, IServerDataProvider<Blo
     // TOOLTIP RENDERING
     // ========================================
 
+    private fun appendModeSummary(header: MutableComponent, counts: ByteArray) {
+        var added = false
+        for (mode in ExoticChemicalRecipeMode.entries) {
+            val count = counts.getOrNull(mode.ordinal)?.toInt() ?: 0
+            if (count <= 0) continue
+
+            header.append(colored(Component.literal(if (added) " / " else " · "), 0x888888))
+            header.append(colored(ExoticChemicalDisplay.recipeMode(mode).append(" $count"), mode.jadeColor))
+            added = true
+        }
+    }
+
     private fun unit(tooltip: ITooltip, r: Row, expanded: Boolean) {
         val name = ExoticChemicalDisplay.label("unit.${r.id}")
         val heading = colored(Component.literal(r.id.toString().padStart(2, '0') + " ").append(name).append("  "), 0xE8E8E8)
             .append(colored(ExoticChemicalDisplay.label("state." + r.state.key), r.state.style.text))
 
-        if (r.distortRecipes) {
-            heading.append("  ").append(ExoticChemicalDisplay.recipeMode(true).withStyle(ChatFormatting.GOLD))
+        if (r.mode != ExoticChemicalRecipeMode.LARGE_CHEMICAL) {
+            heading.append("  ").append(colored(ExoticChemicalDisplay.recipeMode(r.mode), r.mode.jadeColor))
         }
 
         MultiUnitJade.addUnit(tooltip, heading, r.state.style, r.progress, r.duration, r.outputCount, r.outputs, expanded)

@@ -18,7 +18,7 @@ item_ids:
 
 <Column gap="2" fullWidth={true}>
 
-* 异星化工复合体处理大型化学反应釜配方，三级结构解锁深度化学扭曲配方。
+* 异星化工复合体处理大型化学反应釜配方，三级结构解锁深度化学扭曲与 PCB 工厂配方。
 * 机器直接使用无线电网供能。
 * 结构需要维护仓，并允许安装 <ItemLink id="gtladditions:thread_modifier_hatch" />，位于主机的左右两侧。
 * 输入与输出仓可替换对应区域的 <ItemLink id="gtladditions:nanochip_casing" link={false} />。
@@ -36,7 +36,7 @@ item_ids:
 | --- | --- | --- | --- |
 | 1 | 仅化合中枢运行 | 常规并行 | 耗电 1.0，耗时 1.0 |
 | 2 | 解锁 12 座外围工艺单元 | 各有独立并行，默认仅 <Color color="#00AAAA">**UV**</Color> 及以上配方计入 | 耗电 0.8，耗时 0.6 |
-| 3 | 解锁深度化学扭曲配方 | 解锁无限并行，外围单元可手动限流 | 耗电 0.8，耗时 0.6 |
+| 3 | 解锁深度化学扭曲与 PCB 工厂配方 | 解锁无限并行，外围单元可手动限流 | 耗电 0.8，耗时 0.6 |
 
 </Column>
 
@@ -85,7 +85,7 @@ item_ids:
 
 ### 配方类型与时空扭曲
 
-* 一级与二级限定使用大型化学反应釜配方。三级增加深度化学扭曲配方的选项。
+* 一级与二级限定使用大型化学反应釜配方。三级增加深度化学扭曲与 PCB 工厂配方的选项。
 * 安装在单元仓口上的 <ItemLink id="gtceu:me_recipe_pattern_buffer" /> 按该单元的有效配方类型生成统合样板，模式或结构等级变化后会自动刷新。
 * 用 <ItemLink id="gtladditions:suprachronal_data_module" link={false} /> 绑定 <ItemLink id="gtladditions:time_space_distorter" />。三级化扭单元的物品与流体产出可获得 1.3–3.2 倍增益。
 * 每轮按实际启动的并行数结算，用量固定为扭曲者基础材料用量的 0.1 倍。

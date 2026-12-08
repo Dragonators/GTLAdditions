@@ -3,7 +3,9 @@ package com.gtladd.gtladditions.api.machine.gui
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.utils.FormattingUtil
+import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeMode
 import com.gtladd.gtladditions.client.gui.ExoticChemicalPainter
+import com.gtladd.gtladditions.client.gui.ExoticChemicalPainter.Mode
 import com.gtladd.gtladditions.client.gui.ExoticChemicalPainter.State
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ExoticChemicalComplex
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ExoticChemicalComplex.Companion.TSD_COST_COEFFICIENT
@@ -24,7 +26,6 @@ import net.minecraft.world.item.ItemStack
 import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.api.distmarker.OnlyIn
 import net.minecraftforge.fluids.FluidStack
-import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.DISTORT_RECIPES
 import java.math.BigInteger
 import kotlin.math.roundToInt
 
@@ -266,7 +267,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
         structureTier = track(structureTier, host.structureTier)
         capacity = track(capacity, logic.capacity)
 
-        val multiplier = if (infinite && available && logic.units.any { it.recipeType === DISTORT_RECIPES }) {
+        val multiplier = if (infinite && available && logic.units.any { it.recipeMode == ExoticChemicalRecipeMode.DISTORT }) {
             host.resolveTSD()?.takeIf(TimeSpaceDistorter::isReady)?.outputMultiplier ?: 1.0
         } else {
             1.0
@@ -284,7 +285,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
             if (state != ExoticChemicalUnitState.LOCKED) nextCounts[state.ordinal]++
 
             if (unitViews[unitLogic.id].update(
-                    unitLogic.recipeType === DISTORT_RECIPES,
+                    unitLogic.recipeMode,
                     state,
                     unitLogic.duration,
                     unitLogic.limitAll,
@@ -604,7 +605,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
                     val fillW = maxOf(2, (10f * v.progress.coerceAtMost(v.duration) / v.duration).roundToInt())
                     p.rect(g, x + 3, y + 12, fillW, 2, st.main)
                 }
-                p.rect(g, x + 6, y + 14, 4, 1, if (v.distortRecipes) p.DISTORT_ACCENT else p.ACCENT)
+                p.rect(g, x + 6, y + 14, 4, 1, modeLook(v.recipeMode).accent)
             }
 
             if (sel) p.reticle(g, x - 2, y - 2, 20, 20, p.ACCENT)
@@ -632,7 +633,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
             val fillW = maxOf(2, (18f * nexus.progress.coerceAtMost(nexus.duration) / nexus.duration).roundToInt())
             p.cylinder(g, 75, 109, fillW, 2, nst.bar)
         }
-        p.rect(g, 82, 116, 5, 2, if (nexus.distortRecipes) p.DISTORT_ACCENT else p.ACCENT)
+        p.rect(g, 82, 116, 5, 2, modeLook(nexus.recipeMode).accent)
         if (sel) p.reticle(g, 69, 91, 30, 30, p.ACCENT)
         p.rect(g, 81, 177, 6, 1, p.alpha(p.ACCENT, 0.6f))
         hots += Hot(71, 93, 26, 26, { select(0) }, tooltip = { podTooltip(0) })
@@ -652,9 +653,8 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
             return lines
         }
 
-        val p = ExoticChemicalPainter
-        val modeColor = if (v.distortRecipes) p.DISTORT_ACCENT else p.ACCENT
-        lines += ExoticChemicalDisplay.recipeMode(v.distortRecipes).withStyle { it.withColor(modeColor and 0xFFFFFF) }
+        val modeColor = modeLook(v.recipeMode).accent
+        lines += ExoticChemicalDisplay.recipeMode(v.recipeMode).withStyle { it.withColor(modeColor and 0xFFFFFF) }
         if (id > 0) {
             val limitText = if (infinite && !v.limitAll) "∞" else FormattingUtil.formatNumbers(v.limit)
             lines += label("limit_value", limitText)
@@ -746,37 +746,35 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
     private fun drawRecipeModes(g: GuiGraphics, mx: Int, my: Int) {
         val p = ExoticChemicalPainter
         val enabled = infinite && available
+        val modes = ExoticChemicalRecipeMode.entries
+        val buttonW = 126 / modes.size
 
-        for (index in 0..1) {
-            val x = 171 + index * 63
-            val distort = index == 1
-            val current = distort == selectedView.distortRecipes
+        for ((index, mode) in modes.withIndex()) {
+            val x = 171 + index * buttonW
+            val palette = modeLook(mode)
+            val current = mode == selectedView.recipeMode
             val active = enabled && current
-            val hovered = enabled && over(mx, my, x, 57, 63, 14)
+            val hovered = enabled && over(mx, my, x, 57, buttonW, 14)
 
             val bg = when {
-                active -> if (distort) p.DISTORT_SOFT else p.ACCENT_SOFT
+                active -> palette.soft
                 hovered -> p.ROW_HI
                 else -> p.BTN_DISABLED
             }
-            val border = if (active) {
-                if (distort) p.DISTORT_ACCENT else p.ACCENT_BORDER
-            } else {
-                p.ROW_BORDER
-            }
-            p.tag(g, x, 57, 63, 14, bg, border)
+            val border = if (active) palette.border else p.ROW_BORDER
+            p.tag(g, x, 57, buttonW, 14, bg, border)
 
             val color = when {
-                active -> if (distort) p.DISTORT_TEXT else p.ACCENT_TEXT
+                active -> palette.text
                 current || enabled -> p.TEXT_DIM
                 else -> p.TEXT_MUTED
             }
-            p.textFit(g, ExoticChemicalDisplay.recipeMode(distort).string, x, 57, 63, 14, color)
+            p.textFit(g, ExoticChemicalDisplay.recipeMode(mode).string, x, 57, buttonW, 14, color)
 
             if (enabled && !current) {
-                hots += Hot(x, 57, 63, 14, { edit("recipe_type", 0L, distort) })
+                hots += Hot(x, 57, buttonW, 14, { edit("recipe_type", mode.ordinal.toLong(), false) })
             } else if (!infinite) {
-                hots += Hot(x, 57, 63, 14, null, tooltip = { listOf(label("recipe.unlock")) })
+                hots += Hot(x, 57, buttonW, 14, null, tooltip = { listOf(label("recipe.unlock")) })
             }
         }
     }
@@ -1052,13 +1050,17 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
     @OnlyIn(Dist.CLIENT)
     private fun look(v: UnitView): State = State.entries[v.state.ordinal]
 
+    @OnlyIn(Dist.CLIENT)
+    private fun modeLook(mode: ExoticChemicalRecipeMode): Mode = Mode.entries[mode.ordinal]
+
     private fun label(key: String, vararg args: Any?): MutableComponent = ExoticChemicalDisplay.label(key, *args)
 
-    private fun distorterText(view: UnitView): MutableComponent? = if (view.distortRecipes && distorterMultiplier > 1.0) {
-        label("distorter", distorterMultiplier, TSD_COST_COEFFICIENT)
-    } else {
-        null
-    }
+    private fun distorterText(view: UnitView): MutableComponent? =
+        if (view.recipeMode == ExoticChemicalRecipeMode.DISTORT && distorterMultiplier > 1.0) {
+            label("distorter", distorterMultiplier, TSD_COST_COEFFICIENT)
+        } else {
+            null
+        }
 
     private fun unitName(id: Int): MutableComponent = label("unit.$id")
 
@@ -1079,7 +1081,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
     )
 
     private class UnitView {
-        var distortRecipes = false
+        var recipeMode = ExoticChemicalRecipeMode.LARGE_CHEMICAL
         var state = ExoticChemicalUnitState.IDLE
         var progress = 0
         var duration = 0
@@ -1087,18 +1089,18 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
         var limit = 1L
 
         fun update(
-            distortRecipes: Boolean,
+            recipeMode: ExoticChemicalRecipeMode,
             state: ExoticChemicalUnitState,
             duration: Int,
             limitAll: Boolean,
             limit: Long
         ): Boolean {
-            val changed = distortRecipes != this.distortRecipes ||
+            val changed = recipeMode != this.recipeMode ||
                 state != this.state ||
                 duration != this.duration ||
                 limitAll != this.limitAll ||
                 limit != this.limit
-            this.distortRecipes = distortRecipes
+            this.recipeMode = recipeMode
             this.state = state
             this.duration = duration
             this.limitAll = limitAll
@@ -1107,7 +1109,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
         }
 
         fun write(buf: FriendlyByteBuf) {
-            buf.writeBoolean(distortRecipes)
+            buf.writeByte(recipeMode.ordinal)
             buf.writeByte(state.ordinal)
             buf.writeVarInt(progress)
             buf.writeVarInt(duration)
@@ -1116,7 +1118,7 @@ class ExoticChemicalMainPage(private val host: ExoticChemicalComplex) : WidgetGr
         }
 
         fun read(buf: FriendlyByteBuf) {
-            distortRecipes = buf.readBoolean()
+            recipeMode = ExoticChemicalRecipeMode.of(buf.readByte().toInt())
             state = ExoticChemicalUnitState.entries[buf.readByte().toInt()]
             progress = buf.readVarInt()
             duration = buf.readVarInt()

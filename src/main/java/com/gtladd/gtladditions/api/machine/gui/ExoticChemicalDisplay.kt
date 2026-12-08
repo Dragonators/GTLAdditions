@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.api.machine.gui
 
 import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeLogic
+import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeMode
 import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalUnitLogic
 import com.gtladd.gtladditions.api.recipe.IWirelessGTRecipe
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
@@ -9,7 +10,6 @@ import net.minecraft.nbt.ListTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
-import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.DISTORT_RECIPES
 import java.math.BigInteger
 
 internal enum class ExoticChemicalUnitState {
@@ -30,7 +30,7 @@ internal object ExoticChemicalDisplay {
 
     fun label(key: String, vararg args: Any?): MutableComponent = ("gtladditions.exotic_chemical.$key").toComponent(*args)
 
-    fun recipeMode(distort: Boolean): MutableComponent = label(if (distort) "recipe.distort" else "recipe.large_chemical")
+    fun recipeMode(mode: ExoticChemicalRecipeMode): MutableComponent = label(mode.labelKey)
 
     fun state(coordinator: ExoticChemicalRecipeLogic, unitLogic: ExoticChemicalUnitLogic): ExoticChemicalUnitState =
         if (coordinator.isUnitUnlocked(unitLogic.id)) {
@@ -86,7 +86,18 @@ internal object ExoticChemicalDisplay {
     fun writeJade(tag: CompoundTag, coordinator: ExoticChemicalRecipeLogic) {
         if (!coordinator.host.isFormed) return
 
-        tag.putInt("tier", coordinator.host.structureTier)
+        val tier = coordinator.host.structureTier
+        tag.putInt("tier", tier)
+
+        if (tier >= 3) {
+            val modeCounts = ByteArray(ExoticChemicalRecipeMode.entries.size)
+            for (unitLogic in coordinator.units) {
+                modeCounts[unitLogic.recipeMode.ordinal]++
+            }
+            tag.putByteArray("modeCounts", modeCounts)
+        } else {
+            tag.remove("modeCounts")
+        }
 
         val eut = netEut(coordinator)
         if (eut.signum() != 0) tag.putByteArray("eut", eut.toByteArray()) else tag.remove("eut")
@@ -97,12 +108,13 @@ internal object ExoticChemicalDisplay {
 
             val preview = ListTag()
             val count = unitLogic.currentRecipe?.let { MultiUnitDisplay.writeOutputs(it, preview) } ?: 0
+            val mode = unitLogic.recipeMode
 
             units.add(
                 CompoundTag().apply {
                     putInt("id", unitLogic.id)
                     putByte("state", state(coordinator, unitLogic).ordinal.toByte())
-                    if (unitLogic.recipeType === DISTORT_RECIPES) putBoolean("distortRecipes", true)
+                    if (mode != ExoticChemicalRecipeMode.LARGE_CHEMICAL) putByte("mode", mode.ordinal.toByte())
                     putInt("progress", unitLogic.progress)
                     putInt("duration", unitLogic.duration)
                     putInt("outputCount", count)
