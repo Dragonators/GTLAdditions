@@ -7,6 +7,7 @@ import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKey
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys.GAS
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys.LIQUID
+import com.gregtechceu.gtceu.api.gui.GuiTextures
 import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gregtechceu.gtceu.api.recipe.content.ContentModifier
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
@@ -16,6 +17,7 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes.LASER_ENGRAVER_RECIPES
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes.VACUUM_RECIPES
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder
 import com.gtladd.gtladditions.GTLAdditions.Companion.id
+import com.gtladd.gtladditions.client.gui.CosmosSimulationRecipeUI
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ANTIENTROPY_CONDENSATION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.CHAOTIC_ALCHEMY
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.LEYLINE_CRYSTALLIZE
@@ -23,6 +25,7 @@ import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.PHOTON_MATRIX_ET
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.SPACE_ORE_PROCESSOR
 import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.gtladd.gtladditions.utils.recipe.TempChemicalHelper
+import com.lowdragmc.lowdraglib.gui.texture.ProgressTexture.FillDirection
 import net.minecraft.data.recipes.FinishedRecipe
 import org.gtlcore.gtlcore.common.data.GTLMaterials.EuvPhotoresist
 import org.gtlcore.gtlcore.common.data.GTLMaterials.Photoresist
@@ -36,6 +39,8 @@ object RecipesModify {
         DOOR_OF_CREATE_RECIPES.setMaxIOSize(1, 1, 0, 0)
         CREATE_AGGREGATION_RECIPES.setMaxIOSize(2, 1, 0, 0)
         DIMENSIONALLY_TRANSCENDENT_MIXER_RECIPES.setMaxIOSize(9, 1, 16, 1)
+        COSMOS_SIMULATION_RECIPES.setRecipeUI(CosmosSimulationRecipeUI(COSMOS_SIMULATION_RECIPES))
+            .setProgressBar(GuiTextures.PROGRESS_BAR_HAMMER, FillDirection.UP_TO_DOWN)
 
         initPhotonMatrixEtch()
         initAntientropyCondensation()

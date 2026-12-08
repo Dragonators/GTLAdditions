@@ -11,6 +11,7 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes
 import com.gregtechceu.gtceu.common.data.GTSoundEntries
 import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine
+import com.gtladd.gtladditions.client.gui.CompressedAstralArrayRecipeUI
 import com.gtladd.gtladditions.client.gui.GenesisEngineRecipeUI
 import com.gtladd.gtladditions.common.modify.GTLAddSoundEntries
 import com.gtladd.gtladditions.common.modify.RecipesModify
@@ -248,10 +249,9 @@ object GTLAddRecipesTypes {
             .setXEIVisible(false)
             .setSound(GTLAddSoundEntries.QUANTUM_OSCILLATION)
         COMPRESSED_ASTRAL_ARRAY = GTRecipeTypes.register("compressed_astral_array", GTRecipeTypes.MULTIBLOCK)
-            .setXEIVisible(false)
+            .let { it.setRecipeUI(CompressedAstralArrayRecipeUI(it)) }
             .setEUIO(IO.IN)
             .setMaxIOSize(4, 0, 1, 0)
-            .setMaxTooltips(1)
             .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW, FillDirection.LEFT_TO_RIGHT)
             .setSound(GTSoundEntries.SCIENCE)
         EVOLUTION_OF_PRIMORDIAL = GTRecipeTypes.register("evolution_of_primordial", GTRecipeTypes.MULTIBLOCK)
