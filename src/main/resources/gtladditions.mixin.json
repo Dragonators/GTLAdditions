@@ -31,6 +31,7 @@
     "gtceu.integration.ParallelProviderMixin",
     "gtceu.integration.WorkableBlockProviderMixin",
     "gtceu.recipe.ContentMixin",
+    "gtceu.recipe.FluidIngredientMixin",
     "gtceu.recipe.GTRecipeBuilderMixin",
     "gtceu.recipe.GTRecipeJSMixin",
     "gtceu.recipe.GTRecipePayloadMixin",
