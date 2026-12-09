@@ -4,6 +4,7 @@ import com.gregtechceu.gtceu.GTCEu
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.client.renderer.machine.IControllerRenderer
 import com.gregtechceu.gtceu.common.data.GTBlocks.HIGH_POWER_CASING
+import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.BlockEntityDispatch
@@ -26,7 +27,7 @@ import org.joml.Quaternionf
 import java.util.function.Consumer
 
 class ArcanicAstrographRender :
-    PartWorkableCasingMachineRenderer(GTLCore.id("block/create_casing"), GTCEu.id("block/multiblock/cosmos_simulation"), HIGH_POWER_CASING, GTCEu.id("block/casings/hpca/high_power_casing")),
+    PartWorkableCasingMachineRenderer(GTLCore.id("block/create_casing"), GTLAdditions.id("block/multiblock/arcanic_astrograph"), HIGH_POWER_CASING, GTCEu.id("block/casings/hpca/high_power_casing")),
     IControllerRenderer {
 
     private val orbitRotation = Quaternionf()

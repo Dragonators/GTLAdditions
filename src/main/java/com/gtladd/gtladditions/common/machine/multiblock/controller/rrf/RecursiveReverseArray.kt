@@ -1,9 +1,9 @@
 package com.gtladd.gtladditions.common.machine.multiblock.controller.rrf
 
+import com.gregtechceu.gtceu.api.capability.IWorkable
 import com.gregtechceu.gtceu.api.gui.GuiTextures
 import com.gregtechceu.gtceu.api.gui.fancy.ConfiguratorPanel
 import com.gregtechceu.gtceu.api.gui.fancy.FancyMachineUIWidget
-import com.gregtechceu.gtceu.api.gui.fancy.IFancyConfiguratorButton
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.TickableSubscription
 import com.gregtechceu.gtceu.api.machine.feature.IFancyUIMachine
@@ -21,6 +21,7 @@ import com.lowdragmc.lowdraglib.gui.modular.ModularUI
 import com.lowdragmc.lowdraglib.gui.widget.*
 import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
+import com.lowdragmc.lowdraglib.syncdata.annotation.RequireRerender
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import net.minecraft.ChatFormatting
@@ -40,6 +41,7 @@ class RecursiveReverseArray(holder: IMachineBlockEntity) :
     MultiblockControllerMachine(holder),
     IModularMachineHost<RecursiveReverseArray>,
     IWirelessBindableTarget,
+    IWorkable,
     IFancyUIMachine,
     IDisplayUIMachine,
     IMachineLife {
@@ -49,9 +51,11 @@ class RecursiveReverseArray(holder: IMachineBlockEntity) :
     private var boundForgePos: BlockPos? = null
 
     @Persisted
+    @DescSynced
     var enabled: Boolean = true
 
     @DescSynced
+    @RequireRerender
     var effectsActive: Boolean = false
         private set
 
@@ -365,19 +369,29 @@ class RecursiveReverseArray(holder: IMachineBlockEntity) :
     }
 
     override fun attachConfigurators(configuratorPanel: ConfiguratorPanel) {
+        super.attachConfigurators(configuratorPanel)
         IGTLRenderDisabled.attachConfigurator(configuratorPanel, this as IGTLRenderDisabled)
-        configuratorPanel.attachConfigurators(
-            IFancyConfiguratorButton.Toggle(
-                GuiTextures.BUTTON_POWER.getSubTexture(0.0, 0.0, 1.0, 0.5),
-                GuiTextures.BUTTON_POWER.getSubTexture(0.0, 0.5, 1.0, 0.5),
-                { enabled },
-                { _, pressed -> enabled = pressed }
-            ).setTooltipsSupplier { listOf((if (it) "behaviour.soft_hammer.enabled" else "behaviour.soft_hammer.disabled").toComponent) }
-        )
     }
 
     override fun createUI(entityPlayer: Player): ModularUI = ModularUI(198, 208, this, entityPlayer)
         .widget(FancyMachineUIWidget(this, 198, 208))
+
+    // ========================================
+    // IWorkable
+    // ========================================
+
+    override fun getProgress(): Int = 0
+
+    override fun getMaxProgress(): Int = 0
+
+    override fun isActive(): Boolean = isFormed && effectsActive
+
+    override fun isWorkingEnabled(): Boolean = enabled
+
+    override fun setWorkingEnabled(isWorkingAllowed: Boolean) {
+        enabled = isWorkingAllowed
+        updateEffectsActive()
+    }
 
     // ========================================
     // Metadata
