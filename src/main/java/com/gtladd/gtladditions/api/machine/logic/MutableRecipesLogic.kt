@@ -244,12 +244,7 @@ open class MutableRecipesLogic<T> :
             maxEUt,
             euMultiplier,
             { getRecipeEut(it).toDouble() * it.duration }
-        )
-
-        if (!RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-            if (recipeStatus == null || recipeStatus.isSuccess) RecipeResult.of(this.machine, RecipeResult.FAIL_FIND)
-            return null
-        }
+        ) ?: return null
 
         val recipe = RecipeCalculationHelper.buildNormalRecipe(itemOutputs, fluidOutputs, totalEu, maxEUt, 20)
         RecipeMultiplierTracker.captureReduction(
@@ -273,12 +268,7 @@ open class MutableRecipesLogic<T> :
             wirelessTrait.maxAvailableEnergy,
             euMultiplier,
             this::getRecipeEut
-        )
-
-        if (!RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-            if (recipeStatus == null || recipeStatus.isSuccess) RecipeResult.of(this.machine, RecipeResult.FAIL_FIND)
-            return null
-        }
+        ) ?: return null
 
         val recipe = RecipeCalculationHelper.buildWirelessRecipe(
             itemOutputs,

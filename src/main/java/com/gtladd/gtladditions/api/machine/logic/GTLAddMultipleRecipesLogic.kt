@@ -23,7 +23,6 @@ import net.minecraft.nbt.ListTag
 import org.gtlcore.gtlcore.api.machine.ISuspendableMachine
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
-import org.gtlcore.gtlcore.api.recipe.RecipeResult
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.*
 import org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic
 import org.gtlcore.gtlcore.integration.monitor.MachineMonitorEntries
@@ -179,12 +178,7 @@ open class GTLAddMultipleRecipesLogic :
             maxEUt,
             euMultiplier,
             { getTotalEuOfRecipe(it) }
-        )
-
-        if (!RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-            if (recipeStatus == null || recipeStatus.isSuccess) RecipeResult.of(this.machine, RecipeResult.FAIL_FIND)
-            return null
-        }
+        ) ?: return null
 
         return RecipeCalculationHelper.buildNormalRecipe(itemOutputs, fluidOutputs, totalEu, maxEUt, limited.getLimitedDuration())
     }
@@ -202,12 +196,7 @@ open class GTLAddMultipleRecipesLogic :
             euMultiplier,
             ::getWirelessRecipeEut,
             isEnergyConsumer()
-        )
-
-        if (isEnergyConsumer() && !RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-            if (recipeStatus == null || recipeStatus.isSuccess) RecipeResult.of(this.machine, RecipeResult.FAIL_FIND)
-            return null
-        }
+        ) ?: return null
 
         return buildWirelessRecipe(itemOutputs, fluidOutputs, totalEu)
     }

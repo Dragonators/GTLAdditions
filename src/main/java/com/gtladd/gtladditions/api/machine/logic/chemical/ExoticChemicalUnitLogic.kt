@@ -152,12 +152,7 @@ internal class ExoticChemicalUnitLogic(
             euMultiplier,
             ::getWirelessRecipeEut,
             onStarted = { _, count -> startedParallels?.add(count) }
-        )
-
-        if (!RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-            if (recipeStatus == null || recipeStatus.isSuccess) RecipeResult.of(unitMachine, RecipeResult.FAIL_FIND)
-            return null
-        }
+        ) ?: return null
 
         if (startedParallels != null) {
             val multiplier = coordinator.host.resolveTSD()

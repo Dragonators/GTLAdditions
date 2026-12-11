@@ -5,6 +5,7 @@ import com.gtladd.gtladditions.client.gui.StructureTierPreview
 import com.gtladd.gtladditions.client.gui.StructureTierRenderer
 import com.gtladd.gtladditions.client.render.machine.ArcanicAstrographOrbits
 import com.gtladd.gtladditions.client.render.machine.ArcanicAstrographStarRenderer
+import com.gtladd.gtladditions.client.render.machine.armillary.ArmillaryBladeTerrainRenderer
 import com.gtladd.gtladditions.client.render.machine.heart.HeartShellRenderer
 import com.gtladd.gtladditions.client.render.machine.matrix.MatrixEyeRenderer
 import com.gtladd.gtladditions.client.render.machine.matrix.MatrixIrisStarRenderer
@@ -31,6 +32,7 @@ object ClientLifecycleHandler {
         val release = {
             ArcanicAstrographOrbits.clearCache()
             ArcanicAstrographStarRenderer.releaseBuffers()
+            ArmillaryBladeTerrainRenderer.releaseBuffers()
             HeartShellRenderer.onLevelUnload()
             MatrixEyeRenderer.releaseBuffers()
             MatrixIrisStarRenderer.releaseBuffers()

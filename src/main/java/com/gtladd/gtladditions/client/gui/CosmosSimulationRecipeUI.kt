@@ -9,7 +9,10 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType
 import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour
 import com.gregtechceu.gtceu.utils.FormattingUtil
+import com.gtladd.gtladditions.api.machine.IHarmonyMachineExtension.Companion.CREATE_DATA_PLASMA
 import com.gtladd.gtladditions.common.items.GTLAddItems
+import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine
+import com.gtladd.gtladditions.common.machine.trait.ArcanicBonusDropTrait
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.lowdragmc.lowdraglib.gui.texture.ResourceTexture
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup
@@ -18,21 +21,17 @@ import com.lowdragmc.lowdraglib.side.fluid.FluidHelper
 import net.minecraft.ChatFormatting
 import org.gtlcore.gtlcore.common.data.GTLMaterials
 import org.gtlcore.gtlcore.utils.NumberUtils
+import java.math.BigDecimal
+import java.math.MathContext
 import kotlin.math.pow
 import kotlin.math.roundToLong
 
-/**
- * Cosmos simulation page (226 × 260), replacing GTLCore's `.rtui` from code so no resource pack order is involved.
- * - Top: the startup cache frame (hydrogen, helium) and the machine frame (overclock circuits, create data) mirror each
- *   other around the open centre, where the charge and Cosmic Element (now bound, so U and AE2 see it) sit above the
- *   hammer that points at the outputs.
- * - Outputs: 12 × 10 items and 12 × 2 fluids. The type declares 18 fluid outputs, but the pack recipes carry 24.
- */
-class CosmosSimulationRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(recipeType, 226, 260) {
+class CosmosSimulationRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(recipeType, 254, 260) {
 
     override fun addRecipeSlots(template: WidgetGroup) {
         template.groupFrame(19, 1, 44, 38)
         template.groupFrame(163, 1, 44, 38)
+        template.groupFrame(226, 41, 24, 186)
         template.recipeSlot(ItemRecipeCapability.CAP, IO.IN, 0, 95, 4)
         template.recipeSlot(FluidRecipeCapability.CAP, IO.IN, 0, 113, 4)
         template.progress(103, 23)
@@ -43,7 +42,13 @@ class CosmosSimulationRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(r
     override fun appendJEIUI(recipe: GTRecipe, widgetGroup: WidgetGroup) {
         super.appendJEIUI(recipe, widgetGroup)
         with(widgetGroup) {
-            startupCache(35, 24, 23, 4)
+            startupGases(
+                35,
+                24,
+                23,
+                4,
+                CACHE_GAS_TOOLTIPS + "gtladditions.recipe.cosmos_simulation.overflow".toComponent.withStyle(ChatFormatting.GOLD)
+            )
             virtualSlot(
                 CIRCUITS.map(IntCircuitBehaviour::stack),
                 167,
@@ -83,6 +88,27 @@ class CosmosSimulationRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(r
                 )
             )
             legendIcon(MACHINE_SLOT_ICON, 188, 24)
+            virtualSlot(
+                listOf(MultiBlockMachine.ARCANIC_ARMILLARY.asStack()),
+                229,
+                44,
+                IngredientIO.CATALYST,
+                listOf(
+                    "gtladditions.recipe.cosmos_simulation.armillary".toComponent.withStyle(ChatFormatting.AQUA),
+                    "gtladditions.recipe.cosmos_simulation.armillary.0".toComponent.withStyle(ChatFormatting.GRAY)
+                )
+            )
+            legendIcon(BONUS_ICON, 232, 65)
+            ArcanicBonusDropTrait.BONUS_DROPS.forEachIndexed { i, drop ->
+                val chance = BigDecimal(drop.baseChance * 100).round(MathContext(4)).stripTrailingZeros().toPlainString()
+                virtualSlot(
+                    drop.ingredient.items.toList(),
+                    229,
+                    80 + i * 18,
+                    IngredientIO.OUTPUT,
+                    listOf("gtladditions.recipe.cosmos_simulation.bonus.chance".toComponent(chance).withStyle(ChatFormatting.GRAY))
+                )
+            }
             infoLine(
                 1,
                 "gtladditions.recipe.cosmos_simulation.durations".toComponent(
@@ -99,23 +125,18 @@ class CosmosSimulationRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(r
 
     companion object {
         private const val ITEM_OUTPUTS = 120
-        private const val FLUID_OUTPUTS = 24
 
-        /** Raw star matter plasma per run that a create data in the controller slot swaps in (HarmonyMachineMixin). */
-        private const val CREATE_DATA_PLASMA = 15_728_640L
+        // COSMOS_SIMULATION_RECIPES declares 18 fluid outputs, whereas its recipes actually carry 24.
+        private const val FLUID_OUTPUTS = 24
 
         private val CIRCUITS = 1..4
 
-        /** Overclock: each circuit step doubles the speed. */
         private val CIRCUIT_ICON = ResourceTexture("gtladditions:textures/gui/harmony/circuit.png")
-
-        /** Swap: a create data replaces every output. */
         private val MACHINE_SLOT_ICON = ResourceTexture("gtladditions:textures/gui/harmony/machine_slot.png")
+        private val BONUS_ICON = ResourceTexture("gtladditions:textures/gui/harmony/bonus.png")
 
-        /** Mirrors HarmonyMachineMixin.getHarmonyDuration. */
         private fun duration(oc: Int) = 4800 shr oc
 
-        /** Mirrors HarmonyMachine.getStartupEnergy. */
         private fun startupEu(oc: Int) = (5.2776558108672E15 * 8.0.pow(oc - 1)).toLong()
     }
 }

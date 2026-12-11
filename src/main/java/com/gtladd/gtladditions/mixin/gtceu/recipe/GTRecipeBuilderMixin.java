@@ -22,7 +22,7 @@ public abstract class GTRecipeBuilderMixin {
 
     @Inject(method = "toJson", at = @At("TAIL"), remap = false)
     public void toJson(JsonObject json, CallbackInfo ci) {
-        if (recipeType == GTLAddRecipesTypes.GENESIS_ENGINE || recipeType == GTLAddRecipesTypes.CHAOS_WEAVE || recipeType == GTLAddRecipesTypes.COMPRESSED_ASTRAL_ARRAY) {
+        if (recipeType == GTLAddRecipesTypes.GENESIS_ENGINE || recipeType == GTLAddRecipesTypes.CHAOS_WEAVE || recipeType == GTLAddRecipesTypes.COMPRESSED_ASTRAL_ARRAY || recipeType == GTLAddRecipesTypes.ARCANIC_ASTRAL_INJECTION) {
             json.remove("duration");
             json.addProperty("duration", duration);
         }

@@ -55,6 +55,7 @@ categories:
 ## <Color color="#FF0000">**MAX**</Color>
 
 * [奥术星图](arcanic_astrograph.md)
+* [奥法浑天仪](arcanic_armillary.md)
 * [递归反演阵列](recursive_reverse_array.md)
 * [天基无尽集成矿石处理厂](space_infinity_integrated_ore_processor.md)
 * [终焉曲折量子波动矩阵](apocalyptic_quantum_warp_matrix.md)

@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix.*
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys
 import com.gregtechceu.gtceu.api.recipe.ResearchRecipeBuilder.StationRecipeBuilder
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
+import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient
 import com.gregtechceu.gtceu.common.data.GCyMRecipeTypes.ALLOY_BLAST_RECIPES
 import com.gregtechceu.gtceu.common.data.GTItems.EMITTER_OpV
 import com.gregtechceu.gtceu.common.data.GTItems.FIELD_GENERATOR_OpV
@@ -37,6 +38,7 @@ import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_HALKONITE
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_HALKONITE_BASE
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_MATTER
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ANTIENTROPY_CONDENSATION
+import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ARCANIC_ASTRAL_INJECTION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.CHAOTIC_ALCHEMY
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.COMPRESSED_ASTRAL_ARRAY
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack
@@ -44,6 +46,7 @@ import dev.latvian.mods.kubejs.KubeJS
 import net.minecraft.data.recipes.FinishedRecipe
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.world.level.block.Blocks
 import org.gtlcore.gtlcore.api.data.tag.GTLTagPrefix.nanoswarm
 import org.gtlcore.gtlcore.api.machine.multiblock.GTLCleanroomType.LAW_CLEANROOM
@@ -56,6 +59,7 @@ import org.gtlcore.gtlcore.common.data.GTLItems.SUPER_GLUE
 import org.gtlcore.gtlcore.common.data.GTLItems.WORLD_FRAGMENTS_BARNARDA
 import org.gtlcore.gtlcore.common.data.GTLMaterials.*
 import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.*
+import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineA.DOOR_OF_CREATE
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineA.EYE_OF_HARMONY
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineB.COMPRESSED_FUSION_REACTOR
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineB.CREATE_COMPUTATION
@@ -144,6 +148,15 @@ object Misc {
             .inputItems(Blocks.REPEATING_COMMAND_BLOCK.asItem(), 64)
             .inputFluids(Miracle.getFluid(576000))
             .duration(600)
+            .save(provider)
+        ARCANIC_ASTRAL_INJECTION.recipeBuilder(id("arcanic_astral_injection"))
+            .inputItems(SizedIngredient.create(Ingredient.of(GTLAddItems.ASTRAL_ARRAY), 1152))
+            .inputItems(DOOR_OF_CREATE, 16)
+            .inputItems(SizedIngredient.create(Ingredient.of(getItem("kubejs:cosmic_singularity")), 128))
+            .inputFluids(MagnetohydrodynamicallyConstrainedStarMatter.getFluid(1576000))
+            .inputFluids(SpaceTime.getFluid(1576000))
+            .outputItems(GTLAddItems.COMPRESSED_ASTRAL_ARRAY)
+            .duration(200)
             .save(provider)
         SUPRACHRONAL_ASSEMBLY_LINE_RECIPES.recipeBuilder(id("suprachronal_data_module"))
             .inputItems(CREATE_COMPUTATION, 4)

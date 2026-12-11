@@ -11,6 +11,7 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes
 import com.gregtechceu.gtceu.common.data.GTSoundEntries
 import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine
+import com.gtladd.gtladditions.client.gui.ArcanicAstralInjectionRecipeUI
 import com.gtladd.gtladditions.client.gui.CompressedAstralArrayRecipeUI
 import com.gtladd.gtladditions.client.gui.GenesisEngineRecipeUI
 import com.gtladd.gtladditions.common.modify.GTLAddSoundEntries
@@ -77,6 +78,9 @@ object GTLAddRecipesTypes {
 
     @JvmField
     val COMPRESSED_ASTRAL_ARRAY: GTRecipeType
+
+    @JvmField
+    val ARCANIC_ASTRAL_INJECTION: GTRecipeType
 
     val EVOLUTION_OF_PRIMORDIAL: GTRecipeType
 
@@ -252,6 +256,12 @@ object GTLAddRecipesTypes {
             .let { it.setRecipeUI(CompressedAstralArrayRecipeUI(it)) }
             .setEUIO(IO.IN)
             .setMaxIOSize(4, 0, 1, 0)
+            .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW, FillDirection.LEFT_TO_RIGHT)
+            .setSound(GTSoundEntries.SCIENCE)
+        ARCANIC_ASTRAL_INJECTION = GTRecipeTypes.register("arcanic_astral_injection", GTRecipeTypes.MULTIBLOCK)
+            .let { it.setRecipeUI(ArcanicAstralInjectionRecipeUI(it)) }
+            .setEUIO(IO.IN)
+            .setMaxIOSize(3, 1, 2, 0)
             .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW, FillDirection.LEFT_TO_RIGHT)
             .setSound(GTSoundEntries.SCIENCE)
         EVOLUTION_OF_PRIMORDIAL = GTRecipeTypes.register("evolution_of_primordial", GTRecipeTypes.MULTIBLOCK)

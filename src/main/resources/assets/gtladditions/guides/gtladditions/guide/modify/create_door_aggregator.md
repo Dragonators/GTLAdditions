@@ -25,7 +25,6 @@ item_ids:
 * Door of Creation and Creative Aggregator now support <ItemLink id="gtladditions:thread_modifier_hatch" />.
 * Maximum parallelism is 1 plus the additional thread count provided by the Thread Modifier Hatch.
 * <ItemLink id="ae2:annihilation_plane" /> can collect <ItemLink id="minecraft:chain_command_block" /> and <ItemLink id="minecraft:repeating_command_block" /> produced by the Creative Aggregator.
-* For high-volume item dropping with <ItemLink id="ae2:formation_plane" />, see [AE2 Automation](ae2_automation.md).
 
 </Column>
 

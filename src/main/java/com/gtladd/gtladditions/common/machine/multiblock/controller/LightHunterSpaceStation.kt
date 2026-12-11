@@ -47,9 +47,12 @@ class LightHunterSpaceStation(holder: IMachineBlockEntity, vararg args: Any?) :
 
     private var registeredSlots: Array<BlockPos>? = null
 
-    @field:Persisted
+    @field:Persisted(key = "astralArrayCount")
     @field:DescSynced
-    override var astralArrayCount: Int = 0
+    private var storedAstralArrayCount: Int = 0
+
+    override val astralArrayCount: Long
+        get() = storedAstralArrayCount.toLong()
 
     @field:DescSynced
     val paradoxEffects = LightHunterParadoxEffectsTrait(this)
@@ -67,7 +70,7 @@ class LightHunterSpaceStation(holder: IMachineBlockEntity, vararg args: Any?) :
     @Suppress("unused")
     fun canConfigureBatchProcessing(): Boolean = false
 
-    fun unlockParadoxical(): Boolean = astralArrayCount == MAX_ASTRAL_ARRAY_COUNT
+    fun unlockParadoxical(): Boolean = storedAstralArrayCount == MAX_ASTRAL_ARRAY_COUNT
 
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = UpkeepRecipeLogic(this, UPKEEP_RECIPE)
 
@@ -79,9 +82,9 @@ class LightHunterSpaceStation(holder: IMachineBlockEntity, vararg args: Any?) :
     }
 
     override fun increaseAstralArrayCount(amount: Int): Int {
-        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - astralArrayCount)
+        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - storedAstralArrayCount)
         if (actualIncrease > 0) {
-            astralArrayCount += actualIncrease
+            storedAstralArrayCount += actualIncrease
             if (unlockParadoxical()) paradoxEffects.notifyParadoxUnlocked()
         }
         return actualIncrease

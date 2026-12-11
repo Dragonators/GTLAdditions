@@ -23,6 +23,7 @@ import it.unimi.dsi.fastutil.objects.Reference2ReferenceArrayMap
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.crafting.Ingredient
+import org.gtlcore.gtlcore.api.machine.trait.IRecipeStatus
 import org.gtlcore.gtlcore.api.recipe.*
 import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
 import org.gtlcore.gtlcore.utils.Registries
@@ -62,7 +63,7 @@ object RecipeCalculationHelper {
         euMultiplier: Double,
         getTotalRecipeEu: (GTRecipe) -> Double,
         crossinline shouldBreak: (Double) -> Boolean = { totalEu -> totalEu / maxEUt > 20 * 500 }
-    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, Double> {
+    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, Double>? {
         val itemOutputs = ObjectArrayList<Content>()
         val fluidOutputs = ObjectArrayList<Content>()
         var totalEu = 0.0
@@ -96,6 +97,12 @@ object RecipeCalculationHelper {
             }
         }
 
+        if (!hasOutputs(itemOutputs, fluidOutputs) && totalEu == 0.0) {
+            val status = (machine.recipeLogic as? IRecipeStatus)?.recipeStatus
+            if (status == null || status.isSuccess) RecipeResult.of(machine, RecipeResult.FAIL_FIND)
+            return null
+        }
+
         return Triple(itemOutputs, fluidOutputs, totalEu)
     }
 
@@ -107,7 +114,7 @@ object RecipeCalculationHelper {
         getRecipeEut: (GTRecipe) -> Long,
         isEnergyConsumer: Boolean = true,
         crossinline onStarted: (GTRecipe, Long) -> Unit = { _, _ -> }
-    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, BigInteger> {
+    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, BigInteger>? {
         val itemOutputs = ObjectArrayList<Content>()
         val fluidOutputs = ObjectArrayList<Content>()
         var accumulatedEu = BigInteger.ZERO
@@ -153,6 +160,12 @@ object RecipeCalculationHelper {
                 collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
                 onStarted(processedRecipe, p)
             }
+        }
+
+        if (!hasOutputs(itemOutputs, fluidOutputs) && accumulatedEu.signum() == 0) {
+            val status = (machine.recipeLogic as? IRecipeStatus)?.recipeStatus
+            if (status == null || status.isSuccess) RecipeResult.of(machine, RecipeResult.FAIL_FIND)
+            return null
         }
 
         val totalEu = if (isEnergyConsumer) accumulatedEu else accumulatedEu.negate()

@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 
 import com.gtladd.gtladditions.client.render.machine.antichrist.RingBatchShaderProgram;
 import com.gtladd.gtladditions.client.render.machine.antichrist.RingStructureVertexBuffer;
+import com.gtladd.gtladditions.client.render.machine.armillary.ArmillaryBladeTerrainRenderer;
 import com.gtladd.gtladditions.client.render.machine.dimensionfocus.DimensionFocusOrbitRenderer;
 import com.gtladd.gtladditions.client.render.machine.elevator.SpaceElevatorCableRenderer;
 import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask;
@@ -67,6 +68,7 @@ public abstract class IrisRenderingPipelineMixin {
         DimensionFocusOrbitRenderer.useShaderCompatibleTerrainUploadMode();
         SpaceElevatorCableRenderer.useShaderCompatibleTerrainUploadMode();
         HeartShellRenderer.useShaderCompatibleTerrainUploadMode();
+        ArmillaryBladeTerrainRenderer.useShaderCompatibleTerrainUploadMode();
         SceneScheduler.INSTANCE.pipelineChanged();
     }
 
@@ -77,6 +79,7 @@ public abstract class IrisRenderingPipelineMixin {
         DimensionFocusOrbitRenderer.useVanillaCompatibleTerrainUploadMode();
         SpaceElevatorCableRenderer.useVanillaCompatibleTerrainUploadMode();
         HeartShellRenderer.useVanillaCompatibleTerrainUploadMode();
+        ArmillaryBladeTerrainRenderer.useVanillaCompatibleTerrainUploadMode();
         HeartHandDepthMask.destroy();
         SceneScheduler.INSTANCE.pipelineChanged();
     }

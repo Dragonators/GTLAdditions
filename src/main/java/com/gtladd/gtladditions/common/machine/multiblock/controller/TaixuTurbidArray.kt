@@ -79,8 +79,11 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
     @field:Persisted
     val machineStorage: NotifiableItemStackHandler
 
-    @field:Persisted
-    override var astralArrayCount: Int = 0
+    @field:Persisted(key = "astralArrayCount")
+    private var storedAstralArrayCount: Int = 0
+
+    override val astralArrayCount: Long
+        get() = storedAstralArrayCount.toLong()
 
     private var coilType: ICoilType = CoilBlock.CoilType.CUPRONICKEL
     private var height: Int = 0
@@ -103,10 +106,10 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
     private fun filter(itemStack: ItemStack): Boolean = VALID_ITEMS.contains(itemStack.item)
 
     override fun increaseAstralArrayCount(amount: Int): Int {
-        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - astralArrayCount)
+        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - storedAstralArrayCount)
         if (actualIncrease > 0) {
-            if (astralArrayCount == 0) getRecipeLogic().setUseMultipleRecipes(true)
-            astralArrayCount += actualIncrease
+            if (storedAstralArrayCount == 0) getRecipeLogic().setUseMultipleRecipes(true)
+            storedAstralArrayCount += actualIncrease
             recalculateAstralParallel()
         }
         return actualIncrease
@@ -521,17 +524,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
                     maxEUt,
                     euMultiplier,
                     { getRecipeEut(it).toDouble() * it.duration }
-                )
-
-                if (!RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-                    if (recipeStatus == null || recipeStatus.isSuccess) {
-                        RecipeResult.of(
-                            this.machine,
-                            RecipeResult.FAIL_FIND
-                        )
-                    }
-                    return null
-                }
+                ) ?: return null
 
                 val totalEu = RECIPE_EU_MULTIPLIER * GTValues.V[getMachine().tier].toDouble() * RECIPE_DURATION
                 return RecipeCalculationHelper.buildNormalRecipe(
@@ -555,17 +548,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
                     wirelessTrait.maxAvailableEnergy,
                     euMultiplier,
                     this::getRecipeEut
-                )
-
-                if (!RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-                    if (recipeStatus == null || recipeStatus.isSuccess) {
-                        RecipeResult.of(
-                            this.machine,
-                            RecipeResult.FAIL_FIND
-                        )
-                    }
-                    return null
-                }
+                ) ?: return null
 
                 val totalEu = RECIPE_EU_MULTIPLIER * GTValues.V[getMachine().tier] * RECIPE_DURATION
                 return RecipeCalculationHelper.buildWirelessRecipe(

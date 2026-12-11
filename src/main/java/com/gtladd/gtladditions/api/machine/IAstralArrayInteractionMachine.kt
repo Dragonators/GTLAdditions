@@ -3,17 +3,16 @@ package com.gtladd.gtladditions.api.machine
 import com.gregtechceu.gtceu.api.machine.feature.IMachineModifyDrops
 import com.gtladd.gtladditions.common.items.GTLAddItems
 import net.minecraft.world.item.ItemStack
-import kotlin.math.min
 
 interface IAstralArrayInteractionMachine : IMachineModifyDrops {
     fun increaseAstralArrayCount(amount: Int): Int
 
-    val astralArrayCount: Int
+    val astralArrayCount: Long
 
     override fun onDrops(list: MutableList<ItemStack>) {
-        var count = this.astralArrayCount
-        while (count > 0) {
-            val stackSize = min(64, count)
+        var count = astralArrayCount
+        while (count > 0L) {
+            val stackSize = minOf(64L, count).toInt()
             list.add(ItemStack(GTLAddItems.ASTRAL_ARRAY.asItem(), stackSize))
             count -= stackSize
         }

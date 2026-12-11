@@ -22,7 +22,8 @@ item_ids:
 
 <Column gap="2" fullWidth={true}>
 
-* <ItemLink id="gtceu:eye_of_harmony" /> and <ItemLink id="gtladditions:arcanic_astrograph" /> have a 10 MB internal storage limit for hydrogen and helium.
+* <ItemLink id="gtceu:eye_of_harmony" /> retains its default Hydrogen and Helium caching behavior without an artificial internal storage cap.
+* When running standalone, excess Hydrogen or Helium in the internal cache of <ItemLink id="gtladditions:arcanic_astrograph" /> lowers the startup chance for **Cosmos Simulation** (yielding only Spacetime on failure), and both internal buffers are always completely emptied on startup.
 * Once formed, the display shows the bound wireless energy network, startup energy cost, stored hydrogen, and stored helium.
 
 </Column>

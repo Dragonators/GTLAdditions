@@ -2,6 +2,7 @@ package com.gtladd.gtladditions.common.items.behavior
 
 import com.gregtechceu.gtceu.api.blockentity.MetaMachineBlockEntity
 import com.gregtechceu.gtceu.api.item.component.IInteractionItem
+import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.IAstralArrayInteractionMachine
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import net.minecraft.server.level.ServerPlayer
@@ -33,7 +34,10 @@ object AstralArrayBehavior : IInteractionItem {
                 }
 
                 serverPlayer.sendSystemMessage(
-                    "gtladditions.message.astral_array.installed_multiple".toComponent(installedCount, machine.astralArrayCount)
+                    "gtladditions.message.astral_array.installed_multiple".toComponent(
+                        FormattingUtil.formatNumbers(installedCount),
+                        FormattingUtil.formatNumbers(machine.astralArrayCount)
+                    )
                 )
             }
             else -> {

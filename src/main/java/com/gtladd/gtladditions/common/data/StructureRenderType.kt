@@ -5,5 +5,6 @@ enum class StructureRenderType {
     APOCALYPTIC_MATRIX,
     ANTIENTROPY_CONDENSATION,
     DIMENSION_FOCUS,
-    HEART
+    HEART,
+    ARCANIC_ARMILLARY
 }

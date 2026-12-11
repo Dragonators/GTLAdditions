@@ -8,41 +8,43 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipeType
 import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.IAstralArrayInteractionMachine.Companion.COMPRESSED_ASTRAL_ARRAY_EQUIVALENT
 import com.gtladd.gtladditions.common.items.GTLAddItems
+import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup
 import com.lowdragmc.lowdraglib.jei.IngredientIO
 import net.minecraft.ChatFormatting
 import org.gtlcore.gtlcore.utils.NumberUtils
 
-/**
- * Arcanic Astrograph's astral array compression page (176 × 66).
- * - Left frame: the bus inputs, four items in a 2 × 2 grid with Miracle centred below them.
- * - Upper right, centred on the arrow: the thrown astral arrays (catalyst, so U finds the page while AE2 leaves them out
- *   of the pattern) and the compressed astral array as a real output, so R finds the page and AE2 can encode the
- *   consumables.
- * - Lower right: hydrogen and helium from the startup cache, centred under the arrow.
- */
 class CompressedAstralArrayRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(recipeType, 176, 66) {
 
     override fun addRecipeSlots(template: WidgetGroup) {
         template.groupFrame(8, 1, 44, 64)
-        template.groupFrame(67, 8, 24, 24)
-        template.groupFrame(139, 8, 24, 24)
-        template.groupFrame(85, 41, 60, 24)
+        template.groupFrame(67, 1, 24, 42)
+        template.groupFrame(139, 10, 24, 24)
+        template.groupFrame(97, 41, 60, 24)
         for (i in 0 until 4) template.recipeSlot(ItemRecipeCapability.CAP, IO.IN, i, 12 + i % 2 * 18, 4 + i / 2 * 18)
         template.recipeSlot(FluidRecipeCapability.CAP, IO.IN, 0, 21, 44)
-        template.progress(105, 10)
+        template.progress(105, 12)
     }
 
     override fun appendJEIUI(recipe: GTRecipe, widgetGroup: WidgetGroup) {
         super.appendJEIUI(recipe, widgetGroup)
         val batch = FormattingUtil.formatNumbers(COMPRESSED_ASTRAL_ARRAY_EQUIVALENT)
         with(widgetGroup) {
-            startupCache(89, 47, 105, 44)
+            startupGases(
+                101,
+                47,
+                117,
+                44,
+                listOf(
+                    "gtladditions.recipe.harmony.startup_gas".toComponent.withStyle(ChatFormatting.GRAY),
+                    "gtladditions.recipe.compressed_astral_array.overflow".toComponent.withStyle(ChatFormatting.AQUA)
+                )
+            )
             virtualSlot(
-                listOf(GTLAddItems.ASTRAL_ARRAY.asStack()),
+                listOf(GTLAddItems.ASTRAL_ARRAY.asStack(COMPRESSED_ASTRAL_ARRAY_EQUIVALENT)),
                 70,
-                11,
+                4,
                 IngredientIO.CATALYST,
                 listOf(
                     "gtladditions.recipe.compressed_astral_array.throw".toComponent.withStyle(ChatFormatting.AQUA),
@@ -50,9 +52,19 @@ class CompressedAstralArrayRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTyp
                 )
             )
             virtualSlot(
+                listOf(MultiBlockMachine.ARCANIC_ARMILLARY.asStack()),
+                70,
+                22,
+                IngredientIO.CATALYST,
+                listOf(
+                    "gtladditions.recipe.compressed_astral_array.armillary".toComponent.withStyle(ChatFormatting.AQUA),
+                    "gtladditions.recipe.compressed_astral_array.armillary.0".toComponent.withStyle(ChatFormatting.GRAY)
+                )
+            )
+            virtualSlot(
                 listOf(GTLAddItems.COMPRESSED_ASTRAL_ARRAY.asStack()),
                 142,
-                11,
+                13,
                 IngredientIO.OUTPUT,
                 listOf(
                     "gtladditions.recipe.compressed_astral_array.chance".toComponent.withStyle(ChatFormatting.AQUA),

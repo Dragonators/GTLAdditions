@@ -52,20 +52,20 @@ class ArcanicAstrographRender :
         poseStack.withPose {
             translate(center.x, center.y, center.z)
             if (mainView) {
-                renderOrbitObjects(tick, buffer, machine.parallelAmount, blockEntity.blockPos.asLong())
+                renderOrbitObjects(tick, buffer, machine.astralArrayCount, blockEntity.blockPos.asLong())
                 SceneRendering.frame()?.let { ArcanicAstrographStarRenderer.submit(it, blockEntity, facing, tick) }
             } else {
                 ArcanicAstrographStarRenderer.renderSpaceShell(this, buffer)
-                renderOrbitObjects(tick, buffer, machine.parallelAmount, blockEntity.blockPos.asLong())
+                renderOrbitObjects(tick, buffer, machine.astralArrayCount, blockEntity.blockPos.asLong())
                 ArcanicAstrographStarRenderer.render(this, buffer, tick)
             }
         }
     }
 
     @OnlyIn(Dist.CLIENT)
-    private fun PoseStack.renderOrbitObjects(tick: Double, buffer: MultiBufferSource, parallelAmount: Int, seed: Long) {
+    private fun PoseStack.renderOrbitObjects(tick: Double, buffer: MultiBufferSource, astralArrayCount: Long, seed: Long) {
         val orbits = ArcanicAstrographOrbits.get(seed)
-        val count = ArcanicAstrographOrbits.visibleCount(parallelAmount)
+        val count = ArcanicAstrographOrbits.visibleCount(astralArrayCount)
         val renderType = RenderType.solid()
         val consumer = buffer.getBuffer(renderType)
 
@@ -92,8 +92,8 @@ class ArcanicAstrographRender :
     @OnlyIn(Dist.CLIENT)
     override fun getViewDistance(): Int = 128
 
-    @OnlyIn(Dist.CLIENT)
     /** Measured from the sky shell, not from the controller in front of it. */
+    @OnlyIn(Dist.CLIENT)
     override fun shouldRender(blockEntity: BlockEntity, cameraPos: Vec3): Boolean {
         val facing = (blockEntity as IMachineBlockEntity).metaMachine.frontFacing
         return center(facing).add(Vec3.atLowerCornerOf(blockEntity.blockPos)).closerThan(cameraPos, viewDistance.toDouble())

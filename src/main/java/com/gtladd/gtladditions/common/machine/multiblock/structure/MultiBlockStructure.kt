@@ -198,4 +198,8 @@ object MultiBlockStructure {
     val SPACE_ELEVATOR_MKII_STRUCTURE: FactoryBlockPattern by lazy(LazyThreadSafetyMode.NONE) {
         StructureResourceLoader.loadFactoryPattern("multiblock/space_elevator_mkii.bin", "space_elevator_mkii")
     }
+
+    val ARCANIC_ARMILLARY_STRUCTURE: FactoryBlockPattern by lazy(LazyThreadSafetyMode.NONE) {
+        StructureResourceLoader.loadFactoryPattern("multiblock/arcanic_armillary.bin", "arcanic_armillary")
+    }
 }

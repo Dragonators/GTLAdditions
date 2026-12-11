@@ -39,9 +39,11 @@ class ApocalypticWarpQuantumMatrix(holder: IMachineBlockEntity, vararg args: Any
 
     private val structureModify = StructureModifyTrait(this, StructureRenderType.APOCALYPTIC_MATRIX)
 
-    @field:Persisted
-    override var astralArrayCount = 0
-        private set
+    @field:Persisted(key = "astralArrayCount")
+    private var storedAstralArrayCount = 0
+
+    override val astralArrayCount: Long
+        get() = storedAstralArrayCount.toLong()
 
     @field:DescSynced
     val matrixEffects = WorkingClockEffectsTrait(this)
@@ -50,8 +52,8 @@ class ApocalypticWarpQuantumMatrix(holder: IMachineBlockEntity, vararg args: Any
     val quantumWarpTrait = MatrixQuantumWarpTrait(this)
 
     override fun increaseAstralArrayCount(amount: Int): Int {
-        val installed = amount.coerceIn(0, MAX_ARRAYS - astralArrayCount)
-        astralArrayCount += installed
+        val installed = amount.coerceIn(0, MAX_ARRAYS - storedAstralArrayCount)
+        storedAstralArrayCount += installed
         return installed
     }
 
