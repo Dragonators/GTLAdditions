@@ -79,7 +79,7 @@ class CompressedAstralArrayRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTyp
                     .append(maxAmperageSuffix(Long.MAX_VALUE.toDouble() / recipe.duration))
             )
             infoLine(2, "gtladditions.recipe.compressed_astral_array.chance.range".toComponent)
-            maxVoltageTag()
+            voltageTag(MAX_TIER)
         }
     }
 }

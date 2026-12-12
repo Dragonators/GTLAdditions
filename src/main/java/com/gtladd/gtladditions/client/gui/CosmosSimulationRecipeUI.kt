@@ -119,7 +119,7 @@ class CosmosSimulationRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(r
                 2,
                 startupEuText("${NumberUtils.formatLong(startupEu(CIRCUITS.first))} ~ ${NumberUtils.formatLong(startupEu(CIRCUITS.last))}")
             )
-            maxVoltageTag()
+            voltageTag(MAX_TIER)
         }
     }
 
@@ -133,7 +133,6 @@ class CosmosSimulationRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTypeUI(r
 
         private val CIRCUIT_ICON = ResourceTexture("gtladditions:textures/gui/harmony/circuit.png")
         private val MACHINE_SLOT_ICON = ResourceTexture("gtladditions:textures/gui/harmony/machine_slot.png")
-        private val BONUS_ICON = ResourceTexture("gtladditions:textures/gui/harmony/bonus.png")
 
         private fun duration(oc: Int) = 4800 shr oc
 

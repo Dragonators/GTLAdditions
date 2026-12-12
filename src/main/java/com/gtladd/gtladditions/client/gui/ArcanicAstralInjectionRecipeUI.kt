@@ -53,7 +53,7 @@ class ArcanicAstralInjectionRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTy
                     .append(maxAmperageSuffix(Long.MAX_VALUE.toDouble()))
             )
             infoLine(2, "gtladditions.recipe.compressed_astral_array.chance.range".toComponent)
-            maxVoltageTag()
+            voltageTag(MAX_TIER)
         }
     }
 
@@ -77,7 +77,7 @@ class ArcanicAstralInjectionRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTy
                 .toComponent(NumberUtils.formatLong(ArcanicArmillary.UPKEEP_EUT))
                 .append(maxAmperageSuffix(ArcanicArmillary.UPKEEP_EUT.toDouble()))
         )
-        maxVoltageTag()
+        voltageTag(MAX_TIER)
     }
 
     companion object {

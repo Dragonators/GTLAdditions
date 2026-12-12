@@ -1,6 +1,5 @@
 package com.gtladd.gtladditions.data.recipes.newmachinerecipe
 
-import com.gregtechceu.gtceu.api.GTValues
 import com.gregtechceu.gtceu.api.data.tag.TagUtil
 import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes
@@ -28,7 +27,7 @@ object ChaosWeave {
             GTLAddRecipesTypes.CHAOS_WEAVE.recipeBuilder(GTLAdditions.id("chaos_weave_${tagKey.location.path}"))
                 .inputItems(tagKey, config.inputCount)
                 .outputItems(Registries.getItemStack("kubejs:scrap_box", 24))
-                .duration(100).EUt(GTValues.V[10]).save(provider)
+                .duration(100).save(provider)
         }
     }
 

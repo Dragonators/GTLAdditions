@@ -3,7 +3,6 @@ package com.gtladd.gtladditions.client.gui
 import com.gregtechceu.gtceu.api.GTValues
 import com.gregtechceu.gtceu.api.capability.recipe.IO
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability
-import com.gregtechceu.gtceu.api.data.chemical.material.Material
 import com.gregtechceu.gtceu.api.gui.GuiTextures
 import com.gregtechceu.gtceu.api.gui.editor.IEditableUI
 import com.gregtechceu.gtceu.api.item.MetaMachineItem
@@ -25,8 +24,11 @@ import com.lowdragmc.lowdraglib.gui.widget.TankWidget
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup
 import com.lowdragmc.lowdraglib.jei.IngredientIO
 import com.lowdragmc.lowdraglib.misc.FluidStorage
+import com.lowdragmc.lowdraglib.side.fluid.FluidStack
 import com.lowdragmc.lowdraglib.utils.CycleItemStackHandler
+import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.ChatFormatting
+import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.world.item.ItemStack
@@ -64,18 +66,16 @@ abstract class HarmonyRecipeTypeUI(recipeType: GTRecipeType, private val width: 
 
     protected fun WidgetGroup.startupGases(iconX: Int, iconY: Int, tankX: Int, tankY: Int, tooltips: List<Component>) {
         legendIcon(STARTUP_ICON, iconX, iconY)
-        startupGasTank(GTMaterials.Hydrogen, tankX, tankY, tooltips)
-        startupGasTank(GTMaterials.Helium, tankX + 18, tankY, tooltips)
+        virtualTank(GTMaterials.Hydrogen.getFluid(STARTUP_GAS), tankX, tankY, IngredientIO.RENDER_ONLY, tooltips)
+        virtualTank(GTMaterials.Helium.getFluid(STARTUP_GAS), tankX + 18, tankY, IngredientIO.RENDER_ONLY, tooltips)
     }
 
-    private fun WidgetGroup.startupGasTank(gas: Material, x: Int, y: Int, tooltips: List<Component>) {
-        addWidget(
-            TankWidget(FluidStorage(gas.getFluid(STARTUP_GAS)), x, y, 18, 18, false, false)
-                .setIngredientIO(IngredientIO.RENDER_ONLY)
-                .setOnAddedTooltips { _, lines -> lines += tooltips }
-                .setBackground(GuiTextures.FLUID_SLOT)
-        )
-    }
+    protected fun WidgetGroup.virtualTank(fluid: FluidStack, x: Int, y: Int, io: IngredientIO, tooltips: List<Component>): TankWidget =
+        TankWidget(FluidStorage(fluid), x, y, 18, 18, false, false)
+            .setIngredientIO(io)
+            .setOnAddedTooltips { _, lines -> lines += tooltips }
+            .setBackground(GuiTextures.FLUID_SLOT)
+            .also(::addWidget)
 
     protected fun WidgetGroup.virtualSlot(stacks: List<ItemStack>, x: Int, y: Int, io: IngredientIO, tooltips: List<Component>) {
         val displayStacks = stacks.map { stack ->
@@ -103,8 +103,8 @@ abstract class HarmonyRecipeTypeUI(recipeType: GTRecipeType, private val width: 
         .append((CommonUtils.formatDouble(eut / GTValues.V[GTValues.MAX]) + "A").literal.withStyle(TextUtil.`GTL_CORE$VC`[GTValues.MAX]))
         .append(")".literal.withStyle(ChatFormatting.GREEN))
 
-    protected fun WidgetGroup.maxVoltageTag() {
-        val label = LabelWidget(0, size.height - GTRecipeWidget.LINE_HEIGHT, MAX_TIER).setDropShadow(false)
+    protected fun WidgetGroup.voltageTag(tier: Component) {
+        val label = LabelWidget(0, size.height - GTRecipeWidget.LINE_HEIGHT, tier).setDropShadow(false)
         label.setSelfPositionX(size.width - 3 - label.sizeWidth)
         addWidget(label)
     }
@@ -114,12 +114,32 @@ abstract class HarmonyRecipeTypeUI(recipeType: GTRecipeType, private val width: 
 
         val MAX_TIER: Component = GTValues.VN[GTValues.MAX].literal.withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
 
+        val BONUS_ICON = ResourceTexture("gtladditions:textures/gui/harmony/bonus.png")
+
         val CACHE_GAS_TOOLTIPS: List<Component> = listOf(
             "gtladditions.recipe.harmony.startup_gas".toComponent.withStyle(ChatFormatting.GRAY),
             "gtladditions.recipe.harmony.startup_gas.astrograph".toComponent.withStyle(ChatFormatting.GRAY)
         )
 
-        private val GROUP_FRAME = ResourceBorderTexture("gtladditions:textures/gui/harmony/group_frame.png", 3, 3, 1, 1)
+        /** Translucent black/white bevel so the inset follows any resource pack's panel colour. */
+        private val GROUP_FRAME = object : ResourceBorderTexture("gtladditions:textures/gui/harmony/group_frame.png", 3, 3, 1, 1) {
+            override fun drawSubAreaInternal(
+                graphics: GuiGraphics,
+                x: Float,
+                y: Float,
+                width: Float,
+                height: Float,
+                drawnU: Float,
+                drawnV: Float,
+                drawnWidth: Float,
+                drawnHeight: Float
+            ) {
+                // LDLib never enables blend here; after an item render left it off, the translucent texels would draw black.
+                RenderSystem.enableBlend()
+                RenderSystem.defaultBlendFunc()
+                super.drawSubAreaInternal(graphics, x, y, width, height, drawnU, drawnV, drawnWidth, drawnHeight)
+            }
+        }
 
         private val STARTUP_ICON = ResourceTexture("gtladditions:textures/gui/harmony/startup.png")
     }

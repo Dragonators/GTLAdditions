@@ -12,6 +12,7 @@ import com.gregtechceu.gtceu.common.data.GTSoundEntries
 import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine
 import com.gtladd.gtladditions.client.gui.ArcanicAstralInjectionRecipeUI
+import com.gtladd.gtladditions.client.gui.ChaosWeaveRecipeUI
 import com.gtladd.gtladditions.client.gui.CompressedAstralArrayRecipeUI
 import com.gtladd.gtladditions.client.gui.GenesisEngineRecipeUI
 import com.gtladd.gtladditions.common.modify.GTLAddSoundEntries
@@ -191,6 +192,7 @@ object GTLAddRecipesTypes {
             .setEUIO(IO.IN).setMaxIOSize(1, 120, 1, 18)
             .setProgressBar(GuiTextures.PROGRESS_BAR_EXTRACT, FillDirection.LEFT_TO_RIGHT).setSound(GTSoundEntries.ARC)
         CHAOS_WEAVE = GTRecipeTypes.register("chaos_weave", GTRecipeTypes.MULTIBLOCK)
+            .let { it.setRecipeUI(ChaosWeaveRecipeUI(it)) }
             .setEUIO(IO.IN).setMaxIOSize(1, 1, 0, 0)
             .setProgressBar(GuiTextures.PROGRESS_BAR_EXTRACT, FillDirection.LEFT_TO_RIGHT).setSound(GTSoundEntries.ARC)
         GENESIS_ENGINE = GTRecipeTypes.register("genesis_engine", GTRecipeTypes.MULTIBLOCK)

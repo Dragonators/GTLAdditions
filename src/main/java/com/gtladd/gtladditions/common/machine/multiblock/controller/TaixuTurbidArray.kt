@@ -368,10 +368,10 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
         private const val SUCCESS_B_HEIGHT_FACTOR = 3.0
 
         // Constants - Output calculations
-        private const val OUTPUT_1_BASE = 40960
+        const val OUTPUT_1_BASE = 40960
         private const val OUTPUT_1_FACTOR = 0.007
         private const val OUTPUT_1_HEIGHT_DIVISOR = 9.0
-        private const val OUTPUT_2_BASE = 22500
+        const val OUTPUT_2_BASE = 22500
         private const val OUTPUT_2_FACTOR = 0.045
         private const val OUTPUT_2_DIVISOR = 200.0
 
@@ -391,7 +391,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
         // Constants - Recipe
         private const val RECIPE_DURATION = 100
         private const val CONCURRENT_DURATION = 20
-        private const val RECIPE_EU_MULTIPLIER = 524288L
+        const val RECIPE_EU_MULTIPLIER = 524288L
 
         private val coil: Lazy<Array<Int>> = lazyOf(
             GTCEuAPI.HEATING_COILS.keys
@@ -478,6 +478,22 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
         }
 
         class TaixuTurbidArrayLogic(machine: TaixuTurbidArray) : AddMutableRecipesLogic<TaixuTurbidArray>(machine) {
+
+            /**
+             * CHAOS_WEAVE recipes carry no EUt, so the UEV floor is checked here:
+             * - [checkRecipe] admits the multiple-recipe and concurrent lookups.
+             * - [checkMatchedRecipeAvailable] admits the single-recipe search.
+             */
+            override fun checkRecipe(recipe: GTRecipe): Boolean = checkVoltageTier() && super.checkRecipe(recipe)
+
+            override fun checkMatchedRecipeAvailable(match: GTRecipe): Boolean =
+                checkVoltageTier() && super.checkMatchedRecipeAvailable(match)
+
+            private fun checkVoltageTier(): Boolean {
+                if (getMachine().tier >= GTValues.UEV) return true
+                RecipeResult.of(machine, RecipeResult.FAIL_VOLTAGE_TIER)
+                return false
+            }
 
             override fun lookupRecipeSet(): Set<GTRecipe> {
                 val taixu = getMachine()
