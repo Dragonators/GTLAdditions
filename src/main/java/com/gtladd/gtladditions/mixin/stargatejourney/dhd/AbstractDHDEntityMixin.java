@@ -1,17 +1,11 @@
 package com.gtladd.gtladditions.mixin.stargatejourney.dhd;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.povstalec.sgjourney.common.block_entities.dhd.AbstractDHDEntity;
-import net.povstalec.sgjourney.common.block_entities.tech.EnergyBlockEntity;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -22,25 +16,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractDHDEntity.class)
-public abstract class AbstractDHDEntityMixin extends EnergyBlockEntity {
+public abstract class AbstractDHDEntityMixin {
 
     @Shadow(remap = false)
     @Final
     @Mutable
     protected static boolean REQUIRE_ENERGY;
 
-    protected AbstractDHDEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
-    }
-
     @Inject(method = "<clinit>", at = @At("TAIL"), remap = false)
     private static void gtladditions$disableDialingEnergy(CallbackInfo ci) {
         REQUIRE_ENERGY = false;
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        return cap == ForgeCapabilities.ENERGY ? LazyOptional.empty() : super.getCapability(cap, side);
+    @Inject(method = "getCapability", at = @At("HEAD"), cancellable = true, remap = false)
+    private <T> void gtladditions$hideEnergyCapability(Capability<T> capability, Direction side, CallbackInfoReturnable<LazyOptional<T>> cir) {
+        if (capability == ForgeCapabilities.ENERGY) cir.setReturnValue(LazyOptional.empty());
     }
 
     @Inject(method = "outputEnergy", at = @At("HEAD"), cancellable = true, remap = false)

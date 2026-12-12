@@ -88,10 +88,10 @@ After the structure is built, activate the <ItemLink id="sgjourney:classic_starg
 
 These dimensions only allow entry through a Stargate wormhole; direct cross-dimensional teleportation is rejected and returns the player to the Overworld. The generated Stargate structure in each target dimension displays the matching relic in front of its <ItemLink id="sgjourney:pegasus_dhd" link={false} />.
 
-* <Color color="#FFAA00">Abydos</Color>: address `-26-6-14-31-11-29-`, obtain <ItemLink id="avaritia:neutron_ring" link={false} />.
-* <Color color="#55FF55">Chulak</Color>: address `-8-1-22-14-36-19-`, obtain <ItemLink id="avaritia:infinity_umbrella" link={false} />.
-* <Color color="#555555">Cavum Tenebrae</Color>: address `-18-7-3-36-25-15-`, obtain <ItemLink id="avaritia:infinity_ring" link={false} />.
-* <Color color="#55FFFF">Lantea</Color>: address `-18-20-1-15-14-7-19-`, obtain <ItemLink id="sgjourney:universe_stargate" link={false} />.
+* <Color color="#FFAA00">Abydos</Color>: address `-26-6-14-31-11-29-0-`, obtain <ItemLink id="avaritia:neutron_ring" link={false} />.
+* <Color color="#55FF55">Chulak</Color>: address `-8-1-22-14-36-19-0-`, obtain <ItemLink id="avaritia:infinity_umbrella" link={false} />.
+* <Color color="#555555">Cavum Tenebrae</Color>: address `-18-7-3-36-25-15-0-`, obtain <ItemLink id="avaritia:infinity_ring" link={false} />.
+* <Color color="#55FFFF">Lantea</Color>: address `-18-20-1-15-14-7-19-0-`, obtain <ItemLink id="sgjourney:universe_stargate" link={false} />.
 
 </Column>
 
