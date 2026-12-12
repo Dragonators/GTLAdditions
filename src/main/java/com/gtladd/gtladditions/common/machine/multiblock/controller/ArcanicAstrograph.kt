@@ -7,6 +7,7 @@ import com.gregtechceu.gtceu.api.machine.feature.IDropSaveMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType
+import com.gregtechceu.gtceu.api.sound.AutoReleasedSound
 import com.gregtechceu.gtceu.common.data.GTMaterials
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes.DUMMY_RECIPES
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder
@@ -19,6 +20,7 @@ import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine
 import com.gtladd.gtladditions.common.machine.multiblock.controller.module.ArcanicArmillary
 import com.gtladd.gtladditions.common.machine.trait.ArcanicBonusDropTrait
 import com.gtladd.gtladditions.common.machine.trait.AstralArrayCompressionTrait
+import com.gtladd.gtladditions.common.modify.GTLAddSoundEntries
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes
 import com.gtladd.gtladditions.mixin.gtlcore.machine.HarmonyMachineAccessor
 import com.gtladd.gtladditions.utils.ComponentExtensions.literal
@@ -38,6 +40,8 @@ import net.minecraft.core.Direction
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.api.machine.ISuspendableMachine
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineHost
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule
@@ -482,6 +486,36 @@ class ArcanicAstrograph(holder: IMachineBlockEntity, vararg args: Any?) :
             RecipeLogic(machine),
             IRecipeStatus {
             override fun getMachine(): ArcanicAstrograph = super.getMachine() as ArcanicAstrograph
+
+            @OnlyIn(Dist.CLIENT)
+            override fun updateSound() {
+                val astrograph = getMachine()
+                val current = workingSound as? AutoReleasedSound
+                val sound = if (isWorking && astrograph.shouldWorkingPlaySound()) {
+                    GTLAddSoundEntries.ARCANIC_ASTROGRAPH
+                } else {
+                    null
+                }
+
+                if (current != null && current.soundEntry === sound && !current.isStopped) return
+
+                current?.release()
+                workingSound = sound?.playAutoReleasedSound(
+                    {
+                        val level = astrograph.level
+                        astrograph.shouldWorkingPlaySound() &&
+                            isWorking &&
+                            !astrograph.isInValid &&
+                            level != null && level.isLoaded(astrograph.pos) &&
+                            getMachine(level, astrograph.pos) === astrograph
+                    },
+                    astrograph.pos,
+                    true,
+                    0,
+                    1f,
+                    1f
+                )
+            }
 
             override fun findAndHandleRecipe() {
                 lastRecipe = null

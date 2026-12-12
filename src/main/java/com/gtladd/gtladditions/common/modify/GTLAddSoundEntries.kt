@@ -9,6 +9,8 @@ object GTLAddSoundEntries {
     val QUANTUM_OSCILLATION: SoundEntry
     val GENESIS_ENGINE: SoundEntry
     val INTER_STELLAR: SoundEntry
+    val ARCANIC_ASTROGRAPH: SoundEntry
+    val ARCANIC_ASTRAL_INJECTION: SoundEntry
 
     fun init() {
     }
@@ -20,5 +22,7 @@ object GTLAddSoundEntries {
         QUANTUM_OSCILLATION = register("quantumoscillation", 48)
         GENESIS_ENGINE = register("genesisengine", 48)
         INTER_STELLAR = register("interstellar", 96)
+        ARCANIC_ASTROGRAPH = register("arcanicastrograph", 64)
+        ARCANIC_ASTRAL_INJECTION = register("arcanicastralinjection", 48)
     }
 }
