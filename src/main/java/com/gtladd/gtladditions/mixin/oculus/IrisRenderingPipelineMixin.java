@@ -17,6 +17,7 @@ import com.gtladd.gtladditions.client.render.machine.elevator.SpaceElevatorCable
 import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask;
 import com.gtladd.gtladditions.client.render.machine.heart.HeartShellRenderer;
 import com.gtladd.gtladditions.client.render.machine.matrix.MatrixFrameTerrainRenderer;
+import com.gtladd.gtladditions.client.render.machine.oreprocessor.OreProcessorTerrainRenderer;
 import com.gtladd.gtladditions.client.render.scene.IrisPipelineBridge;
 import com.gtladd.gtladditions.client.render.scene.SceneScheduler;
 import org.spongepowered.asm.mixin.Final;
@@ -69,6 +70,7 @@ public abstract class IrisRenderingPipelineMixin {
         SpaceElevatorCableRenderer.useShaderCompatibleTerrainUploadMode();
         HeartShellRenderer.useShaderCompatibleTerrainUploadMode();
         ArmillaryBladeTerrainRenderer.useShaderCompatibleTerrainUploadMode();
+        OreProcessorTerrainRenderer.useShaderCompatibleTerrainUploadMode();
         SceneScheduler.INSTANCE.pipelineChanged();
     }
 
@@ -80,6 +82,7 @@ public abstract class IrisRenderingPipelineMixin {
         SpaceElevatorCableRenderer.useVanillaCompatibleTerrainUploadMode();
         HeartShellRenderer.useVanillaCompatibleTerrainUploadMode();
         ArmillaryBladeTerrainRenderer.useVanillaCompatibleTerrainUploadMode();
+        OreProcessorTerrainRenderer.useVanillaCompatibleTerrainUploadMode();
         HeartHandDepthMask.destroy();
         SceneScheduler.INSTANCE.pipelineChanged();
     }

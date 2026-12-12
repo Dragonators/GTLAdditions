@@ -1,0 +1,14 @@
+{
+  "vertex": "gtladditions:gtladditions_ore_lift",
+  "fragment": "gtladditions:gtladditions_ore_lift",
+  "attributes": ["Position"],
+  "samplers": [],
+  "uniforms": [
+    {"name": "vp", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]},
+    {"name": "day", "type": "float", "count": 1, "values": [0]},
+    {"name": "cycle", "type": "float", "count": 1, "values": [0]},
+    {"name": "pixels", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "population", "type": "float", "count": 1, "values": [0]}
+  ],
+  "blend": {"func": "add", "srcrgb": "one", "dstrgb": "1-srccolor"}
+}

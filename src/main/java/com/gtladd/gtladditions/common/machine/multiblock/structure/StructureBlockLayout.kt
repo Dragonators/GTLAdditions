@@ -8,6 +8,7 @@ import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.Dimens
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.HeartBlockLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.MatrixEyeBlockLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.MatrixFrameBlockLayout
+import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.OreProcessorDishLayout
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 
@@ -26,6 +27,7 @@ object StructureBlockLayout {
         StructureRenderType.DIMENSION_FOCUS -> DimensionFocusBlockLayout.positions(controller, facing, flipped)
         StructureRenderType.HEART -> HeartBlockLayout.positions(controller, facing, flipped)
         StructureRenderType.ARCANIC_ARMILLARY -> ArmillaryBladeBlockLayout.positions(controller, facing, flipped)
+        StructureRenderType.SPACE_ORE_PROCESSOR -> OreProcessorDishLayout.positions(controller, facing, flipped)
     }
 }
 

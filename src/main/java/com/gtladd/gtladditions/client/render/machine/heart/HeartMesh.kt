@@ -49,11 +49,28 @@ class HeartMesh private constructor(
     /** Expects the shader already applied. */
     fun drawRange(first: Int = 0, count: Int = indexCount) {
         if (count <= 0) return
+        withBoundMesh {
+            GL11C.glDrawElements(primitive, count, GL11C.GL_UNSIGNED_INT, first.toLong() * 4)
+        }
+    }
+
+    /** Instance data comes from gl_InstanceID, with no per-instance vertex attributes. */
+    fun drawInstanced(instanceCount: Int) {
+        if (instanceCount <= 0) return
+        withBoundMesh {
+            GL31C.glDrawElementsInstanced(primitive, indexCount, GL11C.GL_UNSIGNED_INT, 0L, instanceCount)
+        }
+    }
+
+    private inline fun withBoundMesh(draw: () -> Unit) {
         BufferUploader.invalidate()
         GlStateManager._glBindVertexArray(vao)
-        clearInstances()
-        GL11C.glDrawElements(primitive, count, GL11C.GL_UNSIGNED_INT, first.toLong() * 4)
-        GlStateManager._glBindVertexArray(0)
+        try {
+            clearInstances()
+            draw()
+        } finally {
+            GlStateManager._glBindVertexArray(0)
+        }
     }
 
     /** [elements] stays owned by the caller. */

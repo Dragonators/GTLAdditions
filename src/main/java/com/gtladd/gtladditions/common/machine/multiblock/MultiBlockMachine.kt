@@ -55,6 +55,7 @@ import com.gtladd.gtladditions.client.render.machine.LightHunterSpaceStationRend
 import com.gtladd.gtladditions.client.render.machine.PartWorkableCasingMachineRenderer
 import com.gtladd.gtladditions.client.render.machine.RecursiveReverseRenderer
 import com.gtladd.gtladditions.client.render.machine.SpaceElevatorRenderer
+import com.gtladd.gtladditions.client.render.machine.SpaceOreProcessorRenderer
 import com.gtladd.gtladditions.client.render.machine.TimeSpaceDistorterRenderer
 import com.gtladd.gtladditions.client.render.machine.rrf.RrfEffectKind
 import com.gtladd.gtladditions.common.blocks.GTLAddBlocks.CENTRAL_GRAVITON_FLOW_REGULATOR
@@ -2679,7 +2680,7 @@ object MultiBlockMachine {
             "space_infinity_integrated_ore_processor",
             Function { SpaceInfinityIntegratedOreProcessor(it) }
         )
-            .allRotation()
+            .nonYAxisRotation()
             .tooltipTextKey("gtladditions.multiblock.space_infinity_integrated_ore_processor.tooltip.0".toComponent)
             .tooltipTextKey("gtladditions.multiblock.space_infinity_integrated_ore_processor.tooltip.1".toComponent)
             .tooltipTextKey("gtladditions.multiblock.forge_of_the_antichrist.tooltip.8".toComponent)
@@ -2711,10 +2712,8 @@ object MultiBlockMachine {
                     .where("I", blocks(ChemicalHelper.getBlock(frameGt, Infinity)))
                     .build()
             }
-            .workableCasingRenderer(
-                GTLCore.id("block/space_elevator_mechanical_casing"),
-                GTCEu.id("block/multiblock/data_bank")
-            )
+            .renderer { SpaceOreProcessorRenderer() }
+            .hasTESR(true)
             .register()
 
         MACRO_ATOMIC_RESONANT_FRAGMENT_STRIPPER = REGISTRATE.multiblock(
