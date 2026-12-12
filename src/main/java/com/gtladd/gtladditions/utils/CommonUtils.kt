@@ -118,12 +118,16 @@ object CommonUtils {
         formatCompactBigInteger(value.toBigInteger())
     }
 
-    fun getEnergyTierComponent(energy: BigInteger): Component {
+    fun getEnergyTierComponent(energy: BigInteger): Component = energyTierComponent(energy, ::format2BigDecimal)
+
+    fun getCompactEnergyTierComponent(energy: BigInteger): Component = energyTierComponent(energy, ::formatCompactBigDecimal)
+
+    private inline fun energyTierComponent(energy: BigInteger, formatAmperage: (BigDecimal) -> String): Component {
         val longEnergy = NumberUtils.getLongValue(energy)
         val tier = if (longEnergy == Long.MAX_VALUE) GTValues.MAX_TRUE else NumberUtils.getFakeVoltageTier(longEnergy)
         val amperage = BigDecimal(energy).divide(BigDecimal.valueOf(GTValues.VEX[tier]), 2, RoundingMode.DOWN)
 
-        return "gtceu.top.electricity".toComponent(format2BigDecimal(amperage), NewGTValues.VNF[tier])
+        return "gtceu.top.electricity".toComponent(formatAmperage(amperage), NewGTValues.VNF[tier])
             .withStyle { style -> style.withColor(TextUtil.`GTL_CORE$VC`[tier.coerceAtMost(14)]) }
     }
 
