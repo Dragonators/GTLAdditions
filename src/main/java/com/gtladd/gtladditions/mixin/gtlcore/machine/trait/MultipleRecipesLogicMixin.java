@@ -173,6 +173,7 @@ public abstract class MultipleRecipesLogicMixin extends RecipeLogic implements I
                 break;
             }
 
+            if (!RecipeRunnerHelper.matchConsumedRecipeInput(machine, paralleledRecipe)) continue;
             paralleledRecipe = IParallelLogic.getRecipeOutputChance(machine, paralleledRecipe);
             if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
                 remain -= p;

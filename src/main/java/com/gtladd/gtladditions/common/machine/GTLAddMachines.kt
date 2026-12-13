@@ -378,7 +378,9 @@ object GTLAddMachines {
                 ),
                 Component.translatable(
                     "tooltip.gtladditions.cloud_data_machine.3",
-                    FormattingUtil.formatNumbers(GTValues.V[GTValues.UIV] * 64L)
+                    FormattingUtil.formatNumbers(GTValues.V[GTValues.UIV] * 64L),
+                    "3.2",
+                    GTValues.VNF[GTValues.UIV]
                 ),
                 "tooltip.gtladditions.cloud_systems".toComponent
             )

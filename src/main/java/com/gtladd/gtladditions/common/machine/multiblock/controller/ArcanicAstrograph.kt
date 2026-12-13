@@ -51,6 +51,7 @@ import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.handleRecipeOutput
+import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.matchConsumedRecipeInput
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.matchRecipe
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.matchRecipeInput
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper.matchRecipeOutput
@@ -587,10 +588,10 @@ class ArcanicAstrograph(holder: IMachineBlockEntity, vararg args: Any?) :
                 val parallel = IParallelLogic.getParallel(astrograph, harmonyRecipe, astrograph.parallelAmount)
                 if (parallel <= 0L) return null
 
-                val paralleled = IParallelLogic.getRecipeOutputChance(
-                    astrograph,
-                    RecipeCalculationHelper.multipleRecipe(harmonyRecipe, parallel)
-                )
+                val multiplied = RecipeCalculationHelper.multipleRecipe(harmonyRecipe, parallel)
+                if (!matchConsumedRecipeInput(astrograph, multiplied)) return null
+
+                val paralleled = IParallelLogic.getRecipeOutputChance(astrograph, multiplied)
                 if (!matchRecipeOutput(astrograph, paralleled)) return null
                 val startupEu = calculateCosmosStartupEnergy(
                     astrograph.harmony.invokeGetStartupEnergy(),

@@ -267,7 +267,10 @@ class ConcurrentRecipeEngine(val logic: RecipeLogic, private val host: IConcurre
         scope.consumeEnergy(process)
     }
 
-    fun buildRecipe(prepared: GTRecipe, parallel: Long, duration: Int, wiredEut: Long?): GTRecipe {
+    fun buildRecipe(prepared: GTRecipe, parallel: Long, duration: Int, wiredEut: Long?): GTRecipe =
+        rollRecipeOutputs(prepareRecipe(prepared, parallel, duration, wiredEut))
+
+    internal fun prepareRecipe(prepared: GTRecipe, parallel: Long, duration: Int, wiredEut: Long?): GTRecipe {
         val copy = RecipeExtensionCopier.copy(prepared, prepared.copy(IAdvancedContentModifier.preciseMultiplier(parallel), false))
         IGTRecipe.of(copy).realParallels = parallel
         // Keep non-EU tick contents (e.g. CWU) unscaled; EU is replaced with the planned per-tick draw.
@@ -284,8 +287,11 @@ class ConcurrentRecipeEngine(val logic: RecipeLogic, private val host: IConcurre
             copy.tickInputs[EURecipeCapability.CAP] = listOf(Content(wiredEut, chance, chance, 0, null, null))
         }
         copy.duration = duration
+        return copy
+    }
 
-        val rolled = IParallelLogic.getRecipeOutputChance(logic.machine, copy)
+    internal fun rollRecipeOutputs(recipe: GTRecipe): GTRecipe {
+        val rolled = IParallelLogic.getRecipeOutputChance(logic.machine, recipe)
         IGTRecipe.of(rolled).setHasTick(rolled.tickInputs.isNotEmpty() || rolled.tickOutputs.isNotEmpty())
         return rolled
     }

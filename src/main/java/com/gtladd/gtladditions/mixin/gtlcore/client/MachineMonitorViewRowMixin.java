@@ -1,5 +1,6 @@
 package com.gtladd.gtladditions.mixin.gtlcore.client;
 
+import org.gtlcore.gtlcore.client.monitor.MachineMonitorView;
 import org.gtlcore.gtlcore.integration.ae2.MEFluidUnits;
 import org.gtlcore.gtlcore.utils.NumberUtils;
 
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** Server rates of merged multi-unit batches; the server writes none for non-consumed or chanced rows. */
-@Mixin(targets = "org.gtlcore.gtlcore.client.monitor.MachineMonitorView$Row", remap = false)
+@Mixin(value = MachineMonitorView.Row.class, remap = false)
 public abstract class MachineMonitorViewRowMixin {
 
     @Unique

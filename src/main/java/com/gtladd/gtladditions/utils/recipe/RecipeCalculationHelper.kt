@@ -56,6 +56,11 @@ object RecipeCalculationHelper {
         parallel: Long
     ): GTRecipe = multipleRecipe(recipe, parallel) { recipe -> recipe.copy(IAdvancedContentModifier.preciseMultiplier(parallel), false) }
 
+    fun matchInputsAndRollOutputs(machine: IRecipeLogicMachine, multiplied: GTRecipe): GTRecipe? {
+        if (!RecipeRunnerHelper.matchConsumedRecipeInput(machine, multiplied)) return null
+        return IParallelLogic.getRecipeOutputChance(machine, multiplied)
+    }
+
     inline fun processParallelDataNormal(
         parallelData: ParallelData,
         machine: IRecipeLogicMachine,
@@ -72,17 +77,8 @@ object RecipeCalculationHelper {
             val r = parallelData.originRecipeList[i]
             val p = parallelData.parallels[i]
             if (parallelData.shouldProcess) {
-                val processedRecipe = IParallelLogic.getRecipeOutputChance(machine, multipleRecipe(r, p))
-
-                if (RecipeRunnerHelper.matchRecipeInput(
-                        machine,
-                        processedRecipe
-                    ) &&
-                    RecipeRunnerHelper.handleRecipeInput(
-                        machine,
-                        processedRecipe
-                    )
-                ) {
+                val processedRecipe = matchInputsAndRollOutputs(machine, multipleRecipe(r, p))
+                if (processedRecipe != null && RecipeRunnerHelper.handleRecipeInput(machine, processedRecipe)) {
                     totalEu += getTotalRecipeEu(r) * p * euMultiplier
                     parallelData.addInputs(processedRecipe.inputs)
                     collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
@@ -137,17 +133,8 @@ object RecipeCalculationHelper {
                     break
                 }
 
-                val paralleledRecipe = IParallelLogic.getRecipeOutputChance(machine, multipleRecipe(r, p))
-
-                if (RecipeRunnerHelper.matchRecipeInput(
-                        machine,
-                        paralleledRecipe
-                    ) &&
-                    RecipeRunnerHelper.handleRecipeInput(
-                        machine,
-                        paralleledRecipe
-                    )
-                ) {
+                val paralleledRecipe = matchInputsAndRollOutputs(machine, multipleRecipe(r, p)) ?: continue
+                if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
                     accumulatedEu = tempAccumulatedEu
                     parallelData.addInputs(paralleledRecipe.inputs)
                     collectOutputs(paralleledRecipe, itemOutputs, fluidOutputs)
@@ -300,7 +287,7 @@ object RecipeCalculationHelper {
         totalParallel: Long,
         machine: IRecipeLogicMachine,
         crossinline getParallelAndConsumption: (GTRecipe, Long) -> LongLongPair,
-        crossinline createParalleledRecipe: (GTRecipe, Long) -> GTRecipe = { r, p -> IParallelLogic.getRecipeOutputChance(machine, multipleRecipe(r, p)) }
+        crossinline createParalleledRecipe: (GTRecipe, Long) -> GTRecipe? = { r, p -> matchInputsAndRollOutputs(machine, multipleRecipe(r, p)) }
     ): ParallelData? {
         var remain = totalParallel
 
@@ -314,7 +301,7 @@ object RecipeCalculationHelper {
             val p = pair.firstLong()
             if (p <= 0) continue
 
-            val paralleledRecipe = createParalleledRecipe(match, p)
+            val paralleledRecipe = createParalleledRecipe(match, p) ?: continue
             if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
                 remain -= pair.secondLong()
                 recipeList.add(match)
@@ -354,10 +341,7 @@ object RecipeCalculationHelper {
 
             if (parallel > 0) {
                 if (preProcessRecipes) {
-                    val paralleledRecipe = IParallelLogic.getRecipeOutputChance(
-                        machine,
-                        createParalleledRecipe(modified, parallel)
-                    )
+                    val paralleledRecipe = matchInputsAndRollOutputs(machine, createParalleledRecipe(modified, parallel)) ?: continue
                     if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
                         recipeList.add(if (useModifiedRecipe) modified else recipe)
                         processedRecipeList!!.add(paralleledRecipe)
