@@ -444,7 +444,7 @@
   "gtladditions.structure_tier.unlock_first": "请先解锁第 %s 级",
   "gtladditions.structure_tier.all_active": "已解锁的等级都已生效",
   "gtladditions.structure_tier.nothing_to_build": "已解锁的等级都已搭好，无需搭建",
-  "gtladditions.structure_tier.preview": "预览的结构等级：点击切换，Shift+点击回到最高级",
+  "gtladditions.structure_tier.preview": "预览的结构等级：点击切换，Shift+点击回到最低级",
   "gtladditions.structure_tier.preview.whole": "Σ 全量：第 %s 级完整结构",
   "gtladditions.structure_tier.preview.upgrade": "Δ 增量：仅 %s→%s 级升级新增的方块",
   "gtladditions.structure_tier.preview.upgrade.hint": "点击切换全量 / 增量；拉取的样板按当前显示的方块编码",

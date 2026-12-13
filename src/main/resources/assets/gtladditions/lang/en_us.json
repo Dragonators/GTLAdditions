@@ -443,7 +443,7 @@
   "gtladditions.structure_tier.unlock_first": "Unlock tier %s first",
   "gtladditions.structure_tier.all_active": "Every unlocked tier is active",
   "gtladditions.structure_tier.nothing_to_build": "Every unlocked tier is built; nothing to build",
-  "gtladditions.structure_tier.preview": "Previewed structure tier: click to step, shift-click for the highest",
+  "gtladditions.structure_tier.preview": "Previewed structure tier: click to step, shift-click for the lowest",
   "gtladditions.structure_tier.preview.whole": "Σ Full: the complete Tier %s structure",
   "gtladditions.structure_tier.preview.upgrade": "Δ Upgrade: only the blocks Tier %s→%s adds",
   "gtladditions.structure_tier.preview.upgrade.hint": "Click to switch full / upgrade; patterns encode the blocks shown",
