@@ -50,6 +50,9 @@ object GTLAddItems {
     val STARGATE_SHIELDING_FOIL: ItemEntry<Item?>
     val STARGATE_FRAME_PART: ItemEntry<Item?>
     val STARGATE_CHEVRON_UPGRADE: ItemEntry<Item?>
+    val SHIELDING_MACHINE_CASING: ItemEntry<Item?>
+    val STELLAR_SHIELDING_CASING: ItemEntry<Item?>
+    val STELLAR_SHIELDING_CASING_BROKEN: ItemEntry<Item?>
     val ULTIMATE_CONVERSATION_CARD: ItemEntry<Item?>
     val DEBUG_MODULE_CONNECTOR: ItemEntry<ComponentItem>
     val STRANGE_ANNIHILATION_FUEL_ROD: ItemEntry<ComponentItem>
@@ -107,6 +110,9 @@ object GTLAddItems {
         STARGATE_SHIELDING_FOIL = register("stargate_shielding_foil", "Stargate Shielding Foil")
         STARGATE_FRAME_PART = register("stargate_frame_part", "Stargate Frame Part")
         STARGATE_CHEVRON_UPGRADE = register("stargate_chevron_upgrade", "Stargate Chevron Upgrade")
+        SHIELDING_MACHINE_CASING = register("shielding_machine_casing", "Shielding Machine Casing")
+        STELLAR_SHIELDING_CASING = register("stellar_shielding_casing", "Stellar Shielding Casing")
+        STELLAR_SHIELDING_CASING_BROKEN = register("stellar_shielding_casing_broken", "Broken Stellar Shielding Casing")
         ULTIMATE_CONVERSATION_CARD = register("ultimate_conversation_card", "Ultimate Conversation Card")
         COMPRESSED_ASTRAL_ARRAY = REGISTRATE.item("compressed_astral_array") { properties: Item.Properties -> ComponentItem.create(properties) }
             .onRegister(

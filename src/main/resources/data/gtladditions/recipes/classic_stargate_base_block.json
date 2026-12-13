@@ -4,11 +4,11 @@
   "pattern": [
     "ABBCDCBBA",
     "BEFGHGFEB",
-    "BEIGJGIEB",
-    "CKLMMMLKC",
-    "DKNMOMNKD",
-    "CKLMMMLKC",
-    "BEIGPGIEB",
+    "BFIGJGIFB",
+    "KCMGGGMCK",
+    "DLNGOGNLD",
+    "KCMGGGMCK",
+    "BFIGPGIFB",
     "BEFGHGFEB",
     "ABBCDCBBA"
   ],
@@ -17,7 +17,7 @@
       "item": "gtladditions:recursive_reverse_array"
     },
     "B": {
-      "item": "sgjourney:reaction_chamber"
+      "item": "gtladditions:stargate_shielding_foil"
     },
     "C": {
       "item": "gtlcore:ultimate_tea"
@@ -29,10 +29,10 @@
       "item": "gtladditions:time_space_distorter"
     },
     "F": {
-      "item": "gtladditions:super_dense_magmatter_plate"
+      "item": "sgjourney:classic_stargate_chevron_block"
     },
     "G": {
-      "item": "gtladditions:stargate_shielding_foil"
+      "item": "sgjourney:reaction_chamber"
     },
     "H": {
       "item": "gtladditions:stargate_chevron_upgrade"
@@ -41,19 +41,19 @@
       "item": "kubejs:create_ultimate_battery"
     },
     "J": {
-      "item": "gtlcore:item_infinity_cell"
+      "item": "gtlcore:fast_infinity_cell"
     },
     "K": {
-      "item": "gtladditions:compressed_astral_array"
+      "item": "gtladditions:arcanic_armillary"
     },
     "L": {
-      "item": "gtladditions:forge_of_the_antichrist"
+      "item": "gtladditions:compressed_astral_array"
     },
     "M": {
-      "item": "sgjourney:classic_stargate_chevron_block"
+      "item": "gtladditions:forge_of_the_antichrist"
     },
     "N": {
-      "item": "gtladditions:apocalyptic_quantum_warp_matrix"
+      "item": "gtladditions:heliophase_leyline_crystallizer"
     },
     "O": {
       "item": "sgjourney:crystal_base"

@@ -17,6 +17,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials.*
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes.*
 import com.gregtechceu.gtceu.data.recipe.CustomTags
 import com.gtladd.gtladditions.GTLAdditions.Companion.id
+import com.gtladd.gtladditions.common.blocks.GTLAddBlocks
 import com.gtladd.gtladditions.common.items.GTLAddItems
 import com.gtladd.gtladditions.common.items.GTLAddItems.BLACK_HOLE_SEED
 import com.gtladd.gtladditions.common.items.GTLAddItems.ETERNITY_DARK_MATTER_FUEL_ROD
@@ -85,6 +86,17 @@ object Misc {
             .outputItems(block, Magmatter)
             .dimension(ResourceLocation("overworld"))
             .EUt(V[14]).duration(5).save(provider)
+        DOOR_OF_CREATE_RECIPES.recipeBuilder(id("stellar_shielding_casing"))
+            .inputItems(GTLAddItems.SHIELDING_MACHINE_CASING, 8)
+            .outputItems(GTLAddItems.STELLAR_SHIELDING_CASING)
+            .dimension(ResourceLocation("overworld"))
+            .EUt(V[14]).duration(5).save(provider)
+        GRAVITATION_SHOCKBURST_RECIPES.recipeBuilder(id("stellar_shielding_casing_broken"))
+            .inputItems(GTLAddItems.STELLAR_SHIELDING_CASING)
+            .inputItems(BLACK_HOLE_SEED, 64)
+            .outputItems(GTLAddItems.STELLAR_SHIELDING_CASING_BROKEN)
+            .EUt(65536L * VA[MAX]).duration(20)
+            .save(provider)
         CREATE_AGGREGATION_RECIPES.recipeBuilder(id("chain_command_block"))
             .inputItems(getItemStack("kubejs:chain_command_block_core"))
             .inputItems(getItemStack("kubejs:command_block_broken"))
@@ -98,6 +110,13 @@ object Misc {
             .outputItems(Blocks.REPEATING_COMMAND_BLOCK.asItem())
             .dimension(KubeJS.id("create")).CWUt(Int.MAX_VALUE / 2)
             .EUt(V[14]).duration(20)
+            .save(provider)
+        CREATE_AGGREGATION_RECIPES.recipeBuilder(id("god_forge_trim_casing"))
+            .inputItems(GTLAddItems.STELLAR_SHIELDING_CASING_BROKEN)
+            .inputItems(getItemStack("kubejs:cosmic_singularity", 64))
+            .outputItems(GTLAddBlocks.GOD_FORGE_TRIM_CASING)
+            .dimension(KubeJS.id("create")).CWUt(Int.MAX_VALUE / 2)
+            .EUt(V[14]).duration(100)
             .save(provider)
         for (i in 1..<5) {
             MAGIC_MANUFACTURER_RECIPES.recipeBuilder(id(String.format("mana_%d", i - 1)))

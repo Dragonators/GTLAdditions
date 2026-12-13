@@ -29,6 +29,7 @@ import com.gtladd.gtladditions.api.pattern.patternPredicateSelector
 import com.gtladd.gtladditions.api.pattern.replacePatternPredicates
 import com.gtladd.gtladditions.client.render.machine.QFTRenderer
 import com.gtladd.gtladditions.client.render.machine.SpaceElevatorRenderer
+import com.gtladd.gtladditions.common.items.GTLAddItems
 import com.gtladd.gtladditions.common.machine.GTLAddMachines
 import com.gtladd.gtladditions.common.machine.multiblock.controller.BasicOreProcessorMachine
 import com.gtladd.gtladditions.common.machine.multiblock.controller.MolecularAssemblerMultiblockMachine
@@ -119,6 +120,17 @@ object MultiBlockModify {
                                     entity.y,
                                     entity.z,
                                     ItemStack(getItem("gtceu:magmatter_block"), entity.item.count / 64)
+                                )
+                                entity.discard()
+                            }
+
+                            entity.item.`is`(GTLAddItems.SHIELDING_MACHINE_CASING.asItem()) && entity.item.count >= 8 -> {
+                                MachineUtil.createItemEntity(
+                                    level,
+                                    entity.x,
+                                    entity.y,
+                                    entity.z,
+                                    GTLAddItems.STELLAR_SHIELDING_CASING.asStack(entity.item.count / 8)
                                 )
                                 entity.discard()
                             }

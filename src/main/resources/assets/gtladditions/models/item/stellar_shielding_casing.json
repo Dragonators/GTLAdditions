@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "gtladditions:item/stellar_shielding_casing"
+  }
+}
