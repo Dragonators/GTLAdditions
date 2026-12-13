@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 #moj_import <gtladditions:dimension_focus_pocket.glsl>
 

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.RenderFeatures
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
@@ -18,7 +19,6 @@ import net.minecraft.server.packs.resources.Resource
 import net.minecraft.server.packs.resources.ResourceProvider
 import net.minecraftforge.client.event.RegisterShadersEvent
 import org.lwjgl.BufferUtils
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL32C
 import java.io.ByteArrayInputStream
@@ -32,11 +32,13 @@ internal object HeartShellTerrain {
     private val version = Regex("""(?m)^(\s*#version[^\r\n]*)""")
     private val shaders = HashMap<RenderType, ShaderInstance>()
 
+    val available: Boolean get() = shaders.isNotEmpty()
+
     fun hasShader(type: RenderType): Boolean = type in shaders
 
     fun register(event: RegisterShadersEvent) {
         shaders.clear()
-        if (!GL.getCapabilities().GL_ARB_shader_draw_parameters) return
+        if (!RenderFeatures.shaderDrawParameters) return
 
         for ((type, name) in listOf(
             RenderType.solid() to "solid",

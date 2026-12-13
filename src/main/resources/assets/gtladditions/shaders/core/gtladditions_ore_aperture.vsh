@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 in vec3 Position;
 uniform mat4 vp;
 out vec2 vUv;

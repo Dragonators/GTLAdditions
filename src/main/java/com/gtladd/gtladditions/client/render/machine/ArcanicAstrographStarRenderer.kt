@@ -40,7 +40,6 @@ import net.minecraftforge.fml.common.Mod
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import org.lwjgl.opengl.GL13C
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -235,13 +234,13 @@ object ArcanicAstrographStarRenderer {
             RenderUtils.withRenderType(material.renderType) {
                 // After the render type's setup, whose texture filter call binds on the active unit; unit 0 is active again.
                 HeartHandDepthMask.bind(shader, handMask)
-                if (handMask != 0) RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
                 // Buffered vertices already contain PoseStack; BufferUploader applies this global matrix afterward.
                 modelView.set(RenderSystem.getModelViewMatrix()).mul(pose.last().pose())
                 buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader)
             }
         } finally {
-            HeartHandDepthMask.bind(shader, 0)
+            shader.getUniform("SceneHandMaskEnabled")?.set(0)
+            shader.getUniform("SceneHandMask")?.set(0)
             RenderSystem.setShaderColor(red, green, blue, alpha)
         }
     }

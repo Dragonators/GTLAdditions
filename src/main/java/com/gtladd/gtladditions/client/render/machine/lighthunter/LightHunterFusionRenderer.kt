@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.lighthunter
 
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
 import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHoleRenderState
 import com.gtladd.gtladditions.client.render.machine.heart.HeartLayerImages
 import com.mojang.blaze3d.systems.RenderSystem
@@ -14,11 +15,9 @@ import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.api.distmarker.OnlyIn
 import org.joml.FrustumIntersection
 import org.joml.Matrix4f
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL12C
 import org.lwjgl.opengl.GL13C
-import org.lwjgl.opengl.GL33C
 
 @OnlyIn(Dist.CLIENT)
 object LightHunterFusionRenderer {
@@ -111,7 +110,6 @@ object LightHunterFusionRenderer {
         val axialCell = z / LightHunterFusionFieldCache.AXIAL_STEP
         shader.getUniform("FusionAngles")?.set(RenderUtils.rotationRadians(time * 0.055), RenderUtils.rotationRadians(time * 0.45))
         shader.getUniform("Seconds")?.set(seconds)
-        shader.getUniform("Effect")?.set(0)
         RenderSystem.disableDepthTest()
         RenderSystem.depthMask(false)
         RenderSystem.disableCull()
@@ -122,8 +120,6 @@ object LightHunterFusionRenderer {
         val activeTexture = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
         RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
         val previousField = GL11C.glGetInteger(GL12C.GL_TEXTURE_BINDING_3D)
-        val hasSamplers = GL.getCapabilities().OpenGL33
-        val previousSampler = if (hasSamplers) GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING) else 0
         try {
             val field = if (seconds > 2.5f) meshes.prepareField(axialCell) else null
             shader.getUniform("FusionField")?.set(2)
@@ -134,15 +130,13 @@ object LightHunterFusionRenderer {
                 shader.getUniform("FusionNoiseOffset")?.set(LightHunterFusionFieldCache.noiseOffsets(z))
             }
             RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
-            GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, field?.texture ?: 0)
-            if (hasSamplers) GL33C.glBindSampler(2, 0)
+            GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, field?.texture ?: InactiveSamplers.field)
             val buffer = meshes.buffer()
             RenderUtils.withBoundBuffer(buffer) { buffer.drawWithShader(modelView, projection, shader) }
         } finally {
             shader.clear()
             RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
             GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, previousField)
-            if (hasSamplers) GL33C.glBindSampler(2, previousSampler)
             RenderSystem.activeTexture(activeTexture)
         }
     }

@@ -3,6 +3,8 @@ package com.gtladd.gtladditions.client.render.machine.lighthunter
 import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.machine.heart.HeartLayerImages
 import com.gtladd.gtladditions.common.machine.multiblock.controller.LightHunterSpaceStation
 import com.gtladd.gtladditions.utils.animation.ClientAnimationClock
@@ -22,7 +24,6 @@ import net.minecraftforge.event.level.LevelEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
 import org.joml.Matrix4f
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL12C
 import org.lwjgl.opengl.GL13C
@@ -123,16 +124,7 @@ object LightHunterVfxRenderer {
         val previousField = GL11C.glGetInteger(GL12C.GL_TEXTURE_BINDING_3D)
         try {
             setParadoxMask(shader, modelView, paradoxSeconds)
-            val field = if (layerMask and (1 shl LightHunterVfxGeometry.PLUMES) != 0) {
-                meshes.preparePlasmaField(shader, tick)
-            } else {
-                shader.getUniform("PlasmaField")?.set(2)
-                shader.getUniform("UsePlasmaField")?.set(0)
-                0
-            }
-
-            RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
-            GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, field)
+            bindField(meshes, shader, tick, layerMask)
             HeartLayerImages.bindArray(3, depth)
             shader.getUniform("LayerDepths")?.set(3)
             shader.getUniform("LayerCount")?.set(count)
@@ -190,8 +182,7 @@ object LightHunterVfxRenderer {
         val textureOne = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
         RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
         val textureTwo3D = GL11C.glGetInteger(GL12C.GL_TEXTURE_BINDING_3D)
-        val hasSamplers = GL.getCapabilities().OpenGL33
-        val samplerTwo = if (hasSamplers) GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING) else 0
+        val samplerTwo = GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING)
         try {
             setParadoxMask(shader, modelView, paradoxSeconds)
             fieldShader?.let { setParadoxMask(it, modelView, paradoxSeconds) }
@@ -202,14 +193,11 @@ object LightHunterVfxRenderer {
                 RenderSystem.disableCull()
                 RenderSystem.enableBlend()
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f)
-                if (layerMask and (1 shl LightHunterVfxGeometry.PLUMES) != 0) {
-                    val field = meshes.preparePlasmaField(shader, tick)
-                    RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
-                    GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, field)
-                    if (hasSamplers) GL33C.glBindSampler(2, 0)
-                }
+                bindField(meshes, shader, tick, layerMask)
+                GL33C.glBindSampler(2, 0)
 
                 if (fieldShader != null) {
+                    unusedField(fieldShader)
                     setMaterialTime(fieldShader, tick)
                     // Transmitting blue film first; emissive chart marks then remain legible over its tint.
                     if (layerMask and (1 shl LightHunterVfxGeometry.CHART_FIELD) != 0) {
@@ -248,13 +236,30 @@ object LightHunterVfxRenderer {
         } finally {
             RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
             GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, textureTwo3D)
-            if (hasSamplers) GL33C.glBindSampler(2, samplerTwo)
+            GL33C.glBindSampler(2, samplerTwo)
             RenderSystem.activeTexture(GL13C.GL_TEXTURE1)
             GlStateManager._bindTexture(textureOne)
             RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
             GlStateManager._bindTexture(textureZero)
             RenderSystem.activeTexture(activeTexture)
         }
+    }
+
+    private fun bindField(meshes: Meshes, shader: ShaderInstance, tick: Double, layerMask: Int) {
+        val field = if (layerMask and (1 shl LightHunterVfxGeometry.PLUMES) != 0) {
+            meshes.preparePlasmaField(shader, tick)
+        } else {
+            unusedField(shader)
+            0
+        }
+        RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
+        GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, if (field != 0) field else InactiveSamplers.field)
+    }
+
+    private fun unusedField(shader: ShaderInstance) {
+        shader.setSampler("PlasmaNoise", InactiveSamplers.color)
+        shader.getUniform("PlasmaField")?.set(2)
+        shader.getUniform("UsePlasmaField")?.set(0)
     }
 
     private fun setParadoxMask(shader: ShaderInstance, modelView: Matrix4f, seconds: Float) {
@@ -321,17 +326,15 @@ object LightHunterVfxRenderer {
                         }
                     }
 
-                    texture = GlStateManager._genTexture()
-                    RenderSystem.activeTexture(GL13C.GL_TEXTURE1)
-                    GlStateManager._bindTexture(texture)
-                    RenderUtils.withTightlyPackedPixels {
-                        GL11C.glTexImage2D(GL11C.GL_TEXTURE_2D, 0, GL30C.GL_RG16F, 520, 520, 0, GL30C.GL_RG, GL11C.GL_FLOAT, values)
-                    }
-
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR)
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR)
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE)
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
+                    texture = TextureOperations.create2D(
+                        520,
+                        520,
+                        GL30C.GL_RG16F,
+                        GL30C.GL_RG,
+                        GL11C.GL_FLOAT,
+                        MemoryUtil.memByteBuffer(values),
+                        filter = GL11C.GL_LINEAR
+                    )
                 } finally {
                     MemoryUtil.memFree(values)
                 }

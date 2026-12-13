@@ -1,6 +1,9 @@
 package com.gtladd.gtladditions.client.render.machine.heart
 
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.FixedRenderTarget
+import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.scene.SceneScheduler
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.GlStateManager
@@ -9,12 +12,11 @@ import net.irisshaders.iris.targets.RenderTargets
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.ShaderInstance
 import org.joml.Matrix4f
-import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL13C
 
 object HeartHandDepthMask {
     private val identity = Matrix4f()
-    private var beforeTranslucent: RenderTarget? = null
+    private var beforeTranslucent: FixedRenderTarget? = null
     private var mask: RenderTarget? = null
     private var solidHand = false
     private var translucentHand = false
@@ -34,11 +36,11 @@ object HeartHandDepthMask {
 
     fun bind(shader: ShaderInstance, texture: Int) {
         shader.getUniform("SceneHandMaskEnabled")?.set(if (texture != 0) 1 else 0)
-        shader.getUniform("SceneHandMask")?.set(4)
-        if (texture != 0) {
-            RenderSystem.activeTexture(GL13C.GL_TEXTURE4)
-            GlStateManager._bindTexture(texture)
-        }
+        shader.getUniform("SceneHandMask")?.set(4) ?: return
+        val active = GlStateManager._getActiveTexture()
+        RenderSystem.activeTexture(GL13C.GL_TEXTURE4)
+        GlStateManager._bindTexture(if (texture != 0) texture else InactiveSamplers.color)
+        RenderSystem.activeTexture(active)
     }
 
     @JvmStatic
@@ -110,24 +112,20 @@ object HeartHandDepthMask {
 
     private fun ensureTargets(main: RenderTarget) {
         val current = beforeTranslucent
+        val format = TextureOperations.depthFormat(main.depthTextureId)
         if (current != null &&
             current.viewWidth == main.viewWidth &&
             current.viewHeight == main.viewHeight &&
-            current.isStencilEnabled == main.isStencilEnabled
+            current.depthFormat == format
         ) {
             return
         }
 
-        val nextBefore = DepthTarget()
-        val nextMask = ColorTarget()
-        try {
-            nextBefore.resize(main.viewWidth, main.viewHeight, Minecraft.ON_OSX)
-            if (main.isStencilEnabled) nextBefore.enableStencil()
-            nextMask.resize(main.viewWidth, main.viewHeight, Minecraft.ON_OSX)
-            nextMask.setFilterMode(GL11C.GL_NEAREST)
+        val nextBefore = FixedRenderTarget(main.viewWidth, main.viewHeight, depthFormat = format)
+        val nextMask = try {
+            FixedRenderTarget(main.viewWidth, main.viewHeight)
         } catch (exception: Exception) {
             nextBefore.destroyBuffers()
-            nextMask.destroyBuffers()
             throw exception
         }
 
@@ -138,8 +136,4 @@ object HeartHandDepthMask {
         translucentCaptured = false
         ready = false
     }
-
-    private class DepthTarget : RenderTarget(true)
-
-    private class ColorTarget : RenderTarget(false)
 }

@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 in vec3 Position;
 in vec4 Color;
 uniform mat4 ModelViewMat;

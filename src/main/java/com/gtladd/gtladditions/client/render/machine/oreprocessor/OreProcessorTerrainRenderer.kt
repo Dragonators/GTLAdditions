@@ -10,8 +10,6 @@ import com.gtladd.gtladditions.client.render.StructureRenderBuffers
 import com.gtladd.gtladditions.client.render.StructureRenderBuffers.GroupedTerrainLayer
 import com.gtladd.gtladditions.client.render.withPose
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.OreProcessorDishLayout
-import com.mojang.blaze3d.platform.GlStateManager
-import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap
 import net.minecraft.client.Minecraft
@@ -33,10 +31,6 @@ import org.gtlcore.gtlcore.common.data.GTLMaterials.Infinity
 import org.gtlcore.gtlcore.utils.Registries.getBlock
 import org.joml.Matrix3f
 import org.lwjgl.opengl.GL11C
-import org.lwjgl.opengl.GL13C
-import org.lwjgl.opengl.GL15C
-import org.lwjgl.opengl.GL20C
-import org.lwjgl.opengl.GL30C
 
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = GTLAdditions.MOD_ID, value = [Dist.CLIENT])
@@ -48,7 +42,6 @@ object OreProcessorTerrainRenderer {
     private val shades = FloatArray(FaceGroup.entries.size)
     private val normals = Matrix3f()
     private val pose = PoseStack().last()
-    private val terrainTextures = IntArray(3) // Block atlas, overlay and lightmap.
 
     @JvmStatic
     fun useShaderCompatibleTerrainUploadMode() {
@@ -81,17 +74,8 @@ object OreProcessorTerrainRenderer {
     fun onRenderLevelStage(event: RenderLevelStageEvent) {
         if (event.stage != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || entries.isEmpty()) return
 
-        val activeUnit = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
-        val program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM)
-        val shader = RenderSystem.getShader()
-        val vao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING)
-        for (unit in terrainTextures.indices) {
-            RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit)
-            terrainTextures[unit] = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
-        }
-        RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
         try {
-            RenderUtils.withSavedRenderState {
+            RenderUtils.withTerrainState {
                 if (lighting.changed()) releaseGeometry()
                 val level = Minecraft.getInstance().level ?: return
                 val camera = event.camera.position
@@ -126,15 +110,6 @@ object OreProcessorTerrainRenderer {
             }
         } finally {
             entries.clear()
-            // Vanilla clears the terrain samplers. Oculus can leave its terrain program bound.
-            RenderSystem.setShader { shader }
-            GlStateManager._glUseProgram(program)
-            GlStateManager._glBindVertexArray(vao)
-            for (unit in terrainTextures.indices) {
-                RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit)
-                GlStateManager._bindTexture(terrainTextures[unit])
-            }
-            RenderSystem.activeTexture(activeUnit)
         }
     }
 
@@ -164,25 +139,20 @@ object OreProcessorTerrainRenderer {
         }
 
         val pose = PoseStack()
-        val arrayBuffer = GL11C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING)
-        return try {
-            StructureRenderBuffers.groupedTerrainLayers(1, groups.size, shaderTerrainActive) { _, group, batch ->
-                for ((type, blocks) in groups[group]) {
-                    val builder = batch.builder(type)
-                    for ((pos, state, quads) in blocks) {
-                        val offset = state.getOffset(view, pos)
-                        batch.withBlock(builder, state, pos.x, pos.y, pos.z) {
-                            pose.withPose {
-                                translate(pos.x - 0.5 + offset.x, pos.y - 0.5 + offset.y, pos.z - 0.5 + offset.z)
-                                for (quad in quads) quad.write(builder, last())
-                            }
+        return StructureRenderBuffers.groupedTerrainLayers(1, groups.size, shaderTerrainActive) { _, group, batch ->
+            for ((type, blocks) in groups[group]) {
+                val builder = batch.builder(type)
+                for ((pos, state, quads) in blocks) {
+                    val offset = state.getOffset(view, pos)
+                    batch.withBlock(builder, state, pos.x, pos.y, pos.z) {
+                        pose.withPose {
+                            translate(pos.x - 0.5 + offset.x, pos.y - 0.5 + offset.y, pos.z - 0.5 + offset.z)
+                            for (quad in quads) quad.write(builder, last())
                         }
                     }
                 }
-            }.single()
-        } finally {
-            GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, arrayBuffer)
-        }
+            }
+        }.single()
     }
 
     private data class LitBlock(val position: BlockPos, val state: BlockState, val quads: List<StructureBlockLighting.LitQuad>)

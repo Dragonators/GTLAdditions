@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 in vec3 Position;
 uniform float population;
@@ -8,7 +8,7 @@ out vec2 q;
 flat out vec3 metal;
 flat out vec3 shape;
 
-#moj_import <gtladditions:ore_direction.glsl>
+#moj_import <gtladditions:direction.glsl>
 #moj_import <gtladditions:ore_orbit.glsl>
 
 #moj_import <gtladditions:ore_palette.glsl>

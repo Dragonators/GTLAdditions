@@ -46,7 +46,7 @@ object FrameOverlayTerrainPass {
         val manager = (renderer as FrameOverlayWorldRendererAccessor).renderSectionManager ?: return
 
         val camera = event.camera.position
-        RenderUtils.withSavedRenderState {
+        RenderUtils.withTerrainState {
             RenderDevice.enterManagedCode()
             try {
                 manager.renderLayer(

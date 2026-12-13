@@ -8,10 +8,14 @@ import com.gtladd.gtladditions.utils.animation.ClientAnimationClock
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.BufferUploader
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexBuffer
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.blaze3d.vertex.VertexFormat
+import net.irisshaders.iris.api.v0.IrisApi
+import net.irisshaders.iris.gl.IrisRenderSystem
+import net.irisshaders.iris.gl.sampler.SamplerLimits
 import net.minecraft.client.renderer.LightTexture
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.RenderType
@@ -28,11 +32,14 @@ import org.gtlcore.gtlcore.client.ClientUtil
 import org.gtlcore.gtlcore.config.ConfigHolder
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL12C
+import org.lwjgl.opengl.GL13C
 import org.lwjgl.opengl.GL14C
 import org.lwjgl.opengl.GL15C
 import org.lwjgl.opengl.GL20C
 import org.lwjgl.opengl.GL21C
 import org.lwjgl.opengl.GL30C
+import org.lwjgl.opengl.GL33C
+import org.lwjgl.system.MemoryStack
 import java.util.WeakHashMap
 import kotlin.math.*
 
@@ -125,7 +132,7 @@ object RenderUtils {
         return try {
             draw()
         } finally {
-            RenderSystem.setShaderTexture(0, texture)
+            if (RenderSystem.getShaderTexture(0) != texture) RenderSystem.setShaderTexture(0, texture)
             RenderSystem.depthMask(depthMask)
             RenderSystem.depthFunc(depthFunc)
             RenderSystem.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha)
@@ -149,6 +156,58 @@ object RenderUtils {
             GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, read)
             GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, draw)
             GlStateManager._bindTexture(texture)
+        }
+    }
+
+    /** VertexBuffer.upload and BufferSource.endBatch both leave their own array buffer bound. */
+    internal inline fun <T> withVertexBindings(action: () -> T): T {
+        val vao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING)
+        val array = GL11C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING)
+        return try {
+            action()
+        } finally {
+            BufferUploader.invalidate()
+            GlStateManager._glBindVertexArray(vao)
+            GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, array)
+        }
+    }
+
+    internal inline fun withTerrainState(draw: () -> Unit) {
+        val active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
+        val shader = RenderSystem.getShader()
+        val program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM)
+        val overlay = RenderSystem.getShaderTexture(1)
+        val lightmap = RenderSystem.getShaderTexture(2)
+        // ExtendedShader also binds pack textures beyond the three vanilla units and clears all its samplers.
+        val extended = IrisApi.getInstance().isShaderPackInUse
+        val units = if (extended) SamplerLimits.get().maxTextureUnits else 3
+        MemoryStack.stackPush().use { stack ->
+            val textures = stack.mallocInt(units)
+            val samplers = if (extended) stack.mallocInt(units) else null
+            for (unit in 0 until units) {
+                RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit)
+                textures.put(unit, GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D))
+                samplers?.put(unit, GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING))
+            }
+            RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
+            try {
+                withVertexBindings { withSavedRenderState(draw) }
+            } finally {
+                RenderSystem.setShaderTexture(1, overlay)
+                RenderSystem.setShaderTexture(2, lightmap)
+                RenderSystem.setShader { shader }
+                GlStateManager._glUseProgram(program)
+                for (unit in 0 until units) {
+                    RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit)
+                    if (samplers != null) {
+                        // Iris can bind directly on its non-DSA path. Synchronize the cache before restoring the caller.
+                        GlStateManager._bindTexture(GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D))
+                        IrisRenderSystem.bindSamplerToUnit(unit, samplers[unit])
+                    }
+                    GlStateManager._bindTexture(textures[unit])
+                }
+                RenderSystem.activeTexture(active)
+            }
         }
     }
 
@@ -187,7 +246,8 @@ object RenderUtils {
     fun uploadStaticBuffer(builder: BufferBuilder): VertexBuffer {
         val buffer = VertexBuffer(VertexBuffer.Usage.STATIC)
         try {
-            withBoundBuffer(buffer) {
+            withVertexBindings {
+                buffer.bind()
                 // upload releases the RenderedBuffer before the builder is reused.
                 buffer.upload(builder.end())
             }

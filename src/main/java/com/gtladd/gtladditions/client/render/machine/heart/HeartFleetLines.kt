@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.heart
 
 import com.gtladd.gtladditions.api.client.scene.PartBounds
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
 import com.gtladd.gtladditions.common.machine.multiblock.controller.HeartOfTheCosmos
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
@@ -126,8 +127,7 @@ internal class HeartFleetLines(plan: HeartFleetPlan) : AutoCloseable {
         val elements = selections.getOrPut(selected) {
             val count = arcs.indices.sumOf { if (selected and (1L shl it) != 0L) arcs[it].count else 0 }
             val data = MemoryUtil.memAllocInt(count)
-            val previous = GL11C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING)
-            val buffer = GlStateManager._glGenBuffers()
+            val buffer = BufferOperations.create()
             try {
                 for (i in arcs.indices) {
                     if (selected and (1L shl i) == 0L) continue
@@ -136,14 +136,12 @@ internal class HeartFleetLines(plan: HeartFleetPlan) : AutoCloseable {
                 }
 
                 data.flip()
-                GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, buffer)
-                GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, data, GL15C.GL_STATIC_DRAW)
+                BufferOperations.upload(buffer, MemoryUtil.memByteBuffer(data), GL15C.GL_STATIC_DRAW)
                 Elements(buffer, count)
             } catch (error: Throwable) {
                 GlStateManager._glDeleteBuffers(buffer)
                 throw error
             } finally {
-                GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, previous)
                 MemoryUtil.memFree(data)
             }
         }

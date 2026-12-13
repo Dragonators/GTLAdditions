@@ -72,7 +72,7 @@ vec4 volumeRing() {
     vec3 origin = eye - vec3(ringShape.x, 0.0, 0.0);
     vec3 eyeView = (ModelViewMat * vec4(eye, 1.0)).xyz;
     vec3 dirView = (ModelViewMat * vec4(direction, 0.0)).xyz;
-    float sceneZ = texelFetch(SceneDepth, ivec2(effectScreenPixel() - SceneViewport), 0).r * 2.0 - 1.0;
+    float sceneZ = effectDepth(effectScreenPixel()) * 2.0 - 1.0;
     float viewZ = (ProjMat[3][2] - sceneZ * ProjMat[3][3]) / (sceneZ * ProjMat[2][3] - ProjMat[2][2]);
     float end = (viewZ - eyeView.z) / dirView.z;
     if (end <= 0.0) discard;

@@ -1,4 +1,5 @@
-#version 150
+#version 330 core
+#moj_import <gtladditions:direction.glsl>
 // Positions are camera-relative world coordinates.
 // With Wear on, Sampler1 and Sampler3 hold the worn-metal picture and its normals, projected along the model's axes.
 #moj_import <gtladditions:heart_scene_hand.glsl>
@@ -43,7 +44,7 @@ vec3 bend(vec3 n, vec3 dpx, vec3 dpy, vec2 dux, vec2 duy, vec3 m) {
     vec3 t = a * dux.x + b * duy.x;
     vec3 s = a * dux.y + b * duy.y;
     float k = inversesqrt(max(max(dot(t, t), dot(s, s)), 1e-20));
-    return normalize(mat3(t * k, s * k, n) * m);
+    return unitOr(mat3(t * k, s * k, n) * m, n);
 }
 
 void main() {
@@ -56,7 +57,7 @@ void main() {
     vec3 dpy = dFdy(WorldPos);
     vec2 dux = dFdx(TexUv);
     vec2 duy = dFdy(TexUv);
-    vec3 n = normalize(WorldNormal);
+    vec3 n = unitOrZero(WorldNormal);
     if (!gl_FrontFacing) n = -n;
     if (NormalScale > 0.0) {
         vec3 m = (bump * 2.0 - 1.0) * vec3(NormalScale, -NormalScale, 1.0);
@@ -65,7 +66,7 @@ void main() {
     }
     vec3 base = lin(BaseColor * t.rgb);
     if (Wear > 0.5) {
-        vec3 o = normalize(ObjectNormal);
+        vec3 o = unitOr(ObjectNormal, vec3(0.0, 0.0, 1.0));
         if (!gl_FrontFacing) o = -o;
         vec3 w = pow(abs(o), vec3(4.0));
         w /= dot(w, vec3(1.0));
@@ -79,9 +80,9 @@ void main() {
         ny.xy *= WEAR_BUMP;
         nz.xy *= WEAR_BUMP;
         // Projected normals are in model space.
-        vec3 bent = normalize(vec3(nx.xy + o.zy, o.x).zyx * w.x + vec3(ny.xy + o.xz, o.y).xzy * w.y + vec3(nz.xy + o.xy, o.z) * w.z);
+        vec3 bent = unitOr(vec3(nx.xy + o.zy, o.x).zyx * w.x + vec3(ny.xy + o.xz, o.y).xzy * w.y + vec3(nz.xy + o.xy, o.z) * w.z, o);
         // Added to the normal the material's own picture may already bend.
-        n = normalize(n + normalize(ObjectToWorld * bent) - normalize(ObjectToWorld * o));
+        n = unitOr(n + normalize(ObjectToWorld * bent) - normalize(ObjectToWorld * o), n);
     }
     float metal = clamp(Metal * mr.b, 0.0, 1.0);
     float rough = clamp(Rough * mr.g, 0.08, 1.0);

@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 // Local coordinates are Z-up.
 out vec4 fragColor;

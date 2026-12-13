@@ -2,6 +2,7 @@ package com.gtladd.gtladditions.client.render.machine.antichrist
 
 import com.google.gson.JsonParser
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.render.gl.RenderCapabilities
 import com.gtladd.gtladditions.client.render.scene.IrisPipelineBridge
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import net.irisshaders.iris.Iris
@@ -28,7 +29,7 @@ object RingBatchShaders {
     @JvmStatic
     fun capacity(): Int {
         // Whole machines occupy three ring records; cap at 64 KiB so drivers reporting multi-MB UBO limits do not oversize the block.
-        val blockBytes = minOf(GL31C.glGetInteger(GL31C.GL_MAX_UNIFORM_BLOCK_SIZE), MAX_PALETTE_BYTES)
+        val blockBytes = minOf(RenderCapabilities.maxUniformBlockSize, MAX_PALETTE_BYTES)
         return (blockBytes / RingBatchShaderSources.BYTES_PER_RING / 3) * 3
     }
 
@@ -55,6 +56,10 @@ object RingBatchShaders {
         }
 
         val sources = RingBatchShaderSources.patchVanilla(stage("vertex", "vsh"), stage("fragment", "fsh"), capacity()) ?: return null
+        json.getAsJsonArray("uniforms")?.asList()?.removeIf {
+            val name = it.asJsonObject.get("name").asString
+            (name == "ModelViewMat" || name == "NormalMat") && ("gtladd_foa_$name()" in sources.vertex || "gtladd_foa_$name()" in sources.fragment)
+        }
         json.addProperty("vertex", vanillaId.toString())
         json.addProperty("fragment", vanillaId.toString())
         val stages = mapOf("json" to json.toString(), "vsh" to sources.vertex, "fsh" to sources.fragment)

@@ -1,4 +1,5 @@
-#version 150
+#version 330 core
+#moj_import <gtladditions:direction.glsl>
 in vec3 Position;
 in vec2 UV0;
 in vec4 Color;
@@ -14,6 +15,6 @@ void main() {
     uv=UV0;
     tint=Color;
     worldPosition=(ModelMat*vec4(Position,1.0)).xyz;
-    worldNormal=normalize(mat3(ModelMat)*Normal);
+    worldNormal=unitOrZero(mat3(ModelMat)*Normal);
     gl_Position=ProjMat*ModelViewMat*vec4(worldPosition,1.0);
 }

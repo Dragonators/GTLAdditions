@@ -10,6 +10,7 @@ import com.gtladd.gtladditions.api.client.scene.PartOutcome
 import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
+import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
 import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask
 import com.gtladd.gtladditions.client.render.machine.heart.HeartLayerImages
 import com.gtladd.gtladditions.client.render.machine.lighthunter.LightHunterVfxGeometry.Section
@@ -48,7 +49,7 @@ internal object LightHunterVfxParts : LayeredPartRenderer<LightHunterVfx>, Compo
     override fun draw(context: PartDrawContext, parts: List<ScenePart<LightHunterVfx>>) {
         for (part in parts) {
             val outcome = if (layersCover(part.payload)) {
-                drawLayers(context, part.payload, 0, 0, 0, fullView, false)
+                drawLayers(context, part.payload, InactiveSamplers.array, 0, 0, fullView, false)
             } else {
                 drawMaterial(context, part.payload)
             }
@@ -176,6 +177,7 @@ internal object LightHunterVfxParts : LayeredPartRenderer<LightHunterVfx>, Compo
         val entry = vfx.entry
         var outcome: PartOutcome? = null
         scene.bind(material)
+        if (field != null) scene.bind(field)
         withModelView(context, entry) { modelView, projection ->
             LightHunterVfxRenderer.draw(
                 LightHunterVfxRenderer.meshes,

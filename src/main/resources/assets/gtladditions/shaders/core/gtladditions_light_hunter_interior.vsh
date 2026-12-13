@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 #moj_import <gtladditions:light_hunter_interior_materials.glsl>
 in vec3 Position;
 in vec2 UV0;

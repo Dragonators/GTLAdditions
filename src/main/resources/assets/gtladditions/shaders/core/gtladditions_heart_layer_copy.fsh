@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 uniform sampler2DArray HeartImages;
 #moj_import <gtladditions:heart_image_sampling.glsl>
 

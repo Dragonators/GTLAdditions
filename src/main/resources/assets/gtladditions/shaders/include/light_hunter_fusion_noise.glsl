@@ -23,6 +23,6 @@ vec2 fusionWispAtBase(float angle,float radial,float baseZ){
 }
 float fusionWispDensity(vec2 components){
     float body=smoothstep(.43,.68,components.x);
-    float ridge=pow(1.0-abs(components.y*2.0-1.0),9.0);
+    float ridge=pow(max(1.0-abs(components.y*2.0-1.0),0.0),9.0);
     return body*.72+ridge*body*1.3;
 }

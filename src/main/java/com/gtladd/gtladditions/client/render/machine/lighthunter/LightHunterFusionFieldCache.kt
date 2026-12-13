@@ -1,12 +1,14 @@
 package com.gtladd.gtladditions.client.render.machine.lighthunter
 
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.render.gl.RenderCapabilities
+import com.gtladd.gtladditions.client.render.gl.RenderFeatures
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.preprocessor.GlslPreprocessor
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceProvider
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL12C
 import org.lwjgl.opengl.GL13C
@@ -41,7 +43,7 @@ class LightHunterFusionFieldCache : AutoCloseable {
     }
 
     fun prepare(axialCell: Double): Field? {
-        if (unavailable || !GL.getCapabilities().OpenGL43) return null
+        if (unavailable || !RenderFeatures.compute || RenderCapabilities.max3DTextureSize < ANGULAR) return null
         val provider = resources ?: return null
         val originCell = floor(axialCell / ORIGIN_STRIDE).toLong() * ORIGIN_STRIDE - AXIAL_PADDING
         try {
@@ -98,33 +100,10 @@ class LightHunterFusionFieldCache : AutoCloseable {
         }
     }
 
-    private fun allocateTexture(): Int {
-        val activeTexture = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
-        RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
-        val previous = GL11C.glGetInteger(GL12C.GL_TEXTURE_BINDING_3D)
-        val texture = GL11C.glGenTextures()
-        try {
-            GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, texture)
-            // Immutable storage does not interpret a caller's pixel-unpack buffer as input.
-            GL42C.glTexStorage3D(GL12C.GL_TEXTURE_3D, 1, GL30C.GL_RG16F, ANGULAR, RADIAL, AXIAL)
-            check(GL11C.glGetTexLevelParameteri(GL12C.GL_TEXTURE_3D, 0, GL11C.GL_TEXTURE_WIDTH) == ANGULAR) {
-                "Could not allocate the Light Hunter fusion field"
-            }
-
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_WRAP_S, GL11C.GL_REPEAT)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL12C.GL_TEXTURE_WRAP_R, GL11C.GL_REPEAT)
-            return texture
-        } catch (error: Exception) {
-            GL11C.glDeleteTextures(texture)
-            throw error
-        } finally {
-            GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, previous)
-            RenderSystem.activeTexture(activeTexture)
-        }
-    }
+    private fun allocateTexture(): Int = TextureOperations.create3D(
+        GL12C.GL_TEXTURE_3D, ANGULAR, RADIAL, AXIAL, GL30C.GL_RG16F, GL30C.GL_RG, GL11C.GL_FLOAT,
+        filter = GL11C.GL_LINEAR, wrapS = GL11C.GL_REPEAT, wrapT = GL12C.GL_CLAMP_TO_EDGE
+    )
 
     private fun update(field: Field, originCell: Long) {
         val initialized = field.lastUse != 0L
@@ -161,7 +140,7 @@ class LightHunterFusionFieldCache : AutoCloseable {
     }
 
     override fun close() {
-        fields.forEach { GL11C.glDeleteTextures(it.texture) }
+        fields.forEach { GlStateManager._deleteTexture(it.texture) }
         fields.clear()
         if (program != 0) GL20C.glDeleteProgram(program)
         program = 0

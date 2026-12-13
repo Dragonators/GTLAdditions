@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 in vec3 light;
 in vec2 q;

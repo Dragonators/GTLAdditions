@@ -10,6 +10,7 @@ import com.gtladd.gtladditions.api.client.scene.PartOutcome
 import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask
 import com.gtladd.gtladditions.client.render.machine.heart.HeartLayerImages
 import com.gtladd.gtladditions.client.render.scene.LayeredPartRenderer
@@ -31,10 +32,8 @@ import net.minecraftforge.api.distmarker.OnlyIn
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL11C
-import org.lwjgl.opengl.GL12C
-import org.lwjgl.opengl.GL13C
+import org.lwjgl.system.MemoryUtil
 import java.io.IOException
-import java.nio.ByteBuffer
 import java.util.ArrayDeque
 import kotlin.math.round
 import kotlin.math.sqrt
@@ -254,38 +253,11 @@ internal object MatrixEnergyCoreRenderer : LayeredPartRenderer<MatrixEnergyCore>
     }
 
     private fun uploadCircuitTexture(pixels: ByteArray): Int {
-        val previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
-        GlStateManager._activeTexture(GL13C.GL_TEXTURE0)
-        val previousTexture = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
-        val texture = GL11C.glGenTextures()
+        val data = MemoryUtil.memAlloc(pixels.size)
         try {
-            GlStateManager._bindTexture(texture)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
-            val data = ByteBuffer.allocateDirect(pixels.size).put(pixels).flip()
-            RenderUtils.withTightlyPackedPixels {
-                GL11C.glTexImage2D(
-                    GL11C.GL_TEXTURE_2D,
-                    0,
-                    GL11C.GL_RGBA8,
-                    CIRCUIT_SIZE,
-                    CIRCUIT_SIZE,
-                    0,
-                    GL11C.GL_RGBA,
-                    GL11C.GL_UNSIGNED_BYTE,
-                    data
-                )
-            }
-
-            return texture
-        } catch (exception: Exception) {
-            GlStateManager._deleteTexture(texture)
-            throw exception
+            return TextureOperations.create2D(CIRCUIT_SIZE, CIRCUIT_SIZE, pixels = data.put(pixels).flip())
         } finally {
-            GlStateManager._bindTexture(previousTexture)
-            GlStateManager._activeTexture(previousActive)
+            MemoryUtil.memFree(data)
         }
     }
 }

@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 uniform sampler2D Sampler0;
 uniform float AnimationFrame;
@@ -7,7 +7,9 @@ in vec2 texCoord;
 out vec4 fragColor;
 
 vec4 sampleFrame(float frame, vec2 pixel, vec2 size) {
-    vec2 uv = vec2(pixel.x, pixel.y + frame * size.x) / size;
+    // The closing copy must use the first frame's coordinates as well as its pixels.
+    float offset = frame * size.x;
+    vec2 uv = vec2(pixel.x, pixel.y + (offset < size.y - size.x ? offset : 0.0)) / size;
     vec4 color = texture(Sampler0, uv);
     return vec4(color.rgb * color.a, color.a);
 }

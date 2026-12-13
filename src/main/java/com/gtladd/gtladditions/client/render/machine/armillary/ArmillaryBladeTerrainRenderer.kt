@@ -84,39 +84,41 @@ object ArmillaryBladeTerrainRenderer {
     fun onRenderLevelStage(event: RenderLevelStageEvent) {
         if (event.stage != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || entries.isEmpty()) return
 
-        try {
-            if (lightingState.changed()) releaseGeometry()
-            val camera = event.camera.position
+        RenderUtils.withTerrainState {
+            try {
+                if (lightingState.changed()) releaseGeometry()
+                val camera = event.camera.position
 
-            for (entry in entries.values) {
-                val machine = entry.machine
-                if (entry.blockEntity.isRemoved ||
-                    !machine.isFormed ||
-                    entry.blockEntity.level !== Minecraft.getInstance().level
-                ) {
-                    continue
+                for (entry in entries.values) {
+                    val machine = entry.machine
+                    if (entry.blockEntity.isRemoved ||
+                        !machine.isFormed ||
+                        entry.blockEntity.level !== Minecraft.getInstance().level
+                    ) {
+                        continue
+                    }
+
+                    val center = ArmillaryBladeBlockLayout.center(machine.pos, machine.frontFacing)
+                    if (!event.frustum.isVisible(AABB(center).inflate(BLADE_BOUND_RADIUS))) continue
+
+                    val level = checkNotNull(entry.blockEntity.level)
+                    val buffer = bladeBuffer ?: buildBladeBuffer(level).also { bladeBuffer = it }
+
+                    ringRotation(machine.frontFacing, RenderUtils.rotationRadians(spinAngle(entry.animationTicks)), ringRotation)
+                    normalMatrix.rotation(ringRotation)
+                    for (group in FaceGroup.entries) {
+                        shades[group.ordinal] = group.shade(level, normalMatrix)
+                    }
+
+                    event.poseStack.withPose {
+                        translate(center.x + 0.5 - camera.x, center.y + 0.5 - camera.y, center.z + 0.5 - camera.z)
+                        mulPose(ringRotation)
+                        buffer.draw(last(), shades, batchShader = true)
+                    }
                 }
-
-                val center = ArmillaryBladeBlockLayout.center(machine.pos, machine.frontFacing)
-                if (!event.frustum.isVisible(AABB(center).inflate(BLADE_BOUND_RADIUS))) continue
-
-                val level = checkNotNull(entry.blockEntity.level)
-                val buffer = bladeBuffer ?: buildBladeBuffer(level).also { bladeBuffer = it }
-
-                ringRotation(machine.frontFacing, RenderUtils.rotationRadians(spinAngle(entry.animationTicks)), ringRotation)
-                normalMatrix.rotation(ringRotation)
-                for (group in FaceGroup.entries) {
-                    shades[group.ordinal] = group.shade(level, normalMatrix)
-                }
-
-                event.poseStack.withPose {
-                    translate(center.x + 0.5 - camera.x, center.y + 0.5 - camera.y, center.z + 0.5 - camera.z)
-                    mulPose(ringRotation)
-                    buffer.draw(last(), shades, batchShader = true)
-                }
+            } finally {
+                entries.clear()
             }
-        } finally {
-            entries.clear()
         }
     }
 

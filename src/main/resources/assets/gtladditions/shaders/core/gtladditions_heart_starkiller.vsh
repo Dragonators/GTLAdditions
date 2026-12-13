@@ -1,4 +1,5 @@
-#version 150
+#version 330 core
+#moj_import <gtladditions:direction.glsl>
 
 in vec3 Position;
 in vec4 Color;
@@ -21,7 +22,7 @@ void main() {
     VertexColor = Color.rgb;
     ObjectPos = Position;
     ObjectNormal = Normal;
-    WorldNormal = normalize(mat3(ModelMat) * Normal);
+    WorldNormal = unitOrZero(mat3(ModelMat) * Normal);
     WorldPos = (ModelMat * vec4(Position, 1.0)).xyz;
     // ModelMat is a rotation times a uniform scale: its transpose takes a direction back to the model.
     ObjectLight = transpose(mat3(ModelMat)) * (Center - WorldPos);

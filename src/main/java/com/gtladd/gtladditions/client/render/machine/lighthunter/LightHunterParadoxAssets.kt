@@ -1,17 +1,19 @@
 package com.gtladd.gtladditions.client.render.machine.lighthunter
 
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.scene.ResourceSlot
+import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.VertexBuffer
 import com.mojang.blaze3d.vertex.VertexFormat
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.ResourceProvider
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener
 import net.minecraft.util.profiling.ProfilerFiller
+import org.lwjgl.opengl.GL11C
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.util.zip.GZIPInputStream
@@ -70,7 +72,7 @@ internal object LightHunterParadoxAssets {
     private fun uploadPart(part: PreparedPart): Part {
         // The image format follows the file's content, not its name.
         val texture = part.texture?.let { bytes ->
-            DynamicTexture(NativeImage.read(ByteArrayInputStream(bytes))).also { it.setFilter(true, false) }
+            NativeImage.read(ByteArrayInputStream(bytes)).use { TextureOperations.uploadImage(it, repeat = true, filter = GL11C.GL_LINEAR) }
         }
 
         try {
@@ -86,7 +88,7 @@ internal object LightHunterParadoxAssets {
                 Part(RenderUtils.uploadStaticBuffer(builder), texture)
             }
         } catch (error: Exception) {
-            texture?.close()
+            texture?.let(GlStateManager::_deleteTexture)
             throw error
         }
     }
@@ -96,10 +98,10 @@ internal object LightHunterParadoxAssets {
 
     private class Prepared(val deathStar: List<PreparedPart>, val kamino: List<PreparedPart>)
 
-    class Part(val buffer: VertexBuffer, val texture: DynamicTexture?) : AutoCloseable {
+    class Part(val buffer: VertexBuffer, val texture: Int?) : AutoCloseable {
         override fun close() {
             buffer.close()
-            texture?.close()
+            texture?.let(GlStateManager::_deleteTexture)
         }
     }
 

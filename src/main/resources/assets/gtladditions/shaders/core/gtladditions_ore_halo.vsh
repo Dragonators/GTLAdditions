@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 in vec3 Position;
 uniform mat4 vp;
 const vec3 center = vec3(0., 17., 0.);

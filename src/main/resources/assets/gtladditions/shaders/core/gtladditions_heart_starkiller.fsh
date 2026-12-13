@@ -1,4 +1,5 @@
-#version 150
+#version 330 core
+#moj_import <gtladditions:direction.glsl>
 
 // The Starkiller base: unit radius, weapon on +x, pole +z; positions are camera-relative world coordinates.
 // Vertex colours are sRGB; Sampler2 and Sampler3 hold the worn-metal picture and its normals, projected along the base's axes.
@@ -60,7 +61,7 @@ vec2 trench(vec3 p, vec3 l) {
 }
 
 void main() {
-    vec3 n = normalize(WorldNormal);
+    vec3 n = unitOrZero(WorldNormal);
     if (!gl_FrontFacing) n = -n;
     vec3 l = normalize(Center - WorldPos);
     vec3 v = normalize(-WorldPos);
@@ -70,14 +71,15 @@ void main() {
     float glow = 0.1 + 0.9 * Power;
     bool ice = Role > 0.5 && Role < 1.5;
     // Derivatives in uniform control flow, before any branch.
-    vec3 o = normalize(ObjectPos);
+    vec3 o = unitOrZero(ObjectPos);
     float az = abs(o.x) + abs(o.y) > 1e-6 ? atan(o.y, o.x) : 0.0;
     vec2 uv = vec2(az / 6.2831853 + 0.5, asin(clamp(o.z, -1.0, 1.0)) / 3.14159265 + 0.5);
     vec2 dx = dFdx(uv);
     vec2 dy = dFdy(uv);
     float hu = fract(uv.x + 0.5);
-    if (abs(dFdx(hu)) < abs(dx.x)) dx.x = dFdx(hu);
-    if (abs(dFdy(hu)) < abs(dy.x)) dy.x = dFdy(hu);
+    vec2 wrapped = vec2(dFdx(hu), dFdy(hu));
+    if (abs(wrapped.x) < abs(dx.x)) dx.x = wrapped.x;
+    if (abs(wrapped.y) < abs(dy.x)) dy.x = wrapped.y;
     float footprint = max(length(dFdx(ObjectPos)), length(dFdy(ObjectPos)));
     vec3 wx = dFdx(WorldPos);
     vec3 wy = dFdy(WorldPos);
@@ -118,7 +120,7 @@ void main() {
         col += vec3(0.08, 0.13, 0.22) * f4 * smoothstep(0.0, 0.9, -dot(v, l));
         color = srgb(col);
     } else {
-        vec3 on = normalize(ObjectNormal);
+        vec3 on = unitOr(ObjectNormal, vec3(0.0, 0.0, 1.0));
         if (!gl_FrontFacing) on = -on;
         vec3 ww = pow(abs(on), vec3(4.0));
         ww /= dot(ww, vec3(1.0));
@@ -131,7 +133,7 @@ void main() {
         nx.xy *= WEAR_BUMP;
         ny.xy *= WEAR_BUMP;
         nz.xy *= WEAR_BUMP;
-        vec3 bent = normalize(vec3(nx.xy + on.zy, on.x).zyx * ww.x + vec3(ny.xy + on.xz, on.y).xzy * ww.y + vec3(nz.xy + on.xy, on.z) * ww.z);
+        vec3 bent = unitOr(vec3(nx.xy + on.zy, on.x).zyx * ww.x + vec3(ny.xy + on.xz, on.y).xzy * ww.y + vec3(nz.xy + on.xy, on.z) * ww.z, on);
         n = normalize(mat3(ModelMat) * bent);
         nl = max(dot(n, l), 0.0);
         mu = max(dot(n, v), 0.0);
@@ -147,7 +149,7 @@ void main() {
         if (q < 0.2) col *= 0.75 + 0.25 * smoothstep(0.04, 0.22, q);
         vec3 tc = CORE - ObjectPos;
         float d = length(tc);
-        float coreFacing = d > 1e-6 ? max(dot(normalize(ObjectNormal), tc / d), 0.0) : 0.0;
+        float coreFacing = d > 1e-6 ? max(dot(unitOrZero(ObjectNormal), tc / d), 0.0) : 0.0;
         col += (base + 0.02) * vec3(1.1, 0.07, 0.015) * coreFacing * exp(-d * d / 0.02) * 2.4 * Power * breath;
         color = srgb(col);
     }

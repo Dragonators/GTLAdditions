@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.antichrist
 
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
@@ -224,7 +225,7 @@ object RingTransparency {
     }
 
     class Mesh(sources: List<Buffer>, val instances: Int, instancesPerBatch: Int) : VertexBuffer(Usage.STATIC) {
-        private val metadata = GlStateManager._glGenBuffers()
+        private val metadata = BufferOperations.create()
         private val originalAttributes = HashMap<Int, AttributeState>()
         private var metadataShader: ShaderInstance? = null
         private var metadataLocation = -1
@@ -263,8 +264,7 @@ object RingTransparency {
                     RenderUtils.withBoundBuffer(this) {
                         upload(builder.end())
                         meta.flip()
-                        GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, metadata)
-                        GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, meta, GL15C.GL_STATIC_DRAW)
+                        BufferOperations.upload(metadata, MemoryUtil.memByteBuffer(meta), GL15C.GL_STATIC_DRAW)
                     }
                 }
                 indices = MemoryUtil.memAllocInt(indexCapacity)

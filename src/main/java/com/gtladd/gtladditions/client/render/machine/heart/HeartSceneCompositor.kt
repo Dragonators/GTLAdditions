@@ -1,7 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.heart
 
 import com.gtladd.gtladditions.api.client.scene.SceneDepth
-import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.scene.SceneOrder
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.GlStateManager
@@ -11,8 +11,6 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.lwjgl.opengl.GL11C
-import org.lwjgl.opengl.GL12C
-import org.lwjgl.opengl.GL13C
 import org.lwjgl.opengl.GL20C
 import org.lwjgl.opengl.GL30C
 
@@ -218,43 +216,7 @@ internal object HeartSceneCompositor : AutoCloseable {
         }
 
         /** Background and bins are sampled or attached to the shared MRT. Only the sorting targets need their own FBOs. */
-        private fun createColorTexture(): Int {
-            val bound = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
-            val texture = GlStateManager._genTexture()
-
-            try {
-                GlStateManager._bindTexture(texture)
-                RenderUtils.withTightlyPackedPixels {
-                    GL11C.glTexImage2D(
-                        GL11C.GL_TEXTURE_2D,
-                        0,
-                        GL11C.GL_RGBA8,
-                        width,
-                        height,
-                        0,
-                        GL11C.GL_RGBA,
-                        GL11C.GL_UNSIGNED_BYTE,
-                        0L
-                    )
-                }
-
-                check(GL11C.glGetTexLevelParameteri(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_WIDTH) == width) {
-                    "Could not allocate the Heart composition color texture"
-                }
-
-                GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST)
-                GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST)
-                GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE)
-                GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
-
-                return texture
-            } catch (error: Exception) {
-                GlStateManager._deleteTexture(texture)
-                throw error
-            } finally {
-                GlStateManager._bindTexture(bound)
-            }
-        }
+        private fun createColorTexture(): Int = TextureOperations.create2D(width, height)
 
         fun sortDepths(images: HeartLayerImages, projection: Matrix4f, rect: IntArray) {
             val shader = checkNotNull(HeartBlackHoleShaders.layerDepthShader)
@@ -297,20 +259,17 @@ internal object HeartSceneCompositor : AutoCloseable {
                 RenderSystem.viewport(0, 0, rect[2], rect[3])
                 HeartLayerImages.preparePost(false)
                 HeartLayerImages.bindArray(5, images.colors)
-                shader.setSampler("Previous", sorting[(rank + 1) % 2].colorTextureId)
+                shader.setSampler("Previous", if (rank == 0) images.centers else sorting[(rank + 1) % 2].colorTextureId)
                 shader.getUniform("Rank")?.set(rank)
                 HeartLayerImages.drawQuad(shader)
                 GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, target.frameBufferId)
-                HeartLayerImages.bindArray(6, depths)
-                GL12C.glCopyTexSubImage3D(GL30C.GL_TEXTURE_2D_ARRAY, 0, 0, 0, rank, 0, 0, rect[2], rect[3])
+                TextureOperations.copyLayer(depths, rank, 0, 0, rect[2], rect[3])
             }
         }
 
         fun beginLayers(output: RenderTarget, rect: IntArray) {
             GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, output.frameBufferId)
-            RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
-            GlStateManager._bindTexture(background)
-            GL11C.glCopyTexSubImage2D(GL11C.GL_TEXTURE_2D, 0, 0, 0, rect[0], rect[1], rect[2], rect[3])
+            TextureOperations.copy2D(background, rect[0], rect[1], rect[2], rect[3])
             GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer)
             HeartBlackHoleRenderState.disableScissor()
             HeartBlackHoleRenderState.prepareColorWrite()

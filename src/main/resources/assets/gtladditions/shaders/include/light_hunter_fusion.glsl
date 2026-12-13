@@ -1,7 +1,6 @@
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
-uniform sampler2D SceneDepth;
-uniform vec2 SceneViewport;
+#moj_import <gtladditions:effect_depth.glsl>
 uniform vec2 FusionAngles;
 uniform float Seconds;
 in vec3 localPosition;
@@ -111,7 +110,7 @@ void fusionMain() {
     vec3 eye=orthoCamera>0.5?localPosition-direction*700.0:localEye;
     vec3 origin=eye-vec3(-18,0,0);
     vec3 eyeView=(ModelViewMat*vec4(eye,1)).xyz,dirView=(ModelViewMat*vec4(direction,0)).xyz;
-    float z=texelFetch(SceneDepth,ivec2(effectScreenPixel()-SceneViewport),0).r*2.0-1.0;
+    float z=effectDepth(effectScreenPixel())*2.0-1.0;
     float viewZ=(ProjMat[3][2]-z*ProjMat[3][3])/(z*ProjMat[2][3]-ProjMat[2][2]);
     float finish=(viewZ-eyeView.z)/dirView.z;
     vec2 axial=vec2(0,finish);

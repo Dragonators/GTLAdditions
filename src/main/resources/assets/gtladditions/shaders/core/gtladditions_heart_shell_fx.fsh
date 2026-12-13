@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 // Positions are in each shell's own frame from the black hole's centre, so the overlay turns with the shell.
 #moj_import <gtladditions:heart_scene_hand.glsl>
 

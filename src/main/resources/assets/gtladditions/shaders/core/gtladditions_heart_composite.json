@@ -20,12 +20,6 @@
       "name": "BlurredEffectSampler"
     },
     {
-      "name": "MaskSampler"
-    },
-    {
-      "name": "BlurredMaskSampler"
-    },
-    {
       "name": "BloomSampler"
     },
     {

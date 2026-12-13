@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 in vec2 q;
 uniform float bearing, day;
@@ -12,7 +12,7 @@ float stroke(float d, float w, float aa) {
     return gaussian(d / a) * w / a;
 }
 void main() {
-    float r = length(q), a = atan(q.y, q.x);
+    float r = length(q), a = r > 0. ? atan(q.y, q.x) : 0.;
     float aa = clamp(fwidth(r), .002, .16);
     float aaSide = clamp(length(fwidth(q)), .002, .12);
     // The 36 marks are in stationary azimuth space. Only the luminous cursor moves.

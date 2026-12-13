@@ -1,13 +1,14 @@
 package com.gtladd.gtladditions.client.render.machine.lighthunter
 
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.render.gl.RenderFeatures
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.preprocessor.GlslPreprocessor
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceProvider
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL12C
 import org.lwjgl.opengl.GL13C
@@ -61,7 +62,7 @@ class LightHunterPlasmaFieldCache : AutoCloseable {
 
     fun prepare(shader: ShaderInstance, noiseTexture: Int, tick: Double): Int {
         setPhases(shader, tick)
-        if (unavailable || !GL.getCapabilities().OpenGL43) return 0
+        if (unavailable || !RenderFeatures.compute) return 0
         val provider = resources ?: return 0
         try {
             if (program == 0) initialize(provider)
@@ -118,33 +119,16 @@ class LightHunterPlasmaFieldCache : AutoCloseable {
         }
     }
 
-    private fun allocateTexture(): Int {
-        val activeTexture = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
-        RenderSystem.activeTexture(GL13C.GL_TEXTURE2)
-        val previous = GL11C.glGetInteger(GL12C.GL_TEXTURE_BINDING_3D)
-        val texture = GL11C.glGenTextures()
-        try {
-            GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, texture)
-            // Immutable storage does not interpret a caller's pixel-unpack buffer as input.
-            GL42C.glTexStorage3D(GL12C.GL_TEXTURE_3D, 1, GL30C.GL_RGBA16F, WIDTH, HEIGHT, HEIGHT)
-            check(GL11C.glGetTexLevelParameteri(GL12C.GL_TEXTURE_3D, 0, GL11C.GL_TEXTURE_WIDTH) == WIDTH) {
-                "Could not allocate the Light Hunter plasma field"
-            }
-
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL12C.GL_TEXTURE_3D, GL12C.GL_TEXTURE_WRAP_R, GL12C.GL_CLAMP_TO_EDGE)
-            return texture
-        } catch (error: Exception) {
-            GL11C.glDeleteTextures(texture)
-            throw error
-        } finally {
-            GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, previous)
-            RenderSystem.activeTexture(activeTexture)
-        }
-    }
+    private fun allocateTexture(): Int = TextureOperations.create3D(
+        GL12C.GL_TEXTURE_3D,
+        WIDTH,
+        HEIGHT,
+        HEIGHT,
+        GL30C.GL_RGBA16F,
+        GL11C.GL_RGBA,
+        GL11C.GL_FLOAT,
+        filter = GL11C.GL_LINEAR
+    )
 
     private fun update(texture: Int, noiseTexture: Int) {
         val activeTexture = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
@@ -155,8 +139,8 @@ class LightHunterPlasmaFieldCache : AutoCloseable {
         val layer = GL30C.glGetIntegeri(GL42C.GL_IMAGE_BINDING_LAYER, 0)
         val access = GL30C.glGetIntegeri(GL42C.GL_IMAGE_BINDING_ACCESS, 0)
         val format = GL30C.glGetIntegeri(GL42C.GL_IMAGE_BINDING_FORMAT, 0)
-        val sampler = GL30C.glGetIntegeri(GL33C.GL_SAMPLER_BINDING, 1)
         RenderSystem.activeTexture(GL13C.GL_TEXTURE1)
+        val sampler = GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING)
         val previousNoise = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
         try {
             // Finish earlier reads before reusing a field for another animation phase.
@@ -180,7 +164,7 @@ class LightHunterPlasmaFieldCache : AutoCloseable {
     }
 
     override fun close() {
-        fields.forEach { GL11C.glDeleteTextures(it.texture) }
+        fields.forEach { GlStateManager._deleteTexture(it.texture) }
         fields.clear()
         if (program != 0) GL20C.glDeleteProgram(program)
         program = 0

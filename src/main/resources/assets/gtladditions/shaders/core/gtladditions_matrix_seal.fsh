@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 in vec4 vertexColor;
 uniform float Intensity;
 out vec4 fragColor;

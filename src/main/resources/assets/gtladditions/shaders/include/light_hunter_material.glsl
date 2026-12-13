@@ -135,9 +135,8 @@ vec4 refinedRoot() {
 
 
 // Independently authored; not the source material from the commercial Blender asset.
-uniform sampler2D SceneDepth;
+#moj_import <gtladditions:effect_depth.glsl>
 uniform sampler2D PlasmaNoise;
-uniform vec2 SceneViewport;
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 
@@ -201,7 +200,7 @@ vec4 volumePlume() {
     vec3 ro=vec3(-180.55-eye.x,eye.yz-centre);
     vec3 direction=vec3(-rd.x,rd.yz);
     float surface=dot(localPosition-eye,rd)+0.001;
-    float sceneZ=texelFetch(SceneDepth,ivec2(effectScreenPixel()-SceneViewport),0).r*2.0-1.0;
+    float sceneZ=effectDepth(effectScreenPixel())*2.0-1.0;
     float viewZ=(ProjMat[3][2]-sceneZ*ProjMat[3][3])/(sceneZ*ProjMat[2][3]-ProjMat[2][2]);
     vec3 eyeView=(ModelViewMat*vec4(eye,1.0)).xyz;
     vec3 dirView=(ModelViewMat*vec4(rd,0.0)).xyz;

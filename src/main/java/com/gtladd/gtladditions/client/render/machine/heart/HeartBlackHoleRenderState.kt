@@ -10,6 +10,7 @@ import org.lwjgl.opengl.GL14C
 import org.lwjgl.opengl.GL15C
 import org.lwjgl.opengl.GL20C
 import org.lwjgl.opengl.GL30C
+import org.lwjgl.opengl.GL33C
 
 internal class HeartBlackHoleRenderState private constructor() {
     private val readFramebuffer = integer(GL30C.GL_READ_FRAMEBUFFER_BINDING)
@@ -39,7 +40,17 @@ internal class HeartBlackHoleRenderState private constructor() {
     private val vertexArray = integer(GL30C.GL_VERTEX_ARRAY_BINDING)
     private val arrayBuffer = integer(GL15C.GL_ARRAY_BUFFER_BINDING)
     private val activeTexture = integer(GL13C.GL_ACTIVE_TEXTURE)
+    private val shader = RenderSystem.getShader()
     private val shaderTexture = RenderSystem.getShaderTexture(0)
+    private val color = RenderSystem.getShaderColor()
+    private val red = color[0]
+    private val green = color[1]
+    private val blue = color[2]
+    private val alpha = color[3]
+    private val polygonOffset = GL11C.glIsEnabled(GL11C.GL_POLYGON_OFFSET_FILL)
+    private val polygonFactor = GL11C.glGetFloat(GL11C.GL_POLYGON_OFFSET_FACTOR)
+    private val polygonUnits = GL11C.glGetFloat(GL11C.GL_POLYGON_OFFSET_UNITS)
+    private val samplers = IntArray(TEXTURE_UNIT_COUNT)
     private val textureBindings = captureTextureBindings()
 
     private fun captureTextureBindings(): IntArray =
@@ -47,6 +58,7 @@ internal class HeartBlackHoleRenderState private constructor() {
             RenderSystem.activeTexture(activeTexture)
             IntArray(TEXTURE_UNIT_COUNT) { unit ->
                 RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit)
+                samplers[unit] = integer(GL33C.GL_SAMPLER_BINDING)
                 integer(GL11C.GL_TEXTURE_BINDING_2D).also { GlStateManager._bindTexture(it) }
             }
         } finally {
@@ -55,6 +67,9 @@ internal class HeartBlackHoleRenderState private constructor() {
 
     private fun prepare() {
         RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
+        for (unit in samplers.indices) {
+            if (samplers[unit] != 0) GL33C.glBindSampler(unit, 0)
+        }
         disableScissor()
         RenderSystem.disableColorLogicOp()
         GL11C.glDisable(GL11C.GL_COLOR_LOGIC_OP)
@@ -73,12 +88,16 @@ internal class HeartBlackHoleRenderState private constructor() {
         GlStateManager._glBindVertexArray(vertexArray)
         GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, arrayBuffer)
         GlStateManager._glUseProgram(program)
+        if (RenderSystem.getShader() !== shader) RenderSystem.setShader { shader }
+        RenderSystem.setShaderColor(red, green, blue, alpha)
+        // Oculus binds unit 0 from setShaderTexture. Restore the actual bindings after the logical slot.
+        if (RenderSystem.getShaderTexture(0) != shaderTexture) RenderSystem.setShaderTexture(0, shaderTexture)
         textureBindings.forEachIndexed { unit, texture ->
             RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit)
             GlStateManager._bindTexture(texture)
+            if (samplers[unit] != 0) GL33C.glBindSampler(unit, samplers[unit])
         }
 
-        RenderSystem.setShaderTexture(0, shaderTexture)
         RenderSystem.activeTexture(activeTexture)
     }
 
@@ -92,6 +111,8 @@ internal class HeartBlackHoleRenderState private constructor() {
         if (cullEnabled) RenderSystem.enableCull() else RenderSystem.disableCull()
         GL11C.glCullFace(cullFaceMode)
         GL11C.glFrontFace(frontFace)
+        RenderSystem.polygonOffset(polygonFactor, polygonUnits)
+        if (polygonOffset) RenderSystem.enablePolygonOffset() else RenderSystem.disablePolygonOffset()
         if (colorLogicEnabled) RenderSystem.enableColorLogicOp() else RenderSystem.disableColorLogicOp()
         if (stencilEnabled) GL11C.glEnable(GL11C.GL_STENCIL_TEST) else GL11C.glDisable(GL11C.GL_STENCIL_TEST)
         RenderSystem.depthFunc(depthFunction)
@@ -103,8 +124,7 @@ internal class HeartBlackHoleRenderState private constructor() {
     }
 
     companion object {
-        // Four effect/mask samplers, five bloom levels and the first-person coverage mask.
-        private const val TEXTURE_UNIT_COUNT = 10
+        private const val TEXTURE_UNIT_COUNT = 9
 
         fun disableScissor() {
             RenderSystem.disableScissor()

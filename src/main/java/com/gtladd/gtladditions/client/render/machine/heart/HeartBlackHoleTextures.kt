@@ -17,19 +17,16 @@ internal object HeartBlackHoleTextures {
     fun invalidate() = slot.invalidate()
 
     private fun read(resources: ResourceProvider) =
-        Prepared(HeartBlackHoleLookupTextures.readResources(resources), HeartBlackHoleAppearanceTextures.readResources(resources))
+        Prepared(HeartBlackHoleLookupTextures.readDeflection(resources), HeartBlackHoleAppearanceTextures.readResources(resources))
 
     private fun load(prepared: Prepared) {
-        val created = ArrayList<Int>(4)
+        val created = ArrayList<Int>(3)
         val next = try {
-            HeartBlackHoleRenderState.withSavedState {
-                Loaded(
-                    HeartBlackHoleLookupTextures.uploadTable(prepared.tables.deflection).also(created::add),
-                    HeartBlackHoleLookupTextures.uploadTable(prepared.tables.inverseRadius).also(created::add),
-                    HeartBlackHoleAppearanceTextures.uploadTexture(prepared.textures.noise).also(created::add),
-                    HeartBlackHoleAppearanceTextures.uploadTexture(prepared.textures.galaxy).also(created::add)
-                )
-            }
+            Loaded(
+                HeartBlackHoleLookupTextures.uploadTable(prepared.deflection).also(created::add),
+                HeartBlackHoleAppearanceTextures.uploadTexture(prepared.textures.noise).also(created::add),
+                HeartBlackHoleAppearanceTextures.uploadTexture(prepared.textures.galaxy).also(created::add)
+            )
         } catch (error: Exception) {
             created.forEach(GlStateManager::_deleteTexture)
             throw error
@@ -41,7 +38,6 @@ internal object HeartBlackHoleTextures {
     fun setSamplers(shader: ShaderInstance): Boolean {
         val textures = slot.value ?: return false
         shader.setSampler("RayDeflectionSampler", textures.deflection)
-        shader.setSampler("RayInverseRadiusSampler", textures.inverseRadius)
         shader.setSampler("DiscNoiseSampler", textures.noise)
         shader.setSampler("GalaxySampler", textures.galaxy)
 
@@ -55,13 +51,13 @@ internal object HeartBlackHoleTextures {
     }
 
     private class Prepared(
-        val tables: HeartBlackHoleLookupTextures.PreparedTables,
+        val deflection: HeartBlackHoleLookupTextures.LookupTable,
         val textures: HeartBlackHoleAppearanceTextures.PreparedTextures
     )
 
-    private class Loaded(val deflection: Int, val inverseRadius: Int, val noise: Int, val galaxy: Int) : AutoCloseable {
+    private class Loaded(val deflection: Int, val noise: Int, val galaxy: Int) : AutoCloseable {
         override fun close() {
-            for (texture in intArrayOf(deflection, inverseRadius, noise, galaxy)) GlStateManager._deleteTexture(texture)
+            for (texture in intArrayOf(deflection, noise, galaxy)) GlStateManager._deleteTexture(texture)
         }
     }
 

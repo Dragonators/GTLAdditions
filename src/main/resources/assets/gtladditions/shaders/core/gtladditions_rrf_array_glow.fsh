@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 uniform mat4 ProjMat;
 in vec3 viewPosition;

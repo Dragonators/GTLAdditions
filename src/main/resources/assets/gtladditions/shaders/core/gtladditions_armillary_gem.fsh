@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 #moj_import <gtladditions:heart_scene_hand.glsl>
 
@@ -88,7 +88,7 @@ vec4 emissive(vec3 n, vec3 v, float edge) {
     return vec4(min(c, vec3(1.0)), 1.0);
 }
 
-vec4 metal(vec3 n, vec3 v, float edge) {
+vec4 metal(vec3 n, vec3 v, float edge, float rr, vec2 widths) {
     float ndv = clamp(dot(n, v), 0.0, 1.0);
     vec3 r = reflect(-v, n);
     float dif = max(dot(n, SUN), 0.0);
@@ -101,12 +101,8 @@ vec4 metal(vec3 n, vec3 v, float edge) {
         c = mix(c, MID * 0.95 + CORE * 0.10, 0.80 * pulse);
     } else if (tag > 1.5) {
         // tag 2: socket-top dial scale (72 minor / 12 major ticks).
-        float ang = atan(localPos.z, localPos.x);
-        float rr = length(localPos.xz);
-        // Differentiate the unwrapped surface, including at the atan seam and at tick centres.
-        vec2 tangent = vec2(-localPos.z, localPos.x) / rr;
-        float arcWidth = abs(dot(dFdx(localPos.xz), tangent)) + abs(dot(dFdy(localPos.xz), tangent));
-        float radialWidth = max(fwidth(rr), 1e-5);
+        float ang = rr > 0.0 ? atan(localPos.z, localPos.x) : 0.0;
+        float arcWidth = widths.x, radialWidth = widths.y;
         vec2 periods = TAU / vec2(72.0, 12.0);
         vec2 distances = abs(fract(ang / periods + 0.5) - 0.5) * periods * rr;
         float tick = max(lineMask(distances.x, 0.010, arcWidth) * smoothstep(1.60-radialWidth, 1.60, rr),
@@ -174,11 +170,15 @@ void main() {
     vec4 width = vec4(facetData.w);
     vec4 lines = (1.0 - smoothstep(width, width + 1.5 * fw, edgeDistance)) * clamp(width / fw, 0.12, 1.0);
     float edge = max(max(lines.x, lines.y), max(lines.z, lines.w));
+    float rr = length(localPos.xz);
+    vec2 tangent = rr > 0.0 ? vec2(-localPos.z, localPos.x) / rr : vec2(0.0);
+    float arcWidth = abs(dot(dFdx(localPos.xz), tangent)) + abs(dot(dFdy(localPos.xz), tangent));
+    float radialWidth = max(fwidth(rr), 1e-5);
     float kind = facetData.z;
     if (kind > 1.5) {
         fragColor = emissive(n, v, edge);
     } else if (kind > 0.5) {
-        fragColor = metal(n, v, edge);
+        fragColor = metal(n, v, edge, rr, vec2(arcWidth, radialWidth));
     } else if (Pass < 0.5) {
         fragColor = glassBack(n, v, edge);
     } else {

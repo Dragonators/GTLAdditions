@@ -1,20 +1,22 @@
 package com.gtladd.gtladditions.client.render.machine.lighthunter
 
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.FixedRenderTarget
+import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
 import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHoleRenderState
-import com.mojang.blaze3d.pipeline.TextureTarget
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.renderer.ShaderInstance
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL11C
+import org.lwjgl.opengl.GL14C
 import java.util.IdentityHashMap
 import kotlin.math.PI
 import kotlin.math.abs
 
 class LightHunterParadoxModels : AutoCloseable {
     private class Frame {
-        val target = TextureTarget(512, 512, true, false)
+        val target = FixedRenderTarget(512, 512, depthFormat = GL14C.GL_DEPTH_COMPONENT24)
         var angle = Float.NaN
         val eye = Vector3f(Float.NaN)
     }
@@ -86,7 +88,7 @@ class LightHunterParadoxModels : AutoCloseable {
         shader.getUniform("Kind")?.set(kind)
 
         for (part in model) {
-            shader.setSampler("ModelMap", part.texture?.id ?: 0)
+            shader.setSampler("ModelMap", part.texture ?: InactiveSamplers.color)
             shader.getUniform("HasTexture")?.set(if (part.texture == null) 0 else 1)
             RenderUtils.withBoundBuffer(part.buffer) { part.buffer.drawWithShader(view, projection, shader) }
         }

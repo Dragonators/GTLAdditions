@@ -11,12 +11,14 @@ import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.api.client.scene.SceneProvider
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
+import com.gtladd.gtladditions.client.render.gl.RenderCapabilities
 import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHolePostTargets
+import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHoleRenderState
 import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHoleSceneEntry
 import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask
 import com.gtladd.gtladditions.client.render.machine.heart.HeartSceneCompositor
 import com.gtladd.gtladditions.events.ClientCloudHighlighter
-import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexSorting
@@ -38,11 +40,8 @@ import net.minecraftforge.eventbus.api.EventPriority
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
 import org.joml.Matrix4f
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL20C
-import org.lwjgl.opengl.GL30C
-import org.lwjgl.system.MemoryStack
 
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = GTLAdditions.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = [Dist.CLIENT])
@@ -65,8 +64,8 @@ internal object SceneScheduler {
         object : SceneCapabilities {
             override val layeredVolumes = false
             override val handStencil = true
-            override val glVersion = GL11C.glGetInteger(GL30C.GL_MAJOR_VERSION) * 10 + GL11C.glGetInteger(GL30C.GL_MINOR_VERSION)
-            override val computeShaders = GL.getCapabilities().OpenGL43
+            override val glVersion = RenderCapabilities.glVersion
+            override val computeShaders = RenderCapabilities.compute
         }
     }
 
@@ -228,7 +227,7 @@ internal object SceneScheduler {
         val opaque = opaqueParts(frame)
         if (opaque.isNotEmpty()) {
             withFrameMatrices(frame) { pose ->
-                withSavedTargetState { SceneComposition.renderOpaque(frame, pose, opaque) }
+                HeartBlackHoleRenderState.withSavedState { SceneComposition.renderOpaque(frame, pose, opaque) }
             }
         }
     }
@@ -257,7 +256,7 @@ internal object SceneScheduler {
             OculusCompat.withDirectMainTargetPass {
                 if (composes) {
                     val opaque = opaqueParts(frame)
-                    if (opaque.isNotEmpty()) withSavedTargetState { SceneComposition.renderOpaque(frame, pose, opaque) }
+                    if (opaque.isNotEmpty()) HeartBlackHoleRenderState.withSavedState { SceneComposition.renderOpaque(frame, pose, opaque) }
                 }
 
                 if (frame.needsDepth || highlights) {
@@ -308,6 +307,7 @@ internal object SceneScheduler {
                 HeartBlackHolePostTargets.close()
                 HeartSceneCompositor.close()
                 HeartHandDepthMask.destroy()
+                InactiveSamplers.close()
             }
         }
 
@@ -376,30 +376,6 @@ internal object SceneScheduler {
         } finally {
             state.restore()
             Minecraft.getInstance().mainRenderTarget.bindWrite(true)
-        }
-    }
-
-    private inline fun withSavedTargetState(action: () -> Unit) {
-        MemoryStack.stackPush().use { stack ->
-            val viewport = stack.mallocInt(4)
-            val colorMask = stack.malloc(4)
-            GL11C.glGetIntegerv(GL11C.GL_VIEWPORT, viewport)
-            GL11C.glGetBooleanv(GL11C.GL_COLOR_WRITEMASK, colorMask)
-            val read = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING)
-            val draw = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING)
-            try {
-                RenderUtils.withSavedRenderState(action)
-            } finally {
-                GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, read)
-                GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, draw)
-                RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3])
-                RenderSystem.colorMask(
-                    colorMask[0] != 0.toByte(),
-                    colorMask[1] != 0.toByte(),
-                    colorMask[2] != 0.toByte(),
-                    colorMask[3] != 0.toByte()
-                )
-            }
         }
     }
 

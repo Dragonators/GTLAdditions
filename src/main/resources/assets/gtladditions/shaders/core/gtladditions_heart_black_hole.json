@@ -13,7 +13,6 @@
   ],
   "samplers": [
     {"name": "RayDeflectionSampler"},
-    {"name": "RayInverseRadiusSampler"},
     {"name": "DiscNoiseSampler"},
     {"name": "GalaxySampler"},
     {"name": "MaterialSampler"},

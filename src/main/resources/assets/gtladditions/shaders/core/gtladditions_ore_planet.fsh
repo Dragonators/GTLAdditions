@@ -1,5 +1,5 @@
-#version 150
-#moj_import <gtladditions:ore_direction.glsl>
+#version 330 core
+#moj_import <gtladditions:direction.glsl>
 #moj_import <gtladditions:heart_scene_hand.glsl>
 in vec3 world;
 const vec3 center = vec3(0., 17., 0.);

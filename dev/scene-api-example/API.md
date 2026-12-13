@@ -181,7 +181,9 @@ to do it itself (`beacon_core.fsh`):
 ```kotlin
 .features(PartFeature.OWN_HAND_MASK)                 // on the builder
 val mask = context.handMaskTexture                   // 0: nothing to discard in this draw
-shader.setSampler("HandMask", mask)
+// The linked sampler still needs a complete texture. Use the block atlas with masking disabled.
+val texture = if (mask != 0) mask else Minecraft.getInstance().textureManager.getTexture(InventoryMenu.BLOCK_ATLAS).id
+shader.setSampler("HandMask", texture)
 shader.safeGetUniform("HandMaskEnabled").set(if (mask != 0) 1 else 0)
 try {
     // draw the parts

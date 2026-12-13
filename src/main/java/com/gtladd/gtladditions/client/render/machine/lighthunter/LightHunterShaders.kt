@@ -11,7 +11,6 @@ import net.minecraftforge.client.event.RegisterClientReloadListenersEvent
 import net.minecraftforge.client.event.RegisterShadersEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
-import org.lwjgl.opengl.GL
 
 @Mod.EventBusSubscriber(modid = GTLAdditions.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = [Dist.CLIENT])
 object LightHunterShaders {
@@ -83,23 +82,21 @@ object LightHunterShaders {
             GTLAdditions.id("gtladditions_light_hunter_chart_field"),
             DefaultVertexFormat.POSITION_TEX_COLOR
         ) { chartField = zeroUniform(it, "PlasmaPhase") }
-        if (GL.getCapabilities().OpenGL33) {
-            RenderUtils.registerShader(
-                event,
-                GTLAdditions.id("gtladditions_light_hunter_fusion_layers"),
-                DefaultVertexFormat.POSITION_TEX_COLOR
-            ) { fusionLayers = zeroUniform(it, "FusionNoiseOffset") }
-            RenderUtils.registerShader(
-                event,
-                GTLAdditions.id("gtladditions_light_hunter_paradox_layers"),
-                DefaultVertexFormat.POSITION_TEX_COLOR
-            ) { paradoxLayers = it }
-            RenderUtils.registerShader(
-                event,
-                GTLAdditions.id("gtladditions_light_hunter_layers"),
-                DefaultVertexFormat.POSITION_TEX_COLOR
-            ) { layers = zeroUniform(it, "PlasmaPhase") }
-        }
+        RenderUtils.registerShader(
+            event,
+            GTLAdditions.id("gtladditions_light_hunter_fusion_layers"),
+            DefaultVertexFormat.POSITION_TEX_COLOR
+        ) { fusionLayers = zeroUniform(it, "FusionNoiseOffset") }
+        RenderUtils.registerShader(
+            event,
+            GTLAdditions.id("gtladditions_light_hunter_paradox_layers"),
+            DefaultVertexFormat.POSITION_TEX_COLOR
+        ) { paradoxLayers = it }
+        RenderUtils.registerShader(
+            event,
+            GTLAdditions.id("gtladditions_light_hunter_layers"),
+            DefaultVertexFormat.POSITION_TEX_COLOR
+        ) { layers = zeroUniform(it, "PlasmaPhase") }
     }
 
     @SubscribeEvent

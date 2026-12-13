@@ -1,17 +1,16 @@
 #version 330 core
 #moj_import <gtladditions:light_hunter_layers.glsl>
 #moj_import <gtladditions:light_hunter_paradox.glsl>
-uniform sampler2D SceneDepth;
-uniform vec2 SceneViewport;
+#moj_import <gtladditions:effect_depth.glsl>
 void main() {
     layer0=vec4(0.0); layer1=vec4(0.0); layer2=vec4(0.0); layer3=vec4(0.0);
     vec2 pixel=effectScreenPixel();
+    // Window anti-aliasing uses derivatives, including on quads crossing the subregion edge.
+    paradoxMain();
     if (LayerMode==0 && all(greaterThanEqual(pixel,LayerRect.xy)) &&
         all(lessThan(pixel,LayerRect.xy+LayerRect.zw))) discard;
-    // Window anti-aliasing takes derivatives across the quad: per-pixel discards come after it.
-    paradoxMain();
     if (sceneHandOccluded(pixel)) discard;
-    if (gl_FragCoord.z>texelFetch(SceneDepth,ivec2(pixel-SceneViewport),0).r) discard;
+    if (gl_FragCoord.z>effectDepth(pixel)) discard;
     vec4 color=vec4(paradoxColor.rgb*paradoxColor.a,paradoxColor.a);
     if (LayerMode==0) {
         layer0=color;

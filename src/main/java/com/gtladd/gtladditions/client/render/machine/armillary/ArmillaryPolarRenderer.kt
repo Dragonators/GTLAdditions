@@ -196,7 +196,7 @@ object ArmillaryPolarRenderer {
                     }
                 }
             } finally {
-                HeartHandDepthMask.bind(shader, 0)
+                shader.getUniform("SceneHandMaskEnabled")?.set(0)
                 shader.clear()
             }
         }
@@ -206,6 +206,7 @@ object ArmillaryPolarRenderer {
         override fun draw(context: PartDrawContext, parts: List<ScenePart<Obelisk>>) {
             val assets = ArmillaryPolarAssets.current ?: return parts.forEach { context.report(it, ArmillaryPolarAssets.missingOutcome) }
             val shader = glassShader ?: return parts.forEach { context.report(it, PartOutcome.RESOURCE_UNAVAILABLE) }
+            HeartHandDepthMask.bind(shader, 0)
             try {
                 for (part in parts) {
                     val obelisk = part.payload

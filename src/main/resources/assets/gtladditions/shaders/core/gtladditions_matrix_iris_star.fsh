@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 // Z-up model coordinates; screen-blended emitted light.
 out vec4 fragColor;
