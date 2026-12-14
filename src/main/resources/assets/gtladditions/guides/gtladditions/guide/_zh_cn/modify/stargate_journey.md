@@ -12,7 +12,7 @@ categories:
 <GameScene zoom="1.45" background="transparent" interactive={true} fullWidth={true}>
   <Entity id="minecraft:interaction" x="0" y="-2" z="-2" data="{width:9.0f,height:9.0f,response:0b}" />
   <Block id="sgjourney:pegasus_stargate" x="0" y="0" z="0" p:facing="north" />
-  <Block id="sgjourney:classic_dhd" x="0" y="0" z="-4" p:facing="south" />
+  <Block id="sgjourney:pegasus_dhd" x="0" y="0" z="-4" p:facing="south" />
   <IsometricCamera yaw="180" pitch="18" />
 </GameScene>
 
