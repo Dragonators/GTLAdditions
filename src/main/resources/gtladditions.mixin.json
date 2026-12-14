@@ -64,6 +64,7 @@
     "gtlcore.machine.trait.MECraftHandlerMixin",
     "gtlcore.machine.trait.MultipleRecipesLogicMixin",
     "gtlcore.recipe.BatchProcessingMixin",
+    "gtlcore.recipe.RecipeRunnerHelperMixin",
     "gtlcore.recipe.RecipeRunnerMixin",
     "gtmtings.WirelessEnergyMonitorAccessor",
     "gtmtings.WirelessEnergyMonitorMixin",
