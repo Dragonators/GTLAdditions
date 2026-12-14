@@ -34,11 +34,6 @@ internal class RenderConfig {
 
     class Advanced {
         @Configurable
-        @Configurable.Comment("使用计算着色器预生成猎光号空间站的聚变与等离子三维体积场。设为 OFF 后改为绘制时实时计算，可节省显存占用。")
-        @JvmField
-        var lightHunterCompute = Option.ON
-
-        @Configurable
         @Configurable.Comment("未开启光影且显卡支持时，将新版宇宙之心球壳合并绘制以降低 CPU 调用开销。")
         @JvmField
         var shellMultiDraw = Option.ON

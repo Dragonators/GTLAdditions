@@ -9,7 +9,7 @@ uniform float uScar;uniform vec4 uMC;uniform float uStarR;uniform vec3 uStarW;un
 uniform sampler2D uText;uniform sampler2D uGlyph;uniform sampler2D uMap0;uniform sampler2D uMap1;uniform sampler2D uMap2;uniform sampler2D uMap3;
 varying vec2 vUv;varying vec3 vP;
 const float PW=47.124,PH=36.,PI=3.14159265,TAU=6.2831853,GN=25.;
-float AA;vec2 PDX,PDY;
+float AA=0.;vec2 PDX=vec2(0.),PDY=vec2(0.);
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
@@ -85,7 +85,7 @@ vec3 skyChart(vec2 pp,vec3 cc,vec3 hot){
   }
   {vec2 ed=min(pp-vec2(.0,-.5),vec2(47.124,36.5)-pp);float em=min(ed.x,ed.y);if(em<1.25&&em>.55){float along=ed.x<ed.y?pp.y:pp.x,tk=abs(fract(along/1.2+.5)-.5)*1.2,mj=abs(fract(along/6.+.5)-.5)*6.;add+=cc*(ln(tk,.014)*step(em,.86)+ln(mj,.02))*.42;}}
   return add;}
-float gS0,gK=0.,gA=0.,gB=0.,gC=0.;   // Page scale; shared state written by the shift and read by the overlay.
+float gS0=0.,gK=0.,gA=0.,gB=0.,gC=0.;   // Page scale; shared state written by the shift and read by the overlay.
 float fbm2(vec2 q){return vn2(q)*.55+vn2(q*2.13+7.)*.28+vn2(q*4.7+3.)*.17;}
 vec2 shift4(vec2 uv,float G,float b){
   float T=uTime+uSeed*9.,y=uv.y,x=.0028*(sin(y*13.+T*1.1)+.6*sin(y*31.-T*2.3)),band=0.;

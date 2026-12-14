@@ -31,17 +31,19 @@ void main() {
     if (abs(dy2)<abs(dy.x)) dy.x = dy2;
     vec3 no = normalize(textureGrad(uNormals,vec3(ll,vInfo.w),dx,dy).xyz*2.-1.);
     vec3 ns = normalize(textureLod(uNormals,vec3(ll,vInfo.w),2.).xyz*2.-1.);
+    // A single indexed draw mixes both projections. Evaluate the implicit LOD before selecting a material.
+    float seed = fract(vInfo.w*.37+vInfo.x*.61+vR*17.);
+    vec3 p = vObj*.7+seed*7.;
+    float yz = tile(p.yz*vec2(.25,1.),vInfo.x);
+    float zx = tile(p.zx*vec2(.25,1.),vInfo.x);
+    float xy = tile(p.xy*vec2(.25,1.),vInfo.x);
     float tex;
     if (vInfo.z>.5) {
         tex = textureGrad(uMaps,vec3(ll,vInfo.x),dx,dy).r;
     } else {
         vec3 w = pow(abs(ns),vec3(4.));
         w /= max(w.x+w.y+w.z,1e-6);
-        float seed = fract(vInfo.w*.37+vInfo.x*.61+vR*17.);
-        vec3 p = vObj*.7+seed*7.;
-        tex = w.x*tile(p.yz*vec2(.25,1.),vInfo.x)
-            + w.y*tile(p.zx*vec2(.25,1.),vInfo.x)
-            + w.z*tile(p.xy*vec2(.25,1.),vInfo.x);
+        tex = w.x*yz + w.y*zx + w.z*xy;
     }
     // Both vectors live in the unmirrored design frame. The view matrix handles
     // controller orientation/reflection, exactly as it handles uCam.

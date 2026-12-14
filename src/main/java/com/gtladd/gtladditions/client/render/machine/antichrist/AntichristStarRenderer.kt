@@ -45,8 +45,19 @@ object AntichristStarRenderer {
 
     fun drawOriginalColor(profile: AntichristRenderProfile, poseStack: PoseStack, texture: ResourceLocation): Boolean {
         val shader = AntichristShaders.starOriginalColorShader ?: return false
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f)
-        drawLayer(shader, profile, poseStack, texture, profile.starRadius, LAYER_0_AXIS, 130f, 1.0f)
+        val color = RenderSystem.getShaderColor()
+        val red = color[0]
+        val green = color[1]
+        val blue = color[2]
+        val alpha = color[3]
+        AntichristShaders.withHubState {
+            try {
+                RenderSystem.setShaderColor(1f, 1f, 1f, 1f)
+                drawLayer(shader, profile, poseStack, texture, profile.starRadius, LAYER_0_AXIS, 130f, 1.0f)
+            } finally {
+                RenderSystem.setShaderColor(red, green, blue, alpha)
+            }
+        }
         return true
     }
 

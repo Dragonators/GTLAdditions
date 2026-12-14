@@ -3,6 +3,7 @@ package com.gtladd.gtladditions.client.render.machine.antichrist
 import com.google.common.collect.ImmutableMap
 import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.client.RenderUtils
+import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.VertexFormat
@@ -14,6 +15,10 @@ import net.minecraftforge.client.event.RegisterClientReloadListenersEvent
 import net.minecraftforge.client.event.RegisterShadersEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
+import org.lwjgl.opengl.GL11C
+import org.lwjgl.opengl.GL13C
+import org.lwjgl.opengl.GL20C
+import org.lwjgl.opengl.GL33C
 
 @OnlyIn(Dist.CLIENT)
 object AntichristShaders {
@@ -43,6 +48,25 @@ object AntichristShaders {
 
     var beamShader: ShaderInstance? = null
         private set
+
+    /** Hub star and beam programs both use Sampler0. ShaderInstance.clear unbinds it after each draw. */
+    internal inline fun withHubState(draw: () -> Unit) {
+        val active = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
+        val program = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM)
+        RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
+        val texture = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
+        val sampler = GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING)
+        if (sampler != 0) GL33C.glBindSampler(0, 0)
+        try {
+            RenderUtils.withVertexBindings { RenderUtils.withSavedRenderState(draw) }
+        } finally {
+            GlStateManager._glUseProgram(program)
+            RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
+            GlStateManager._bindTexture(texture)
+            if (sampler != 0) GL33C.glBindSampler(0, sampler)
+            RenderSystem.activeTexture(active)
+        }
+    }
 
     fun register(event: RegisterShadersEvent) {
         RingBatchShaders.vanilla = null

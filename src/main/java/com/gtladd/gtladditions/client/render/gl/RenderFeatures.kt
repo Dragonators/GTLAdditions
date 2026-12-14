@@ -21,7 +21,6 @@ internal object RenderFeatures {
 
     val textureStorage = auto && allow43 && advanced.textureStorage == Option.ON && caps.textureStorage
     val directStateAccess = auto && allow45 && advanced.directStateAccess == Option.ON && caps.directStateAccess
-    val compute = auto && allow43 && advanced.lightHunterCompute == Option.ON && caps.compute
     val shaderDrawParameters = auto && limit == Limit.NATIVE && advanced.shellMultiDraw == Option.ON && caps.shaderDrawParameters
 
     // Same-format copies preserve packed floating-point depth on affected NVIDIA drivers (issue #50).
@@ -48,5 +47,5 @@ internal object RenderFeatures {
         )
     }
 
-    fun description() = "profile=$profile limit=$limit | Compute=$compute DSA=$directStateAccess TexStorage=$textureStorage CopyImage=$copyImage"
+    fun description() = "profile=$profile limit=$limit | DSA=$directStateAccess TexStorage=$textureStorage CopyImage=$copyImage"
 }

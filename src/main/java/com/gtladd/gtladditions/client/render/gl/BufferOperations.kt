@@ -23,6 +23,22 @@ internal object BufferOperations {
         }
     }
 
+    fun allocate(id: Int, capacity: Long, usage: Int) {
+        if (named) {
+            GL45C.glNamedBufferData(id, capacity, usage)
+        } else {
+            withBinding(id) { GL15C.glBufferData(GL31C.GL_COPY_WRITE_BUFFER, capacity, usage) }
+        }
+    }
+
+    fun uploadRange(id: Int, offset: Long, data: ByteBuffer) {
+        if (named) {
+            GL45C.glNamedBufferSubData(id, offset, data)
+        } else {
+            withBinding(id) { GL15C.glBufferSubData(GL31C.GL_COPY_WRITE_BUFFER, offset, data) }
+        }
+    }
+
     fun stream(id: Int, capacity: Long, data: ByteBuffer) {
         if (named) {
             GL45C.glNamedBufferData(id, capacity, GL15C.GL_STREAM_DRAW)

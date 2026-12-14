@@ -1,7 +1,10 @@
 package com.gtladd.gtladditions.client.render.machine.nexus
 
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
+import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL15.*
+import org.lwjgl.system.MemoryUtil
 import java.lang.ref.WeakReference
 import java.util.BitSet
 
@@ -58,20 +61,19 @@ internal class NexusIndexPages(private val source: IntArray, val pageSize: Int) 
     fun bind() {
         if (id == 0) {
             collect()
-            id = glGenBuffers()
+            id = BufferOperations.create()
             allocations.add(Allocation(WeakReference(this), id))
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, id)
-            glBufferData(GL_ELEMENT_ARRAY_BUFFER, residentBytes, GL_DYNAMIC_DRAW)
+            BufferOperations.allocate(id, residentBytes, GL_DYNAMIC_DRAW)
             dirty.set(0, size)
-        } else {
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, id)
         }
+
+        GlStateManager._glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, id)
 
         var first = dirty.nextSetBit(0)
         while (first >= 0 && first < size) {
             val end = minOf(size, dirty.nextClearBit(first))
             data.limit(end * pageSize).position(first * pageSize)
-            glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, first.toLong() * pageSize * Int.SIZE_BYTES, data)
+            BufferOperations.uploadRange(id, first.toLong() * pageSize * Int.SIZE_BYTES, MemoryUtil.memByteBuffer(data))
             uploadedBytes += (end - first).toLong() * pageSize * Int.SIZE_BYTES
             first = dirty.nextSetBit(end)
         }
@@ -89,7 +91,7 @@ internal class NexusIndexPages(private val source: IntArray, val pageSize: Int) 
             while (iterator.hasNext()) {
                 val allocation = iterator.next()
                 if (allocation.owner.get() == null) {
-                    glDeleteBuffers(allocation.id)
+                    GlStateManager._glDeleteBuffers(allocation.id)
                     iterator.remove()
                 }
             }
@@ -98,7 +100,7 @@ internal class NexusIndexPages(private val source: IntArray, val pageSize: Int) 
         fun release() {
             for (allocation in allocations) {
                 allocation.owner.get()?.id = 0
-                glDeleteBuffers(allocation.id)
+                GlStateManager._glDeleteBuffers(allocation.id)
             }
             allocations.clear()
         }

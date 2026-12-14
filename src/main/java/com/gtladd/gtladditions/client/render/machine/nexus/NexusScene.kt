@@ -21,6 +21,7 @@ import net.minecraft.server.packs.resources.SimplePreparableReloadListener
 import net.minecraft.util.profiling.ProfilerFiller
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
@@ -28,6 +29,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3d
 import org.joml.Vector3f
 
+@OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = GTLAdditions.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = [Dist.CLIENT])
 object NexusScene {
     // Values contain no holder/machine references, allowing unloaded hosts to be reclaimed.
@@ -101,6 +103,7 @@ object NexusScene {
     @SubscribeEvent
     @JvmStatic
     fun reload(event: RegisterClientReloadListenersEvent) {
+        event.registerReloadListener(NexusCabins.Reload)
         event.registerReloadListener(Reload)
     }
 
@@ -118,7 +121,6 @@ object NexusScene {
             NexusGpu.replace(prepared) {
                 clearLevel()
                 unavailable = false
-                NexusCabins.releaseGeometry()
             }
     }
 

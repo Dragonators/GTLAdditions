@@ -96,7 +96,7 @@ object AntichristBeamRenderer {
         poseStack.withPose {
             translate(profile.basePos.x, profile.basePos.y, profile.basePos.z)
             mulPose(Axis.XP.rotationDegrees(-90.0f))
-            RenderUtils.withSavedRenderState {
+            AntichristShaders.withHubState {
                 renderCurrentSegments(shader, profile.tick, profile.colorR, profile.colorG, profile.colorB, 1.0f, 1.0f, 1.0f)
             }
         }

@@ -47,12 +47,12 @@ vec3 bend(vec3 n, vec3 dpx, vec3 dpy, vec2 dux, vec2 duy, vec3 m) {
 }
 
 void main() {
-    if (vAlpha <= 0.002) discard;
     // Evaluate gradients before the per-triangle material branch, including at UV and wear seams.
     vec2 dux = dFdx(vUv), duy = dFdy(vUv);
     vec3 dpx = dFdx(vW), dpy = dFdy(vW);
     vec3 q = vO / WEAR_TILE;
     vec3 dx = dFdx(q), dy = dFdy(q);
+    if (vAlpha <= 0.002) discard;
     vec3 surface = normalize(vNw);
     if (!gl_FrontFacing) surface = -surface;
     vec3 n = surface;

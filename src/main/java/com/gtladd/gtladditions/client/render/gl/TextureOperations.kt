@@ -72,18 +72,20 @@ internal object TextureOperations {
         pixels: ByteBuffer? = null,
         filter: Int = GL11C.GL_NEAREST,
         wrapS: Int = GL12C.GL_CLAMP_TO_EDGE,
-        wrapT: Int = wrapS
+        wrapT: Int = wrapS,
+        anisotropy: Float = 1f
     ): Int = create(target, width, height, depth, internalFormat, pixels != null) { id, immutable ->
+        val levels = mipLevels(width, height, filter)
         if (!immutable) {
             GL12C.glTexImage3D(target, 0, internalFormat, width, height, depth, 0, format, type, pixels)
         } else if (named) {
-            GL45C.glTextureStorage3D(id, 1, internalFormat, width, height, depth)
+            GL45C.glTextureStorage3D(id, levels, internalFormat, width, height, depth)
             if (pixels != null) GL45C.glTextureSubImage3D(id, 0, 0, 0, 0, width, height, depth, format, type, pixels)
         } else {
-            GL42C.glTexStorage3D(target, 1, internalFormat, width, height, depth)
+            GL42C.glTexStorage3D(target, levels, internalFormat, width, height, depth)
             if (pixels != null) GL12C.glTexSubImage3D(target, 0, 0, 0, 0, width, height, depth, format, type, pixels)
         }
-        configure(id, target, 1, filter, wrapS, wrapT, 1f)
+        configure(id, target, levels, filter, wrapS, wrapT, anisotropy)
     }
 
     fun createCube(size: Int, faces: List<ByteArray>, anisotropy: Float): Int = create(GL13C.GL_TEXTURE_CUBE_MAP, size, size, 1, GL11C.GL_RGBA8, true) { id, immutable ->

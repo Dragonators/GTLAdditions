@@ -1,18 +1,24 @@
 package com.gtladd.gtladditions.client.render.machine.nexus
 
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
+import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.scene.ResourceSlot
+import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.systems.RenderSystem
+import net.irisshaders.iris.gl.IrisRenderSystem
 import net.minecraft.client.Minecraft
 import net.minecraft.server.packs.resources.ResourceProvider
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.lwjgl.opengl.GL11.*
-import org.lwjgl.opengl.GL12.GL_TEXTURE_MAX_LEVEL
-import org.lwjgl.opengl.GL12.GL_TEXTURE_MAX_LOD
 import org.lwjgl.opengl.GL13.*
 import org.lwjgl.opengl.GL14.*
 import org.lwjgl.opengl.GL15.*
@@ -20,6 +26,7 @@ import org.lwjgl.opengl.GL20.*
 import org.lwjgl.opengl.GL30.*
 import org.lwjgl.opengl.GL31.*
 import org.lwjgl.opengl.GL32.GL_PROGRAM_POINT_SIZE
+import org.lwjgl.opengl.GL33.GL_SAMPLER_BINDING
 import org.lwjgl.opengl.GL33.glVertexAttribDivisor
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
@@ -40,6 +47,7 @@ internal fun unshuffleBytes(packed: ByteArray, stride: Int): ByteArray {
     return raw
 }
 
+@OnlyIn(Dist.CLIENT)
 internal object NexusGpu {
     private const val ROOT = "subspace_nexus/"
     private const val COMMON = "shaders/scene_common.glsl"
@@ -74,9 +82,6 @@ internal object NexusGpu {
     val current: Loaded?
         get() = slot.value
 
-    fun bytes(file: String): ByteArray = Minecraft.getInstance().resourceManager
-        .getResourceOrThrow(GTLAdditions.id(ROOT + file)).open().use { it.readBytes() }
-
     fun nodes(): List<Node> = checkNotNull(current).nodes
 
     fun shipBatch(data: JsonObject): Node = checkNotNull(current).shipBatch(data)
@@ -105,7 +110,7 @@ internal object NexusGpu {
         }
 
         val meshes = HashMap<String, ByteArray>()
-        val arrays = HashMap<String, NexusTextureArray.Layers>()
+        val textures = HashMap<JsonObject, NexusTexture>()
         var beltIndices: IntArray? = null
 
         for (element in scene.getAsJsonArray("nodes")) {
@@ -126,8 +131,10 @@ internal object NexusGpu {
             }
 
             for ((_, entry) in node.getAsJsonObject("uniforms").entrySet()) {
-                if (entry.isJsonObject && entry.asJsonObject.has("layers")) {
-                    arrays.getOrPut(entry.toString()) { NexusTextureArray.read(entry.asJsonObject, ::file) }
+                if (!entry.isJsonObject) continue
+                val spec = entry.asJsonObject
+                if (spec.has("layers") || spec.get("texture")?.isJsonNull == false) {
+                    textures.getOrPut(spec) { NexusTexture.read(spec, ::file) }
                 }
             }
         }
@@ -138,7 +145,7 @@ internal object NexusGpu {
             json("asteroid-belt.json"),
             sources,
             meshes,
-            arrays,
+            textures,
             checkNotNull(beltIndices) { "Nexus scene has no $BELT_ROCKS" }
         )
     }
@@ -154,71 +161,62 @@ internal object NexusGpu {
         }
     }
 
-    /** Binds textures on the active unit only and uses no program. */
-    private fun build(prepared: Prepared): Loaded {
-        val vao = glGetInteger(GL_VERTEX_ARRAY_BINDING)
-        val buffer = glGetInteger(GL_ARRAY_BUFFER_BINDING)
-        val texture = glGetInteger(GL_TEXTURE_BINDING_2D)
-        val array = glGetInteger(GL_TEXTURE_BINDING_2D_ARRAY)
-        try {
-            return RenderUtils.withTightlyPackedPixels { Loaded(prepared) }
-        } finally {
-            glBindVertexArray(vao)
-            glBindBuffer(GL_ARRAY_BUFFER, buffer)
-            RenderSystem.bindTexture(texture)
-            glBindTexture(GL_TEXTURE_2D_ARRAY, array)
-        }
-    }
+    private fun build(prepared: Prepared): Loaded = RenderUtils.withVertexBindings { Loaded(prepared) }
 
     fun preserve(draw: () -> Unit) {
         val textureUnits = checkNotNull(current).textureUnits
         val previousProgram = glGetInteger(GL_CURRENT_PROGRAM)
-        val vao = glGetInteger(GL_VERTEX_ARRAY_BINDING)
-        val buffer = glGetInteger(GL_ARRAY_BUFFER_BINDING)
         val active = glGetInteger(GL_ACTIVE_TEXTURE)
         val offset = glIsEnabled(GL_POLYGON_OFFSET_FILL)
         val pointSize = glIsEnabled(GL_PROGRAM_POINT_SIZE)
         val offsetFactor = glGetFloat(GL_POLYGON_OFFSET_FACTOR)
         val offsetUnits = glGetFloat(GL_POLYGON_OFFSET_UNITS)
 
-        val bound = IntArray(textureUnits) { i ->
-            RenderSystem.activeTexture(GL_TEXTURE0 + i)
-            glGetInteger(GL_TEXTURE_BINDING_2D)
-        }
-
-        val arrays = IntArray(textureUnits) { i ->
-            RenderSystem.activeTexture(GL_TEXTURE0 + i)
-            glGetInteger(GL_TEXTURE_BINDING_2D_ARRAY)
-        }
-
-        try {
-            RenderUtils.withSavedRenderState(draw)
-        } finally {
-            glUseProgram(previousProgram)
-            glBindVertexArray(vao)
-            glBindBuffer(GL_ARRAY_BUFFER, buffer)
-
-            for (i in bound.indices) {
-                RenderSystem.activeTexture(GL_TEXTURE0 + i)
-                RenderSystem.bindTexture(bound[i])
-                glBindTexture(GL_TEXTURE_2D_ARRAY, arrays[i])
+        MemoryStack.stackPush().use { stack ->
+            val images = stack.mallocInt(textureUnits)
+            val arrays = stack.mallocInt(textureUnits)
+            val samplers = stack.mallocInt(textureUnits)
+            for (unit in 0 until textureUnits) {
+                RenderSystem.activeTexture(GL_TEXTURE0 + unit)
+                val texture = glGetInteger(GL_TEXTURE_BINDING_2D)
+                images.put(unit, texture)
+                GlStateManager._bindTexture(texture)
+                arrays.put(unit, glGetInteger(GL_TEXTURE_BINDING_2D_ARRAY))
+                val sampler = glGetInteger(GL_SAMPLER_BINDING)
+                samplers.put(unit, sampler)
+                if (sampler != 0) {
+                    // A direct GL bind can leave Iris believing this unit is already clear.
+                    IrisRenderSystem.bindSamplerToUnit(unit, sampler)
+                    IrisRenderSystem.bindSamplerToUnit(unit, 0)
+                }
             }
 
-            RenderSystem.activeTexture(active)
-            glPolygonOffset(offsetFactor, offsetUnits)
-            if (offset) glEnable(GL_POLYGON_OFFSET_FILL) else glDisable(GL_POLYGON_OFFSET_FILL)
-            if (pointSize) glEnable(GL_PROGRAM_POINT_SIZE) else glDisable(GL_PROGRAM_POINT_SIZE)
+            try {
+                RenderUtils.withVertexBindings { RenderUtils.withSavedRenderState(draw) }
+            } finally {
+                GlStateManager._glUseProgram(previousProgram)
+                for (unit in 0 until textureUnits) {
+                    RenderSystem.activeTexture(GL_TEXTURE0 + unit)
+                    GlStateManager._bindTexture(images[unit])
+                    glBindTexture(GL_TEXTURE_2D_ARRAY, arrays[unit])
+                    if (samplers[unit] != 0) IrisRenderSystem.bindSamplerToUnit(unit, samplers[unit])
+                }
+                RenderSystem.activeTexture(active)
+                glPolygonOffset(offsetFactor, offsetUnits)
+                if (offset) glEnable(GL_POLYGON_OFFSET_FILL) else glDisable(GL_POLYGON_OFFSET_FILL)
+                if (pointSize) glEnable(GL_PROGRAM_POINT_SIZE) else glDisable(GL_PROGRAM_POINT_SIZE)
+            }
         }
     }
 
-    /** [meshes] by geometry descriptor, vertex then index bytes; [arrays] by uniform entry; [sources] by shader file. */
+    /** [meshes] by geometry descriptor, vertex then index bytes; [textures] by material descriptor; [sources] by shader file. */
     class Prepared(
         val scene: JsonObject,
         val effects: JsonObject,
         val belt: JsonObject,
         val sources: Map<String, String>,
         val meshes: Map<String, ByteArray>,
-        val arrays: Map<String, NexusTextureArray.Layers>,
+        val textures: Map<JsonObject, NexusTexture>,
         val beltIndices: IntArray
     )
 
@@ -237,10 +235,10 @@ internal object NexusGpu {
         fun texture(id: Int) = id.also(textures::add)
 
         override fun close() {
-            vertexArrays.forEach { glDeleteVertexArrays(it) }
-            buffers.forEach { glDeleteBuffers(it) }
-            textures.forEach { glDeleteTextures(it) }
-            programs.forEach { glDeleteProgram(it) }
+            vertexArrays.forEach { GlStateManager._glDeleteVertexArrays(it) }
+            buffers.forEach { GlStateManager._glDeleteBuffers(it) }
+            textures.forEach { GlStateManager._deleteTexture(it) }
+            programs.forEach { GlStateManager.glDeleteProgram(it) }
         }
     }
 
@@ -255,9 +253,7 @@ internal object NexusGpu {
         private val programs = HashMap<String, Program>()
         private val meshes = HashMap<String, Mesh>()
         private val geometry = HashMap<GeometryKey, Geometry>()
-        private val arrays = HashMap<String, NexusTextureArray>()
-
-        internal val configuredTextures = HashSet<Int>()
+        private val textures = HashMap<JsonElement, Int>()
         private val whiteTexture: Int
         private val whiteArray: Int
         val nodes: List<Node>
@@ -269,12 +265,18 @@ internal object NexusGpu {
                     programs[id] = Program(shader.asJsonObject, prepared.sources, this)
                 }
 
+                for ((spec, texture) in prepared.textures) textures[spec] = ledger.texture(texture.upload(spec))
+                MemoryStack.stackPush().use { stack ->
+                    val pixel = stack.malloc(4).putInt(-1).flip()
+                    whiteTexture = ledger.texture(TextureOperations.create2D(1, 1, pixels = pixel))
+                    whiteArray = ledger.texture(TextureOperations.create3D(GL_TEXTURE_2D_ARRAY, 1, 1, 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, pixel))
+                }
+
                 nodes = manifest.getAsJsonArray("nodes").map { element ->
                     val data = element.asJsonObject
                     val label = data.get("label").asString
                     if (label == BELT_SOURCE) return@map Node(data)
                     val program = programs.getValue(data.get("shader").asString)
-                    arrays(data, program, prepared)
                     if (label.startsWith("ship.")) {
                         geometry(data.getAsJsonObject("geometry"), program, SHIP_INSTANCES, prepared)
                         Node(data)
@@ -286,8 +288,6 @@ internal object NexusGpu {
                 }
 
                 textureUnits = nodes.maxOf { it.textureUnitCount }
-                whiteTexture = white(GL_TEXTURE_2D)
-                whiteArray = white(GL_TEXTURE_2D_ARRAY)
             } catch (error: Exception) {
                 ledger.close()
                 throw error
@@ -299,23 +299,15 @@ internal object NexusGpu {
             return geometry.getOrPut(GeometryKey(mesh, program, bindingGroup)) { Geometry(descriptor, program, mesh) }
         }
 
-        private fun arrays(data: JsonObject, program: Program, prepared: Prepared) {
-            for ((name, entry) in data.getAsJsonObject("uniforms").entrySet()) {
-                if (program.samplerType(name) != GL_SAMPLER_2D_ARRAY || !entry.isJsonObject || !entry.asJsonObject.has("layers")) continue
-                arrays.getOrPut(entry.toString()) {
-                    NexusTextureArray(entry.asJsonObject, prepared.arrays.getValue(entry.toString()), ledger)
-                }
-            }
-        }
-
-        internal fun array(spec: JsonObject): NexusTextureArray = arrays.getValue(spec.toString())
+        internal fun texture(spec: JsonElement, type: Int): Int =
+            textures[spec] ?: if (type == GL_SAMPLER_2D_ARRAY) whiteArray else whiteTexture
 
         fun clearSceneBindings() {
             val vao = glGetInteger(GL_VERTEX_ARRAY_BINDING)
             try {
                 for (binding in geometry.values) binding.clearSceneBinding()
             } finally {
-                glBindVertexArray(vao)
+                GlStateManager._glBindVertexArray(vao)
             }
         }
 
@@ -323,27 +315,6 @@ internal object NexusGpu {
             val program = programs.getValue(data.get("shader").asString)
             val descriptor = data.getAsJsonObject("geometry")
             return Node(data, program, geometry.getValue(GeometryKey(meshes.getValue(descriptor.toString()), program, SHIP_INSTANCES)))
-        }
-
-        private fun white(target: Int): Int {
-            val id = ledger.texture(glGenTextures())
-            if (target == GL_TEXTURE_2D) RenderSystem.bindTexture(id) else glBindTexture(target, id)
-            MemoryStack.stackPush().use { stack ->
-                val pixel = stack.malloc(4).putInt(-1).flip()
-                if (target == GL_TEXTURE_2D_ARRAY) {
-                    glTexImage3D(target, 0, GL_RGBA8, 1, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixel)
-                } else {
-                    glTexImage2D(target, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixel)
-                }
-            }
-
-            glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
-            glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
-            return id
-        }
-
-        internal fun bindWhite(type: Int) {
-            if (type == GL_SAMPLER_2D_ARRAY) glBindTexture(GL_TEXTURE_2D_ARRAY, whiteArray) else RenderSystem.bindTexture(whiteTexture)
         }
 
         override fun close() = ledger.close()
@@ -463,22 +434,16 @@ internal object NexusGpu {
     }
 
     class Mesh internal constructor(val descriptor: JsonObject, raw: ByteArray, ledger: Ledger) {
-        val vertices = ledger.buffer(glGenBuffers())
-        val elements = ledger.buffer(glGenBuffers())
+        val vertices = ledger.buffer(BufferOperations.create())
+        val elements = ledger.buffer(BufferOperations.create())
         val count = descriptor.get("indexCount").asInt
 
         init {
             val data = MemoryUtil.memAlloc(raw.size).put(raw).flip()
             try {
                 val split = descriptor.get("indexOffset").asInt
-                glBindBuffer(GL_ARRAY_BUFFER, vertices)
-                data.limit(split)
-                glBufferData(GL_ARRAY_BUFFER, data, GL_STATIC_DRAW)
-
-                // Upload through ARRAY_BUFFER so creation never changes a caller's VAO element binding.
-                glBindBuffer(GL_ARRAY_BUFFER, elements)
-                data.limit(raw.size).position(split)
-                glBufferData(GL_ARRAY_BUFFER, data, GL_STATIC_DRAW)
+                BufferOperations.upload(vertices, data.limit(split), GL_STATIC_DRAW)
+                BufferOperations.upload(elements, data.limit(raw.size).position(split), GL_STATIC_DRAW)
             } finally {
                 MemoryUtil.memFree(data)
             }
@@ -487,7 +452,7 @@ internal object NexusGpu {
 
     class Geometry internal constructor(val descriptor: JsonObject, private val program: Program, val mesh: Mesh) {
         private val ledger = program.owner.ledger
-        val vao = ledger.vertexArray(glGenVertexArrays())
+        val vao = ledger.vertexArray(GlStateManager._glGenVertexArrays())
 
         private class Attribute(val buffer: Int, val active: Boolean)
         private val dynamic = HashMap<String, Attribute>()
@@ -497,8 +462,8 @@ internal object NexusGpu {
         val count = mesh.count
 
         init {
-            glBindVertexArray(vao)
-            glBindBuffer(GL_ARRAY_BUFFER, mesh.vertices)
+            GlStateManager._glBindVertexArray(vao)
+            GlStateManager._glBindBuffer(GL_ARRAY_BUFFER, mesh.vertices)
 
             for ((name, entry) in descriptor.getAsJsonObject("attributes").entrySet()) {
                 val location = glGetAttribLocation(program.id, name)
@@ -508,11 +473,11 @@ internal object NexusGpu {
                 glVertexAttribPointer(location, attribute.get("size").asInt, GL_FLOAT, false, 0, attribute.get("offset").asLong)
             }
 
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.elements)
+            GlStateManager._glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.elements)
         }
 
         fun bind(node: Node, attributes: Collection<FloatData>, source: Geometry = this) {
-            glBindVertexArray(vao)
+            GlStateManager._glBindVertexArray(vao)
             if (uploadedNode === node && uploadedVersion == node.version) return
 
             for (data in attributes) {
@@ -522,12 +487,12 @@ internal object NexusGpu {
                     val active = locations.any { it >= 0 }
                     val buffer = when {
                         !active -> 0
-                        source === this -> ledger.buffer(glGenBuffers())
+                        source === this -> ledger.buffer(BufferOperations.create())
                         else -> source.dynamic.getValue(data.name).buffer
                     }
 
                     if (active) {
-                        glBindBuffer(GL_ARRAY_BUFFER, buffer)
+                        GlStateManager._glBindBuffer(GL_ARRAY_BUFFER, buffer)
                         var offset = 0L
 
                         for ((index, field) in data.layout.withIndex()) {
@@ -546,8 +511,7 @@ internal object NexusGpu {
                 }
 
                 if (!attribute.active || source !== this) continue
-                glBindBuffer(GL_ARRAY_BUFFER, attribute.buffer)
-                glBufferData(GL_ARRAY_BUFFER, data.buffer(), GL_STREAM_DRAW)
+                BufferOperations.upload(attribute.buffer, MemoryUtil.memByteBuffer(data.buffer()), GL_STREAM_DRAW)
             }
 
             uploadedNode = node
@@ -559,7 +523,7 @@ internal object NexusGpu {
                 indices.bind()
                 streamedIndices = true
             } else if (streamedIndices) {
-                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.elements)
+                GlStateManager._glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.elements)
                 streamedIndices = false
             }
         }
@@ -568,7 +532,7 @@ internal object NexusGpu {
             uploadedNode = null
             if (streamedIndices) {
                 // A shared VAO keeps the scene's EBO alive until its element binding is replaced.
-                glBindVertexArray(vao)
+                GlStateManager._glBindVertexArray(vao)
                 bindIndices(null)
             }
         }
@@ -649,14 +613,7 @@ internal object NexusGpu {
 
         private class Value(val name: String, val floats: FloatArray, var active: Boolean = false)
 
-        private data class Texture(
-            val name: String,
-            val type: Int,
-            val id: net.minecraft.resources.ResourceLocation?,
-            val wrapS: Int,
-            val wrapT: Int,
-            val array: NexusTextureArray?
-        )
+        private data class Texture(val name: String, val type: Int, val id: Int)
 
         private val values = HashMap<String, Value>()
         private val activeValues = ArrayList<Value>()
@@ -694,22 +651,7 @@ internal object NexusGpu {
                 if (program == null || !program.active(name) || name in FRAME_UNIFORMS) continue
                 val type = program.samplerType(name)
                 if (type != null) {
-                    val file = if (entry.isJsonObject) entry.asJsonObject.get("texture") else null
-                    val id = if (file != null && !file.isJsonNull) GTLAdditions.id(ROOT + file.asString) else null
-                    textures.add(
-                        Texture(
-                            name,
-                            type,
-                            id,
-                            if (entry.isJsonObject && entry.asJsonObject.get("wrapS")?.asInt == 1000) GL_REPEAT else GL_CLAMP_TO_EDGE,
-                            if (entry.isJsonObject && entry.asJsonObject.get("wrapT")?.asInt == 1000) GL_REPEAT else GL_CLAMP_TO_EDGE,
-                            if (type == GL_SAMPLER_2D_ARRAY && entry.isJsonObject && entry.asJsonObject.has("layers")) {
-                                program.owner.array(entry.asJsonObject)
-                            } else {
-                                null
-                            }
-                        )
-                    )
+                    textures.add(Texture(name, type, program.owner.texture(entry, type)))
                 } else if (!entry.isJsonNull) {
                     val floats = if (entry.isJsonArray) {
                         entry.asJsonArray.map { it.asFloat }.toFloatArray()
@@ -802,39 +744,25 @@ internal object NexusGpu {
             if (!visible || drawCount <= 0 || (instanced && instances <= 0)) return
             val program = program ?: return
             val geometry = geometry ?: return
-            glUseProgram(program.id)
+            GlStateManager._glUseProgram(program.id)
             for (value in defaults) if (values[value.name]?.active != true) program.set(value.name, value.floats)
 
             var unit = 0
             for (texture in textures) {
                 RenderSystem.activeTexture(GL_TEXTURE0 + unit)
-                if (texture.array != null) {
-                    glBindTexture(GL_TEXTURE_2D_ARRAY, texture.array.id)
-                } else if (texture.id != null) {
-                    val manager = Minecraft.getInstance().textureManager
-                    manager.bindForSetup(texture.id)
-                    if (program.owner.configuredTextures.add(manager.getTexture(texture.id).id)) {
-                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
-                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, texture.wrapS)
-                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, texture.wrapT)
-                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 1000)
-                        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_LOD, 1000f)
-                        glGenerateMipmap(GL_TEXTURE_2D)
-                    }
+                if (texture.type == GL_SAMPLER_2D_ARRAY) {
+                    glBindTexture(GL_TEXTURE_2D_ARRAY, texture.id)
                 } else {
-                    program.owner.bindWhite(texture.type)
+                    GlStateManager._bindTexture(texture.id)
                 }
-
                 program.sampler(texture.name, unit++)
             }
 
             program.scalar("NexusHandMaskEnabled", if (handMask != 0) 1f else 0f)
             program.sampler("NexusHandMask", unit)
-            if (handMask != 0) {
-                RenderSystem.activeTexture(GL_TEXTURE0 + unit)
-                RenderSystem.bindTexture(handMask)
-            }
+            RenderSystem.activeTexture(GL_TEXTURE0 + unit)
+            glBindTexture(GL_TEXTURE_2D_ARRAY, 0)
+            GlStateManager._bindTexture(if (handMask != 0) handMask else InactiveSamplers.color)
 
             if (program.active("modelMatrix")) program.set("modelMatrix", matrix.get(matrixValues))
             if (program.active("viewMatrix")) program.set("viewMatrix", view.get(matrixValues))

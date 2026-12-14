@@ -15,7 +15,8 @@ varying vec4 vMeta;
 void main() {
     vec2 q = position.xy * 2.0;
     vec3 P;
-    vec3 V = normalize(uCam - iCenter);
+    vec3 eye = uCam - iCenter;
+    vec3 V = dot(eye, eye) > 0.0 ? normalize(eye) : vec3(0.0, 0.0, 1.0);
     if (iSize.w > 1.5) {
         vec3 tangent = iRight - V * dot(iRight, V);
         float tangentLength = length(tangent);

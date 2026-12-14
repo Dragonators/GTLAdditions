@@ -205,7 +205,6 @@
   "config.gtladditions-client.option.capabilityLimit": "OpenGL 能力上限模拟（调试）",
   "config.gtladditions-client.option.copyImage": "直接深度纹理复制 (CopyImage)",
   "config.gtladditions-client.option.directStateAccess": "直接状态访问 (DSA)",
-  "config.gtladditions-client.option.lightHunterCompute": "猎光号空间站体积场预计算",
   "config.gtladditions-client.option.profile": "渲染兼容模式",
   "config.gtladditions-client.option.shellMultiDraw": "宇宙之心球壳合批绘制",
   "config.gtladditions-client.option.textureStorage": "不可变纹理存储 (TexStorage)",

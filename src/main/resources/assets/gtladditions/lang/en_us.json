@@ -205,7 +205,6 @@
   "config.gtladditions-client.option.capabilityLimit": "OpenGL Capability Limit (Debug)",
   "config.gtladditions-client.option.copyImage": "Direct Depth Texture Copy (CopyImage)",
   "config.gtladditions-client.option.directStateAccess": "Direct State Access (DSA)",
-  "config.gtladditions-client.option.lightHunterCompute": "Light Hunter Field Precompute",
   "config.gtladditions-client.option.profile": "Render Compatibility Profile",
   "config.gtladditions-client.option.shellMultiDraw": "Heart Shell Multi-Draw",
   "config.gtladditions-client.option.textureStorage": "Immutable Texture Storage (TexStorage)",

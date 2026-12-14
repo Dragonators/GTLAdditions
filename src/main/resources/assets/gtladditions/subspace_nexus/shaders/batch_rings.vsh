@@ -7,7 +7,7 @@ void main(){
   float th=ruv.x*6.2831853;vec3 rd=cos(th)*e1+sin(th)*e2;vec3 P=iC+iP.x*rd;
   float dist=length(uCam-P);float tube=max(iP.y,.55*uPix*dist);
   float ph=ruv.y*6.2831853;vec3 nr=cos(ph)*rd+sin(ph)*n;vec3 pos=P+tube*nr;
-  vA=iP.z*min(1.,iP.y/tube);vF=abs(dot(nr,normalize(uCam-pos)));
+  vA=iP.z*min(1.,iP.y/tube);vec3 eye=uCam-pos;vF=dot(eye,eye)>0.?abs(dot(nr,normalize(eye))):0.;
   vCol=iCol;vU=ruv.x;vS=iS;vRot=iP.w;vArc=iArc;
   gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
 }

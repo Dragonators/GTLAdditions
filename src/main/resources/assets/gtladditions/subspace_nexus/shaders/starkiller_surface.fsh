@@ -19,7 +19,8 @@ float map(vec3 p){
   if(p.x>0.){d=max(d,-max(q-RP+.012*ribs(p.x),X0-p.x));d=min(d,max(abs(q-RP-CW)-CW,abs(r-RF2-.03)-.03));}
   return d;}
 float sphLight(float nc,float sa){float ca=sqrt(1.-sa*sa),a=ca*nc,b=sa*sqrt(max(0.,1.-nc*nc));return (a>=b?a:a<=-b?0.:(a*acos(clamp(-a/max(b,1e-5),-1.,1.))+sqrt(max(b*b-a*a,0.)))/3.14159265)/ca;}
-vec3 calcN(vec3 p,float e){const vec2 k=vec2(1.,-1.);return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e));}
+vec3 calcN(vec3 p,float e){const vec2 k=vec2(1.,-1.);vec3 g=k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e);
+  return dot(g,g)>0.?normalize(g):vec3(0.,0.,1.);}
 float softSh(vec3 p,vec3 l){float t=.012,res=1.;for(int i=0;i<10;i++){float h=map(p+l*t);res=min(res,10.*h/t);t+=clamp(h,.012,.08);if(res<.02||t>.5)break;}return clamp(res,0.,1.);}
 vec4 texEq(sampler2D m,vec3 o,vec3 n,float r,vec3 rd,float t,vec3 rdX,vec3 rdY,bool directHit){
   vec2 uv=vec2(safeAtan(o.y,o.x)/6.2831853+.5,asin(clamp(o.z,-1.,1.))/3.14159265+.5);
@@ -64,7 +65,7 @@ void main(){
       float zc=w*.83,st=abs(fract((lam+z*1.3)/.13)-.5)*.13,lk=1.-smoothstep(.75,1.15,abs(lam));alb=mix(alb,vec3(.26,.27,.29),lk*(1.-smoothstep(.0035,.007+px,st))*lod);
       float dx=.03,ax=lam/dx,on=step(.38,h31(vec3(floor(ax),sign(p.z),7.))),ww=1.-smoothstep(.0055,.0055+px,abs(z-zc)),wx=1.-smoothstep(.0075,.0075+px,abs(fract(ax)-.5)*dx),far=exp(-lam*lam/1.8);
       E+=vec3(1.,.8,.55)*(on*ww*wx*lod*1.35+.22*ww*(1.-lod))*(.3+.7*far);}
-    if(collar){alb=vec3(.2,.21,.23);float a=atan(p.z,p.y),la=abs(fract(a/6.2831853*10.)-.5)/10.*6.2831853*(RP+.07),dl=length(vec2(la,q-RP-.072));E+=uFire*(1.-smoothstep(.007,.012+px,dl))*1.8;}
+    if(collar){alb=vec3(.2,.21,.23);float a=safeAtan(p.z,p.y),la=abs(fract(a/6.2831853*10.)-.5)/10.*6.2831853*(RP+.07),dl=length(vec2(la,q-RP-.072));E+=uFire*(1.-smoothstep(.007,.012+px,dl))*1.8;}
     E+=uFire*(exp(-max(0.,q-RP)/.026)*.42+exp(-max(0.,q-RP)/.15)*.075)*breath*step(0.,p.x);
     E+=alb*vec3(.5,.43,.37)*(.1+.42*exp(-lam*lam/1.2));
     float H=specTerm(n,Ll,V,24.)*.3*diff;
