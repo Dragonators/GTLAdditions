@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.dimensionfocus
 
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.StructureBlockLighting
 import com.gtladd.gtladditions.client.render.StructureRenderBuffers
 import com.gtladd.gtladditions.client.render.StructureRenderBuffers.GroupedTerrainLayer
@@ -69,20 +70,22 @@ object DimensionFocusOrbitRenderer {
     @JvmStatic
     fun onRenderLevelStage(event: RenderLevelStageEvent) {
         if (event.stage != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || entries.isEmpty()) return
-        try {
-            val camera = event.camera.position
+        RenderUtils.withTerrainState {
+            try {
+                val camera = event.camera.position
 
-            for (entry in entries.values) {
-                val machine = entry.machine
-                if (entry.blockEntity.isRemoved || !machine.isFormed || entry.blockEntity.level !== Minecraft.getInstance().level) continue
-                if (!event.frustum.isVisible(DimensionFocusOrbitGeometry.bounds(machine.pos, machine.frontFacing))) continue
-                event.poseStack.withPose {
-                    translate(machine.pos.x - camera.x, machine.pos.y - camera.y, machine.pos.z - camera.z)
-                    render(entry, this)
+                for (entry in entries.values) {
+                    val machine = entry.machine
+                    if (entry.blockEntity.isRemoved || !machine.isFormed || entry.blockEntity.level !== Minecraft.getInstance().level) continue
+                    if (!event.frustum.isVisible(DimensionFocusOrbitGeometry.bounds(machine.pos, machine.frontFacing))) continue
+                    event.poseStack.withPose {
+                        translate(machine.pos.x - camera.x, machine.pos.y - camera.y, machine.pos.z - camera.z)
+                        render(entry, this)
+                    }
                 }
+            } finally {
+                entries.clear()
             }
-        } finally {
-            entries.clear()
         }
     }
 

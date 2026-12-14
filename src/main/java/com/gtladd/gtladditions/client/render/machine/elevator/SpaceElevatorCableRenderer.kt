@@ -74,18 +74,20 @@ object SpaceElevatorCableRenderer {
     @JvmStatic
     fun onRenderLevelStage(event: RenderLevelStageEvent) {
         if (event.stage != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || entries.isEmpty()) return
-        try {
-            val level = Minecraft.getInstance().level ?: return
-            val visible = entries.values.filter {
-                !it.blockEntity.isRemoved && it.blockEntity.level === level && event.frustum.isVisible(it.bounds())
+        RenderUtils.withTerrainState {
+            try {
+                val level = Minecraft.getInstance().level ?: return
+                val visible = entries.values.filter {
+                    !it.blockEntity.isRemoved && it.blockEntity.level === level && event.frustum.isVisible(it.bounds())
+                }
+                if (visible.isEmpty()) return
+                val camera = event.camera.position
+                for (entry in visible) meshes.getOrPut(entry.length) { buildMesh(entry.length) }
+                drawCables(event.poseStack, camera, visible, level)
+                if (!ShadowRenderingState.areShadowsCurrentlyBeingRendered()) drawGlow(event.poseStack, camera, visible)
+            } finally {
+                entries.clear()
             }
-            if (visible.isEmpty()) return
-            val camera = event.camera.position
-            for (entry in visible) meshes.getOrPut(entry.length) { buildMesh(entry.length) }
-            drawCables(event.poseStack, camera, visible, level)
-            if (!ShadowRenderingState.areShadowsCurrentlyBeingRendered()) drawGlow(event.poseStack, camera, visible)
-        } finally {
-            entries.clear()
         }
     }
 

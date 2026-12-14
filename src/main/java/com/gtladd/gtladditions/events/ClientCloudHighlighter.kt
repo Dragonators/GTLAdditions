@@ -108,7 +108,7 @@ object ClientCloudHighlighter {
                     RenderSystem.disableDepthTest()
                     RenderSystem.colorMask(true, true, true, false)
                     RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f)
-                    bufferSource.endBatch(highlightLines)
+                    RenderUtils.withVertexBindings { bufferSource.endBatch(highlightLines) }
                 } finally {
                     RenderSystem.colorMask(
                         colorMask[0] != 0.toByte(),

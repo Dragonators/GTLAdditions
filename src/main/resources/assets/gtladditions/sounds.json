@@ -38,5 +38,25 @@
       }
     ],
     "subtitle": "gtladditions.subtitle.interstellar"
+  },
+  "arcanicastrograph": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "gtladditions:arcanicastrograph",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "gtladditions.subtitle.arcanicastrograph"
+  },
+  "arcanicastralinjection": {
+    "sounds": [
+      {
+        "type": "file",
+        "name": "gtladditions:arcanicastralinjection",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "gtladditions.subtitle.arcanicastralinjection"
   }
 }

@@ -4,9 +4,12 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
-import com.gtladd.gtladditions.api.machine.IWirelessThreadModifierParallelMachine
+import com.gtladd.gtladditions.api.machine.IConcurrentMachine
+import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
+import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic
+import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
 import org.gtlcore.gtlcore.common.machine.multiblock.electric.TierCasingMachine
@@ -14,7 +17,10 @@ import java.util.function.BiPredicate
 
 open class MutableTierCasingMachine(holder: IMachineBlockEntity, tierType: String, vararg args: Any?) :
     TierCasingMachine(holder, tierType, *args),
-    IWirelessThreadModifierParallelMachine {
+    IWirelessElectricMultiblockMachine,
+    IThreadModifierMachine,
+    IConcurrentMachine,
+    ParallelMachine {
     private var threadPartMachine: IThreadModifierPart? = null
 
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = MutableRecipesLogic<MutableTierCasingMachine>(this, TIER_CHECK)

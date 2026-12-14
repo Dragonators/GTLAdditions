@@ -1,4 +1,5 @@
-#version 150
+#version 330 core
+#moj_import <gtladditions:direction.glsl>
 
 // Local coordinates are Z-up.
 out vec4 fragColor;
@@ -151,10 +152,10 @@ void main() {
     vec4 base = texture(uBase, uv), dat = texture(uData, uv);
     vec3 nm = texture(uNormal, uv).xyz * 2. - 1.;
     float w = .12 * uDilate, h = .80 + .05 * (uDilate - 1.), sd = slit(ir, w, h);
-    vec3 Ni = normalize((Q - C) / (ai * ai));
+    vec3 Ni = unitOr((Q - C) / (ai * ai), N);
     vec3 refT = abs(Ni.x) < .99 ? vec3(1., 0., 0.) : vec3(0., 1., 0.);
     vec3 Tg = normalize(refT - Ni * dot(Ni, refT)), Bg = cross(Ni, Tg);
-    vec3 Nb = normalize(Ni * nm.z + (Tg * nm.x + Bg * nm.y) * uRelief);
+    vec3 Nb = unitOr(Ni * nm.z + (Tg * nm.x + Bg * nm.y) * uRelief, Ni);
     float enter1 = smoothstep(0., .8, dot(N, L1)), enter2 = smoothstep(0., .8, dot(N, L2));
     float diff = .12 + .80 * max(dot(Nb, L1), 0.) * enter1 + .22 * max(dot(Nb, L2), 0.) * enter2;
     float cDot = tIr > 1e-6 ? max(dot(ir / tIr, -normalize(L1.xy)), 0.) : 0.;

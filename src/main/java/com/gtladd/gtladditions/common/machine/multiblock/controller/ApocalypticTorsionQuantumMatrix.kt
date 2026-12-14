@@ -23,7 +23,6 @@ import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap
 import net.minecraft.core.BlockPos
 import net.minecraft.resources.ResourceLocation
 import org.gtlcore.gtlcore.api.recipe.IAdvancedContentModifier
-import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper
@@ -51,6 +50,8 @@ class ApocalypticTorsionQuantumMatrix(holder: IMachineBlockEntity, vararg args: 
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = ApocalypticTorsionQuantumMatrixLogic(this)
 
     override fun getRecipeLogic(): ApocalypticTorsionQuantumMatrixLogic = super.getRecipeLogic() as ApocalypticTorsionQuantumMatrixLogic
+
+    override fun supportsConcurrentMode(): Boolean = false
 
     override fun needConfirmMEStock(): Boolean = true
 
@@ -108,15 +109,8 @@ class ApocalypticTorsionQuantumMatrix(holder: IMachineBlockEntity, vararg args: 
 
             override fun getMultipleThreads(): Int = Ints.saturatedCast(MAX_THREADS + getMachine().getAdditionalThread())
 
-            override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long = ChanceParallelLogic.getMaxParallel(
-                getMachine(),
-                recipe,
-                limit,
-                chanceCaches,
-                recipe.type.chanceFunction,
-                IGTRecipe.of(recipe).euTier,
-                getMachine().tier
-            )
+            override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long =
+                ChanceParallelLogic.getMaxParallel(getMachine(), recipe, limit)
 
             override fun calculateParallels(): ParallelData? {
                 val recipes = lookupRecipeIterator()

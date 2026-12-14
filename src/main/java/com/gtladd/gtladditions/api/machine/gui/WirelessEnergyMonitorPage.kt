@@ -103,7 +103,7 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
     private var lastFrame = 0L
     private var dragging = false
     private val hots = ArrayList<Hot>()
-    private val search = SearchField(LIST_X + 13, SEARCH_Y, 136, 12) { onQuery(it) }
+    private val search = SearchField(LIST_X + 13, SEARCH_Y, LIST_W - 14, 12) { onQuery(it) }
 
     // Client only: trend chart. 16-bit levels: means over chartLow + chartSpread, swings (tooltip only) over chartSwingMax.
     private var chartRange = -1
@@ -462,7 +462,7 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         val magnitude = power.abs()
         val positive = power.signum() >= 0
         val total = if (positive) generation else consumption.negate()
-        val share = if (total.signum() > 0) magnitude.divide(total, MathContext.DECIMAL32).toFloat() else 0f
+        val share = (if (total.signum() > 0) magnitude.divide(total, MathContext.DECIMAL32).toFloat() else 0f).coerceIn(0f, 1f)
 
         return RowView(
             type,
@@ -472,8 +472,9 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
             own,
             (if (positive) "+" else "-") + CommonUtils.formatCompactBigDecimal(magnitude),
             "${pos.x}, ${pos.y}, ${pos.z} · " + ResourceLocation(dimension).path,
-            CommonUtils.getEnergyTierComponent(magnitude.toBigInteger()),
-            share.coerceIn(0f, 1f)
+            CommonUtils.getCompactEnergyTierComponent(magnitude.toBigInteger()),
+            share,
+            percent(share)
         )
     }
 
@@ -573,8 +574,8 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         g.pose().pushPose()
         g.pose().translate(ox.toFloat(), oy.toFloat(), 0f)
         p.card(g, 0, 0, WIDTH, HEIGHT, 6, p.PAGE, p.PAGE_STROKE)
-        p.card(g, 10, 26, 156, 184, 4, p.CARD, p.CARD_STROKE)
-        p.card(g, 172, 26, 160, 184, 4, p.CARD, p.CARD_STROKE)
+        p.card(g, 10, 26, 186, 250, 4, p.CARD, p.CARD_STROKE)
+        p.card(g, 202, 26, 248, 250, 4, p.CARD, p.CARD_STROKE)
         if (received) {
             drawHeader(g, mx, my)
             drawNetwork(g)
@@ -605,7 +606,7 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         val p = WirelessMonitorPainter
         owner?.let { name ->
             p.round(g, 10, 10, 6, 6, 3, p.ACCENT)
-            p.fit(g, name, 20, 9, 200, p.TEXT)
+            p.fit(g, name, 20, 9, SCOPE_X - 50, p.TEXT)
         }
 
         val scopes = listOf(label("scope.team"), label("scope.all"))
@@ -619,16 +620,16 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         val r = rate
 
         p.text(g, label("stored"), 16, 32, p.LABEL)
-        p.fitRight(g, Component.literal(CommonUtils.formatCompactBigInteger(stored) + " EU"), 160, 32, 110, p.TEXT)
-        hots += Hot(15, 30, 146, 11, null, tooltip = { listOf(Component.literal(FormattingUtil.formatNumbers(stored) + " EU")) })
+        p.fitRight(g, Component.literal(CommonUtils.formatCompactBigInteger(stored) + " EU"), VALUE_RIGHT, 32, 130, p.TEXT)
+        hots += Hot(CHART_X, 30, CHART_W, 11, null, tooltip = { listOf(Component.literal(FormattingUtil.formatNumbers(stored) + " EU")) })
 
         p.text(g, label("net"), 16, 44, p.LABEL)
         if (r == null) {
-            p.fitRight(g, label("collecting"), 160, 44, 110, p.MUTED)
+            p.fitRight(g, label("collecting"), VALUE_RIGHT, 44, 130, p.MUTED)
         } else {
-            p.fitRight(g, Component.literal(signed(r) + " EU/t"), 160, 44, 110, rateColor(r))
-            p.fitRight(g, CommonUtils.getEnergyTierComponent(r.abs().toBigInteger()), 160, 56, 140, p.LABEL)
-            hots += Hot(15, 42, 146, 23, null, tooltip = {
+            p.fitRight(g, Component.literal(signed(r) + " EU/t"), VALUE_RIGHT, 44, 130, rateColor(r))
+            p.fitRight(g, CommonUtils.getEnergyTierComponent(r.abs().toBigInteger()), VALUE_RIGHT, 56, CHART_W - 2, p.LABEL)
+            hots += Hot(CHART_X, 42, CHART_W, 23, null, tooltip = {
                 listOf(
                     Component.literal(exact(r) + " EU/t").withStyle { it.withColor(rateColor(r) and 0xFFFFFF) },
                     CommonUtils.getEnergyTierComponent(r.abs().toBigInteger()),
@@ -639,31 +640,49 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
 
         p.text(g, label("outlook"), 16, 68, p.LABEL)
         val (outlook, color) = outlook(r)
-        p.fitRight(g, outlook, 160, 68, 110, color)
-        p.rect(g, 15f, 81f, 146f, p.hairline(), p.CARD_STROKE)
+        p.fitRight(g, outlook, VALUE_RIGHT, 68, 130, color)
+        p.rect(g, CHART_X.toFloat(), 81f, CHART_W.toFloat(), p.hairline(), p.CARD_STROKE)
     }
 
     @OnlyIn(Dist.CLIENT)
     private fun drawTrend(g: GuiGraphics, mx: Int, my: Int, ox: Int, oy: Int) {
         val p = WirelessMonitorPainter
         val windows = EnergyHistory.WINDOWS.indices.map { label("window.$it") }
-        p.segments(g, 15, 86, 146, 12, windows, range, hoveredSegment(mx, my, 15, 86, 146, 12, windows.size))
-        segmentHots(15, 86, 146, 12, windows.size) { setRange(it) }
+        p.segments(g, CHART_X, 86, CHART_W, 12, windows, range, hoveredSegment(mx, my, CHART_X, 86, CHART_W, 12, windows.size))
+        segmentHots(CHART_X, 86, CHART_W, 12, windows.size) { setRange(it) }
 
         p.round(g, CHART_X, CHART_Y, CHART_W, CHART_H, 3, p.CHART)
         for (i in 1..3) p.rect(g, CHART_X + 2f, (CHART_Y + CHART_H * i / 4).toFloat(), CHART_W - 4f, p.hairline(), 0x18FFFFFF)
-        p.text(g, label("average"), 16, 194, p.LABEL)
+        p.text(g, label("average"), 16, CHART_Y + CHART_H + 6, p.LABEL)
 
         // Until the switched range arrives, the previous range's curve and average stay hidden.
         if (chartRange != range) return
-        if (chartMean.isNotEmpty()) drawCurve(g, mx, my, ox, oy)
+        if (chartMean.isNotEmpty()) {
+            drawScale(g)
+            drawCurve(g, mx, my, ox, oy)
+        }
 
         val avg = average
         if (avg == null) {
-            p.fitRight(g, label("collecting"), 160, 194, 110, p.MUTED)
+            p.fitRight(g, label("collecting"), VALUE_RIGHT, CHART_Y + CHART_H + 6, 130, p.MUTED)
         } else {
-            p.fitRight(g, Component.literal(signed(avg) + " EU/t"), 160, 194, 110, rateColor(avg))
+            p.fitRight(g, Component.literal(signed(avg) + " EU/t"), VALUE_RIGHT, CHART_Y + CHART_H + 6, 130, rateColor(avg))
         }
+    }
+
+    /**
+     * Labels the shown scale's top and bottom in the corners, inside the 15% headroom the curve never enters.
+     *
+     * - Drawn before the curve, so the hover line and dot stay on top.
+     * - A view whose ends print alike, such as a flat curve, gets the top label only.
+     */
+    @OnlyIn(Dist.CLIENT)
+    private fun drawScale(g: GuiGraphics) {
+        val p = WirelessMonitorPainter
+        val high = CommonUtils.formatCompactBigInteger(chartLevel(shownHigh))
+        val low = CommonUtils.formatCompactBigInteger(chartLevel(shownLow))
+        p.text(g, high, CHART_X + 3, CHART_Y + 3, p.MUTED)
+        if (low != high) p.text(g, low, CHART_X + 3, CHART_Y + CHART_H - 11, p.MUTED)
     }
 
     /**
@@ -785,29 +804,33 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         val p = WirelessMonitorPainter
         val counts = intArrayOf(generators + consumers, generators, consumers)
         val labels = counts.indices.map { label("filter.$it").append(" " + FormattingUtil.formatNumbers(counts[it])) }
-        p.segments(g, LIST_X, 31, 150, 13, labels, filter, hoveredSegment(mx, my, LIST_X, 31, 150, 13, labels.size))
-        segmentHots(LIST_X, 31, 150, 13, labels.size) { setFilter(it) }
+        p.segments(g, LIST_X, 31, LIST_W, 13, labels, filter, hoveredSegment(mx, my, LIST_X, 31, LIST_W, 13, labels.size))
+        segmentHots(LIST_X, 31, LIST_W, 13, labels.size) { setFilter(it) }
+
+        // These totals follow the list's scope (team or server), unlike the left card, which always shows the bound network.
+        p.fit(g, Component.literal(signed(generation) + " EU/t"), LIST_X, 48, LIST_W / 2 - 4, rateColor(generation))
+        p.fitRight(g, Component.literal(signed(consumption) + " EU/t"), LIST_X + LIST_W, 48, LIST_W / 2 - 4, rateColor(consumption))
 
         val total = generation - consumption
         if (total.signum() > 0) {
             // Both colours clip one capsule on either side of the split, so they share its outline and meet at a hard seam;
             // the outer ends keep a pixel of room for the feather.
-            val gw = (150 * generation.divide(total, MathContext.DECIMAL32).toFloat()).roundToInt()
+            val gw = (LIST_W * generation.divide(total, MathContext.DECIMAL32).toFloat()).roundToInt()
             val split = ox + LIST_X + gw
             if (gw > 0) {
-                g.enableScissor(ox + LIST_X - 1, oy + 46, if (gw < 150) split else ox + LIST_X + 151, oy + 51)
-                p.capsule(g, LIST_X.toFloat(), 47f, 150f, 3f, p.GEN)
+                g.enableScissor(ox + LIST_X - 1, oy + 58, if (gw < LIST_W) split else ox + LIST_X + LIST_W + 1, oy + 63)
+                p.capsule(g, LIST_X.toFloat(), 59f, LIST_W.toFloat(), 3f, p.GEN)
                 g.disableScissor()
             }
-            if (gw < 150) {
-                g.enableScissor(if (gw > 0) split else ox + LIST_X - 1, oy + 46, ox + LIST_X + 151, oy + 51)
-                p.capsule(g, LIST_X.toFloat(), 47f, 150f, 3f, p.CON)
+            if (gw < LIST_W) {
+                g.enableScissor(if (gw > 0) split else ox + LIST_X - 1, oy + 58, ox + LIST_X + LIST_W + 1, oy + 63)
+                p.capsule(g, LIST_X.toFloat(), 59f, LIST_W.toFloat(), 3f, p.CON)
                 g.disableScissor()
             }
         } else {
-            p.capsule(g, LIST_X.toFloat(), 47f, 150f, 3f, p.SUNKEN)
+            p.capsule(g, LIST_X.toFloat(), 59f, LIST_W.toFloat(), 3f, p.SUNKEN)
         }
-        hots += Hot(LIST_X, 45, 150, 7, null, tooltip = {
+        hots += Hot(LIST_X, 47, LIST_W, 17, null, tooltip = {
             listOf(
                 label("generation", "+" + FormattingUtil.formatNumbers(generation)).withStyle { it.withColor(p.GEN and 0xFFFFFF) },
                 label("consumption", "-" + FormattingUtil.formatNumbers(consumption.negate())).withStyle { it.withColor(p.CON and 0xFFFFFF) }
@@ -819,13 +842,13 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
     private fun drawSearch(g: GuiGraphics) {
         val p = WirelessMonitorPainter
         val focused = search.isFocus
-        p.card(g, LIST_X, SEARCH_Y, 150, 13, 3, p.SUNKEN, p.SUNKEN_STROKE)
+        p.card(g, LIST_X, SEARCH_Y, LIST_W, 13, 3, p.SUNKEN, p.SUNKEN_STROKE)
         // Fluent text box: a hairline bottom stroke over the box's own bottom edge, doubled in accent while focused.
         val underline = if (focused) 2 * p.hairline() else p.hairline()
-        p.rect(g, LIST_X + 3f, SEARCH_Y + 13f - underline, 144f, underline, if (focused) p.ACCENT else 0xFF5A5A5A.toInt())
+        p.rect(g, LIST_X + 3f, SEARCH_Y + 13f - underline, LIST_W - 6f, underline, if (focused) p.ACCENT else 0xFF5A5A5A.toInt())
         p.searchIcon(g, LIST_X + 4, SEARCH_Y + 3, if (focused) p.ACCENT else p.LABEL)
 
-        val room = 132
+        val room = LIST_W - 18
         val shown = if (p.font.width(query) <= room) query else p.font.plainSubstrByWidth(query.reversed(), room).reversed()
         val tw = p.text(g, shown, LIST_X + 14, p.ty(SEARCH_Y, 12), p.TEXT)
         if (focused && search.cursorAtEnd() && Util.getMillis() / 300L % 2L == 0L) {
@@ -839,6 +862,8 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         val top = (scroll / ROW_H).toInt()
         val bottom = min(matched, top + VISIBLE)
         val right = LIST_X + ROW_W - 1
+        // Shares sit in a column as wide as their widest text, so powers and shares each line up down the list.
+        val powerRight = right - max(p.font.width("99.9%"), p.font.width("<0.1%")) - 6
         requestWindow(top, bottom)
 
         g.enableScissor(ox + LIST_X, oy + LIST_Y, ox + LIST_X + ROW_W, oy + LIST_Y + LIST_H)
@@ -847,30 +872,31 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
             val y = LIST_Y + (i * ROW_H - scroll).roundToInt()
             val row = windowRows.getOrNull(i - windowStart)
             if (row == null) {
-                p.round(g, NAME_X, y + 3, 64, 4, 2, 0x14FFFFFF)
-                p.round(g, NAME_X, y + 12, 40, 4, 2, 0x0CFFFFFF)
+                p.round(g, NAME_X, y + 4, 96, 4, 2, 0x14FFFFFF)
+                p.round(g, NAME_X, y + 13, 60, 4, 2, 0x0CFFFFFF)
                 continue
             }
 
             val color = if (row.power.signum() >= 0) p.GEN else p.CON
             if (i == hoverIndex) p.round(g, LIST_X, y, ROW_W, ROW_H, 3, p.ROW_HOVER)
             // Own machines in the server view: a short soft pill centred on the icon, kept a step clear of it.
-            if (all && row.own) p.capsule(g, LIST_X + 0.5f, y + 4.5f, 1.25f, 9f, p.alpha(p.ACCENT, 0.7f))
+            if (all && row.own) p.capsule(g, LIST_X + 0.5f, y + 7.5f, 1.25f, 9f, p.alpha(p.ACCENT, 0.7f))
 
             // Linear share with a 2 px floor, so machines that round to nothing still show they are counted.
             val track = (right - NAME_X + 1).toFloat()
-            p.capsule(g, NAME_X.toFloat(), y + 18f, track, 2f, 0x14FFFFFF)
-            p.capsule(g, NAME_X.toFloat(), y + 18f, max(2f, track * row.share), 2f, color)
+            p.capsule(g, NAME_X.toFloat(), y + 20f, track, 2f, 0x14FFFFFF)
+            p.capsule(g, NAME_X.toFloat(), y + 20f, max(2f, track * row.share), 2f, color)
 
-            g.renderItem(row.type.icon, LIST_X + 3, y + 1)
+            g.renderItem(row.type.icon, LIST_X + 3, y + 4)
 
+            p.text(g, row.shareText, right - p.font.width(row.shareText), y + 2, p.MUTED)
             val powerW = p.font.width(row.powerText)
-            p.text(g, row.powerText, right - powerW, y + 1, color)
-            p.text(g, p.cut(row.type.name.string, right - powerW - 4 - NAME_X), NAME_X, y + 1, p.TEXT)
+            p.text(g, row.powerText, powerRight - powerW, y + 2, color)
+            p.text(g, p.cut(row.type.name.string, powerRight - powerW - 4 - NAME_X), NAME_X, y + 2, p.TEXT)
 
-            val tierW = min(p.font.width(row.tier), 72)
-            p.fitRight(g, row.tier, right, y + 10, tierW, p.LABEL)
-            p.text(g, p.cut(row.location, right - tierW - 4 - NAME_X), NAME_X, y + 10, p.MUTED)
+            val tierW = min(p.font.width(row.tier), (right - NAME_X) / 2)
+            p.fitRight(g, row.tier, right, y + 11, tierW, p.LABEL)
+            p.text(g, p.cut(row.location, right - tierW - 4 - NAME_X), NAME_X, y + 11, p.MUTED)
 
             val hy = max(y, LIST_Y)
             val hh = min(y + ROW_H, LIST_Y + LIST_H) - hy
@@ -890,18 +916,13 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
     private fun rowTooltip(row: RowView): List<Component> {
         val positive = row.power.signum() >= 0
         val color = if (positive) WirelessMonitorPainter.GEN else WirelessMonitorPainter.CON
-        val share = when {
-            row.share >= 1f -> "100%"
-            row.share < 0.001f -> "<0.1%"
-            else -> String.format(Locale.ROOT, "%.1f%%", min(row.share * 100f, 99.9f))
-        }
         val lines = mutableListOf<Component>(
             row.type.name,
             label("dimension", row.dimension).withStyle(ChatFormatting.GRAY),
             label("position", row.pos.toShortString()).withStyle(ChatFormatting.GRAY),
             Component.literal(exact(row.power) + " EU/t").withStyle { it.withColor(color and 0xFFFFFF) },
-            row.tier,
-            label(if (positive) "share.generation" else "share.consumption", share).withStyle(ChatFormatting.GRAY)
+            CommonUtils.getEnergyTierComponent(row.power.abs().toBigInteger()),
+            label(if (positive) "share.generation" else "share.consumption", row.shareText).withStyle(ChatFormatting.GRAY)
         )
         if (all) lines += label(if (row.own) "own_team" else "other_team").withStyle(ChatFormatting.GRAY)
         lines += label("locate").withStyle(ChatFormatting.DARK_GRAY)
@@ -913,7 +934,7 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         val i = hoveredBucket(mx, my) ?: return null
         val width = BUCKET_TICKS[chartRange]
         val start = (chartFirst + i) * width
-        val mean = CommonUtils.formatCompactBigInteger(chartLevel(chartMean[i]))
+        val mean = CommonUtils.formatCompactBigInteger(chartLevel(chartMean[i].toDouble()))
         if (width == SECOND) {
             return listOf(label("ago", duration(viewTick - start)).withStyle(ChatFormatting.GRAY), Component.literal("$mean EU"))
         }
@@ -1083,7 +1104,9 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         return (bottom - (level - shownLow + pad) / (shownHigh - shownLow + 2 * pad) * (bottom - top)).toFloat()
     }
 
-    private fun chartLevel(level: Int): BigInteger = chartLow + chartSpread * BigInteger.valueOf(level.toLong()) / BIG_LEVELS
+    // Shown-scale levels may sit outside 0..0xFFFF while a carried-over scale eases in; they map along the same line.
+    private fun chartLevel(level: Double): BigInteger =
+        chartLow + BigDecimal(chartSpread).multiply(BigDecimal(level)).divide(BigDecimal(BIG_LEVELS), MathContext.DECIMAL64).toBigInteger()
 
     private fun duration(ticks: Double): Component {
         val seconds = (ticks / SECOND).roundToLong()
@@ -1107,6 +1130,13 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         1 -> "+"
         -1 -> "-"
         else -> ""
+    }
+
+    // Never rounds a partial share up to 100% or a counted machine down to 0%.
+    private fun percent(share: Float): String = when {
+        share >= 1f -> "100%"
+        share < 0.001f -> "<0.1%"
+        else -> String.format(Locale.ROOT, "%.1f%%", min(share * 100f, 99.9f))
     }
 
     // ========================================
@@ -1188,7 +1218,8 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         val powerText: String,
         val location: String,
         val tier: Component,
-        val share: Float
+        val share: Float,
+        val shareText: String
     )
 
     private class Hot(
@@ -1222,8 +1253,8 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
     }
 
     companion object {
-        const val WIDTH = 340
-        const val HEIGHT = 218
+        const val WIDTH = 460
+        const val HEIGHT = 286
 
         private const val OWNER = 10
         private const val STORED = 11
@@ -1245,28 +1276,30 @@ class WirelessEnergyMonitorPage(private val monitor: MetaMachine, private val us
         // Bucket values are quantized to 16 bits on the wire.
         private val BIG_LEVELS = BigInteger.valueOf(0xFFFF)
 
-        private const val SCOPE_X = 250
+        private const val SCOPE_X = 370
         private const val CHART_X = 15
         private const val CHART_Y = 102
-        private const val CHART_W = 146
-        private const val CHART_H = 86
+        private const val CHART_W = 176
+        private const val CHART_H = 152
         private const val INNER_W = CHART_W - 2
+        private const val VALUE_RIGHT = CHART_X + CHART_W - 1
 
         // Curve look in GUI units and accent alpha; the line is LINE_CORE plus one physical pixel of feather wide.
         private const val MAX_SUBDIVISIONS = 8
         private const val LINE_CORE = 0.6f
         private const val AREA_ALPHA = 0.03f
         private const val FADE_ALPHA = 0.2f
-        private const val SEARCH_Y = 53
-        private const val LIST_X = 177
-        private const val LIST_Y = 70
-        private const val LIST_H = 137
-        private const val ROW_W = 146
-        private const val ROW_H = 21
-        private const val NAME_X = 198
-        private const val BAR_X = 325
+        private const val SEARCH_Y = 65
+        private const val LIST_X = 207
+        private const val LIST_Y = 82
+        private const val LIST_W = 238
+        private const val LIST_H = 192
+        private const val ROW_W = 234
+        private const val ROW_H = 24
+        private const val NAME_X = 228
+        private const val BAR_X = 443
         private const val VISIBLE = LIST_H / ROW_H + 2
-        private const val WINDOW_ROWS = 24
+        private const val WINDOW_ROWS = 36
 
         private val ORDER = compareByDescending<Entry> { it.row.energy().abs() }
             .thenBy { it.row.dimension() }

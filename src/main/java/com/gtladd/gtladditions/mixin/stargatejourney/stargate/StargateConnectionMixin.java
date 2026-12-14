@@ -39,7 +39,7 @@ public abstract class StargateConnectionMixin {
 
     @ModifyArg(method = "tick",
                at = @At(value = "INVOKE",
-                        target = "Lnet/povstalec/sgjourney/common/sgjourney/stargate/Stargate;doWormhole(Lnet/povstalec/sgjourney/common/sgjourney/StargateConnection;ZLnet/povstalec/sgjourney/common/sgjourney/StargateInfo$WormholeTravel;)V",
+                        target = "Lnet/povstalec/sgjourney/api/stargate/Stargate;doWormhole(Lnet/povstalec/sgjourney/common/sgjourney/StargateConnection;ZLnet/povstalec/sgjourney/common/sgjourney/StargateInfo$WormholeTravel;)V",
                         ordinal = 1),
                index = 2,
                remap = false,

@@ -1,6 +1,8 @@
 package com.gtladd.gtladditions.integration.xei
 
+import com.gregtechceu.gtceu.integration.emi.recipe.GTEmiRecipe
 import com.gregtechceu.gtceu.integration.emi.recipe.GTRecipeTypeEmiCategory
+import com.gtladd.gtladditions.client.gui.ArcanicAstralInjectionRecipeUI
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.APOCALYPTIC_TORSION_QUANTUM_MATRIX
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.ATOMIC_TRANSMUTATIOON_CORE
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.DIMENSIONALLY_TRANSCENDENT_CHEMICAL_PLANT
@@ -8,6 +10,7 @@ import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.HEART
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.HELIOFLARE_POWER_FORGE
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.SUBATOMIC_TRANSMUTATIOON_CORE
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.SUBSPACE_CORRIDOR_HUB_INDUSTRIAL_ARRAY
+import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ARCANIC_ASTRAL_INJECTION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.EM_RESONANCE_CONVERSION_FIELD
 import com.gtladd.gtladditions.integration.stargate.StargateContent
 import com.gtladd.gtladditions.integration.xei.machineinfo.MachineInfoEmiCategory
@@ -48,6 +51,12 @@ class GTEMIPlugin : EmiPlugin {
 
         MachineInfoEmiCategory.register(registry)
         StructureUpgradeEmiCategory.register(registry)
+        registry.addRecipe(
+            GTEmiRecipe(
+                GTRecipeTypeEmiCategory.CATEGORIES.apply(ARCANIC_ASTRAL_INJECTION),
+                ArcanicAstralInjectionRecipeUI.STARTUP_GAS_ENTRY
+            )
+        )
 
         if (LDLib.isReiLoaded() || LDLib.isJeiLoaded()) return
 

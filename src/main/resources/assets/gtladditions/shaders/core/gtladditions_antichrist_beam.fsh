@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 uniform sampler2D Sampler0;
 uniform float Intensity;

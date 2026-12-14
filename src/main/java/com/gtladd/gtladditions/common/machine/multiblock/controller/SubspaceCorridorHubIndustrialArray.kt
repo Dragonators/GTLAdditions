@@ -40,8 +40,12 @@ open class SubspaceCorridorHubIndustrialArray(holder: IMachineBlockEntity, varar
 
     private var registeredSlots: Array<BlockPos>? = null
 
-    @field:Persisted
-    override var astralArrayCount: Int = 0
+    @field:Persisted(key = "astralArrayCount")
+    private var storedAstralArrayCount: Int = 0
+
+    override val astralArrayCount: Long
+        get() = storedAstralArrayCount.toLong()
+
     private var mam = 0
 
     @Suppress("unused")
@@ -54,7 +58,7 @@ open class SubspaceCorridorHubIndustrialArray(holder: IMachineBlockEntity, varar
         if (offsetTimer % 20 == 0L) mam = formedModuleCount
     }
 
-    fun unlockParadoxical(): Boolean = astralArrayCount == MAX_ASTRAL_ARRAY_COUNT
+    fun unlockParadoxical(): Boolean = storedAstralArrayCount == MAX_ASTRAL_ARRAY_COUNT
 
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = UpkeepRecipeLogic(this, UPKEEP_RECIPE)
 
@@ -71,9 +75,9 @@ open class SubspaceCorridorHubIndustrialArray(holder: IMachineBlockEntity, varar
     }
 
     override fun increaseAstralArrayCount(amount: Int): Int {
-        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - astralArrayCount)
+        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - storedAstralArrayCount)
         if (actualIncrease > 0) {
-            astralArrayCount += actualIncrease
+            storedAstralArrayCount += actualIncrease
         }
         return actualIncrease
     }

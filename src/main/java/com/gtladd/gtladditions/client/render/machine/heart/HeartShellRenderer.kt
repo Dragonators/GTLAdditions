@@ -15,6 +15,7 @@ import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.StructureBlockLighting
 import com.gtladd.gtladditions.client.render.StructureRenderBuffers
 import com.gtladd.gtladditions.client.render.StructureRenderBuffers.GroupedTerrainLayer
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.withPose
 import com.gtladd.gtladditions.common.machine.multiblock.controller.HeartOfTheCosmos
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.HeartBlockLayout
@@ -52,7 +53,6 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL11C
-import org.lwjgl.opengl.GL12C
 import org.lwjgl.opengl.GL13C
 import org.lwjgl.opengl.GL30C
 import org.lwjgl.system.MemoryUtil
@@ -475,38 +475,40 @@ object HeartShellRenderer : PartRenderer<HeartShellRenderer.Overlay> {
     @JvmStatic
     fun onRenderLevelStage(event: RenderLevelStageEvent) {
         if (event.stage != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || entries.isEmpty()) return
-        try {
-            if (lightingState.changed()) releaseGeometry()
-            advanceBuild()
-            if (!ready()) return
-            val camera = event.camera.position
+        RenderUtils.withTerrainState {
+            try {
+                if (lightingState.changed()) releaseGeometry()
+                advanceBuild()
+                if (!ready()) return
+                val camera = event.camera.position
 
-            for (entry in entries.values) {
-                val machine = entry.machine
-                if (entry.blockEntity.isRemoved || !machine.isFormed || entry.blockEntity.level !== Minecraft.getInstance().level) continue
-                val center = HeartBlockLayout.center(machine.pos, machine.frontFacing)
-                if (!event.frustum.isVisible(AABB(center).inflate(RADIUS))) continue
-                val level = checkNotNull(entry.blockEntity.level)
+                for (entry in entries.values) {
+                    val machine = entry.machine
+                    if (entry.blockEntity.isRemoved || !machine.isFormed || entry.blockEntity.level !== Minecraft.getInstance().level) continue
+                    val center = HeartBlockLayout.center(machine.pos, machine.frontFacing)
+                    if (!event.frustum.isVisible(AABB(center).inflate(RADIUS))) continue
+                    val level = checkNotNull(entry.blockEntity.level)
 
-                for (s in 0 until entry.shells) {
-                    val model = shellTransform(machine, entry.angles[s], s, camera.x, camera.y, camera.z)
-                    val normal = Matrix3f(model).normal()
-                    shades[0] = level.getShade(Direction.UP, false)
+                    for (s in 0 until entry.shells) {
+                        val model = shellTransform(machine, entry.angles[s], s, camera.x, camera.y, camera.z)
+                        val normal = Matrix3f(model).normal()
+                        shades[0] = level.getShade(Direction.UP, false)
 
-                    for (b in 0 until NORMALS) {
-                        normal.transform(BINS[b], shadeNormal)
-                        shades[1 + b] = StructureBlockLighting.shade(level, shadeNormal.x, shadeNormal.y, shadeNormal.z)
-                    }
+                        for (b in 0 until NORMALS) {
+                            normal.transform(BINS[b], shadeNormal)
+                            shades[1 + b] = StructureBlockLighting.shade(level, shadeNormal.x, shadeNormal.y, shadeNormal.z)
+                        }
 
-                    event.poseStack.withPose {
-                        last().pose().mul(model)
-                        last().normal().mul(normal)
-                        terrain[s]!!.draw(last(), shades)
+                        event.poseStack.withPose {
+                            last().pose().mul(model)
+                            last().normal().mul(normal)
+                            terrain[s]!!.draw(last(), shades)
+                        }
                     }
                 }
+            } finally {
+                entries.clear()
             }
-        } finally {
-            entries.clear()
         }
     }
 
@@ -654,44 +656,20 @@ object HeartShellRenderer : PartRenderer<HeartShellRenderer.Overlay> {
 
     private fun plateTexture(shells: HeartShellData.Data): Int {
         if (plateTexture >= 0) return plateTexture
-        val previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
-        GlStateManager._activeTexture(GL13C.GL_TEXTURE0)
-        val previousTexture = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
-        val texture = GL11C.glGenTextures()
         val data = MemoryUtil.memCallocFloat(TEXTURE_WIDTH * TEXTURE_HEIGHT * 4)
         try {
             fillPlateTexture(shells, data)
-            GlStateManager._bindTexture(texture)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL12C.GL_TEXTURE_BASE_LEVEL, 0)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL12C.GL_TEXTURE_MAX_LEVEL, 0)
-            RenderUtils.withTightlyPackedPixels {
-                GL11C.glTexImage2D(
-                    GL11C.GL_TEXTURE_2D,
-                    0,
-                    GL30C.GL_RGBA32F,
-                    TEXTURE_WIDTH,
-                    TEXTURE_HEIGHT,
-                    0,
-                    GL11C.GL_RGBA,
-                    GL11C.GL_FLOAT,
-                    data
-                )
-            }
-        } catch (exception: Throwable) {
-            GlStateManager._deleteTexture(texture)
-            throw exception
+            plateTexture = TextureOperations.create2D(
+                TEXTURE_WIDTH,
+                TEXTURE_HEIGHT,
+                GL30C.GL_RGBA32F,
+                type = GL11C.GL_FLOAT,
+                pixels = MemoryUtil.memByteBuffer(data)
+            )
+            return plateTexture
         } finally {
             MemoryUtil.memFree(data)
-            GlStateManager._bindTexture(previousTexture)
-            GlStateManager._activeTexture(previousActive)
         }
-
-        plateTexture = texture
-        return texture
     }
 
     private fun fillPlateTexture(shells: HeartShellData.Data, out: FloatBuffer) {

@@ -80,17 +80,16 @@ public abstract class PatternPreviewWidgetMixin {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void gtladditions$addTierButtons(MultiblockMachineDefinition controllerDefinition, CallbackInfo ci) {
-        if (!(gtladditions$pattern instanceof PatternPreviewPatternAccessor pattern) ||
-                !(pattern.getControllerBase() instanceof IStructureTierMachine machine))
-            return;
-        var layout = machine.getStructureTierTrait().getLayout();
-        gtladditions$shown = new IntRange(0, layout.getMaxTier());
+        if (gtladditions$shown == null) return;
+        var pattern = (PatternPreviewPatternAccessor) gtladditions$pattern;
+        var layout = ((IStructureTierMachine) pattern.getControllerBase()).getStructureTierTrait().getLayout();
+        gtladditions$updateOutputs(layout);
         var widget = (WidgetGroup) (Object) this;
         int y = pattern.getHasModule() ? 90 : 70;
 
         widget.addWidget(new ButtonWidget(138, y, 18, 18, controlTexture(() -> "T:" + gtladditions$shown.getLast()), click -> {
             int tier = gtladditions$shown.getLast();
-            if (click.isShiftClick) tier = layout.getMaxTier();
+            if (click.isShiftClick) tier = layout.getMinTier();
             else tier = tier >= layout.getMaxTier() ? layout.getMinTier() : tier + 1;
             gtladditions$show(layout, tier);
         }).setHoverBorderTexture(1, -1).setHoverTooltips(Component.translatable("gtladditions.structure_tier.preview")));
@@ -108,14 +107,24 @@ public abstract class PatternPreviewWidgetMixin {
     private void gtladditions$show(StructureTierLayout layout, int tier) {
         gtladditions$shown = StructureTierPreview.INSTANCE.shown(layout, tier, gtladditions$upgrade);
         gtladditions$upgradeButton.setHoverTooltips(StructureTierPreview.INSTANCE.upgradeTooltips(layout, gtladditions$shown));
+        gtladditions$updateOutputs(layout);
+        setPage(index, null);
+    }
+
+    @Unique
+    private void gtladditions$updateOutputs(StructureTierLayout layout) {
         var panel = (PreviewPatternPanelAccessor) (Object) ((PreviewControlsAccessor) (Object) previewControls).getPatternPanel();
         panel.setOutputs(StructureTierPreview.INSTANCE.outputs(controllerDefinition, layout, gtladditions$shown));
-        setPage(index, null);
     }
 
     @Inject(method = "setupScene", at = @At("HEAD"))
     private void gtladditions$rememberPattern(@Coerce Object pattern, CallbackInfo ci) {
         gtladditions$pattern = pattern;
+        if (gtladditions$shown == null &&
+                pattern instanceof PatternPreviewPatternAccessor accessor &&
+                accessor.getControllerBase() instanceof IStructureTierMachine machine) {
+            gtladditions$shown = new IntRange(0, machine.getStructureTierTrait().getLayout().getMinTier());
+        }
     }
 
     @ModifyArg(method = "setupScene",

@@ -2,11 +2,13 @@ package com.gtladd.gtladditions.common.machine.multiblock.structure
 
 import com.gtladd.gtladditions.common.data.StructureRenderType
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.AntichristBlockLayout
+import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.ArmillaryBladeBlockLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.CondensationCoreBlockLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.DimensionFocusBlockLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.HeartBlockLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.MatrixEyeBlockLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.MatrixFrameBlockLayout
+import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.OreProcessorDishLayout
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 
@@ -24,6 +26,8 @@ object StructureBlockLayout {
         StructureRenderType.ANTIENTROPY_CONDENSATION -> CondensationCoreBlockLayout.positions(controller, facing, upwardsFacing, flipped)
         StructureRenderType.DIMENSION_FOCUS -> DimensionFocusBlockLayout.positions(controller, facing, flipped)
         StructureRenderType.HEART -> HeartBlockLayout.positions(controller, facing, flipped)
+        StructureRenderType.ARCANIC_ARMILLARY -> ArmillaryBladeBlockLayout.positions(controller, facing, flipped)
+        StructureRenderType.SPACE_ORE_PROCESSOR -> OreProcessorDishLayout.positions(controller, facing, flipped)
     }
 }
 

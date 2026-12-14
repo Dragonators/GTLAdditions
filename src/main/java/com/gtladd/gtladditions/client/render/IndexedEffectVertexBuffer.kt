@@ -1,5 +1,6 @@
 package com.gtladd.gtladditions.client.render
 
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.VertexBuffer
@@ -8,7 +9,7 @@ import org.lwjgl.opengl.GL15C
 import org.lwjgl.system.MemoryUtil
 
 internal class IndexedEffectVertexBuffer : VertexBuffer(Usage.DYNAMIC) {
-    private val elements = GlStateManager._glGenBuffers()
+    private val elements = BufferOperations.create()
     private var uploaded = IntArray(0)
     private var count = 0
     var drawCount = 0
@@ -22,7 +23,7 @@ internal class IndexedEffectVertexBuffer : VertexBuffer(Usage.DYNAMIC) {
             val data = MemoryUtil.memAllocInt(size)
             try {
                 data.put(values, 0, size).flip()
-                GL15C.glBufferData(GL15C.GL_ELEMENT_ARRAY_BUFFER, data, GL15C.GL_STATIC_DRAW)
+                BufferOperations.upload(elements, MemoryUtil.memByteBuffer(data), GL15C.GL_STATIC_DRAW)
             } finally {
                 MemoryUtil.memFree(data)
             }

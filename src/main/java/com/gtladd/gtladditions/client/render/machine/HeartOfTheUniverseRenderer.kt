@@ -3,6 +3,7 @@ package com.gtladd.gtladditions.client.render.machine
 import com.gregtechceu.gtceu.GTCEu
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.client.renderer.machine.WorkableCasingMachineRenderer
+import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHoleRenderProfile
@@ -21,7 +22,7 @@ import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
 class HeartOfTheUniverseRenderer :
     WorkableCasingMachineRenderer(
         GTCEu.id("block/casings/hpca/high_power_casing"),
-        GTCEu.id("block/multiblock/cosmos_simulation")
+        GTLAdditions.id("block/multiblock/heart_of_the_cosmos")
     ) {
 
     @OnlyIn(Dist.CLIENT)

@@ -1,7 +1,7 @@
 ---
 navigation:
   title: 空间缩放仪
-  icon: stone
+  icon: space_scaling_instrument
   parent: machine/controller/multiblock_controller.md
   position: 30
 categories:

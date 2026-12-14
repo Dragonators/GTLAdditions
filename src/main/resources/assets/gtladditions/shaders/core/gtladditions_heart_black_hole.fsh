@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 // CPU-reduced sky angle and 12-second material flow phase.
 uniform vec2 AnimationPhase;
@@ -12,7 +12,6 @@ uniform vec2 BlackHoleRotation;
 uniform float PassMode;
 uniform float VolumeProxyRadius;
 uniform sampler2D RayDeflectionSampler;
-uniform sampler2D RayInverseRadiusSampler;
 uniform sampler2D DiscNoiseSampler;
 uniform sampler2D GalaxySampler;
 uniform sampler2D MaterialSampler;
@@ -29,7 +28,6 @@ out vec4 fragColor;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
-const float DISK_IN = 2.2;
 const float DISK_OUT = 14.0;
 const float SMOOTH_TICK_SECONDS = 0.05;
 const float PROJECTED_SHADOW_RADIUS = 0.07464;
@@ -152,7 +150,7 @@ void main() {
     vec3 traceEntry = CameraPosition + worldRay * max(entryT, 0.0) - Center;
     vec3 traceEye = toModelSpace(traceEntry, right, up, forward) * (DISK_OUT / discRadius);
     vec3 modelRay = normalize(toModelSpace(worldRay, right, up, forward));
-    HeartRayTrace trace = traceHeartRay(traceEye, modelRay, DISK_IN, DISK_OUT);
+    HeartRayTrace trace = traceHeartRay(traceEye, modelRay);
     // Derivative-dependent sky filtering must run before any lane leaves its pixel quad.
     float skyFootprint = max(length(dFdx(trace.escapedDirection)), length(dFdy(trace.escapedDirection)));
     // The material target has fewer pixels; retain the full-resolution noise footprint.

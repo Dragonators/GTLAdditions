@@ -137,18 +137,6 @@ object HeartBlackHoleRenderer {
                     return false
                 }
 
-                if (!HeartBlackHoleBlurRenderer.render(
-                        targets.effect,
-                        targets.maskBlurred,
-                        targets.maskBlurScratch,
-                        downsample,
-                        blur,
-                        inputBounds = rects[index]
-                    )
-                ) {
-                    return false
-                }
-
                 images.bindLayer(index)
                 val pending = PendingHeartComposite(
                     targets,
@@ -296,18 +284,6 @@ object HeartBlackHoleRenderer {
             return null
         }
 
-        if (!HeartBlackHoleBlurRenderer.render(
-                targets.effect,
-                targets.maskBlurred,
-                targets.maskBlurScratch,
-                downsampleShader,
-                blurShader,
-                inputBounds = filterBounds
-            )
-        ) {
-            return null
-        }
-
         if (!HeartBlackHoleBlurRenderer.renderBloom(
                 targets.effect,
                 targets.bloomLevels,
@@ -398,7 +374,7 @@ object HeartBlackHoleRenderer {
             // Each Heart owns a complete material estimate before its full-resolution
             // background pass. Sharing one estimate between overlapping Hearts mixes fog.
             commands.forEach { command ->
-                shader.setSampler("MaterialSampler", 0)
+                shader.setSampler("MaterialSampler", target.colorTextureId)
                 if (!HeartBlackHoleFramebuffer.clearColor(material)) return false
                 if (!render(material, VOLUME_PASS_MATERIAL, command)) return false
                 shader.setSampler("MaterialSampler", material.colorTextureId)

@@ -18,10 +18,10 @@ item_ids:
 
 <Column gap="2" fullWidth={true}>
 
-* Taixu Turbid Array processes Chaos Weaving recipes, serving as a higher-tier replacement for <ItemLink id="gtceu:large_recycler" link={false} />.
+* Taixu Turbid Array processes Chaos Weave recipes, serving as a higher-tier replacement for <ItemLink id="gtceu:large_recycler" link={false} />.
 * The structure can only use one laser hatch.
-* Machine energy use is fixed at 524288 A at the current voltage.
-* Normal mode has a fixed duration of 5 seconds. In cross-recipe mode, final recipe duration is fixed to 1 second and uses an additional 16x total EU.
+* In normal mode, duration is fixed at 5 seconds, and the machine runs at 524288 A at the current voltage.
+* In cross-recipe mode, duration is fixed at 1 second, and total EU consumption is 16 times that of normal mode.
 * The machine has a fixed 128 cross-recipe threads.
 
 </Column>
@@ -35,8 +35,18 @@ item_ids:
 * Each <ItemLink id="gtceu:draconium_nanoswarm" /> provides +0.05 success chance.
 * Each <ItemLink id="gtceu:spacetime_nanoswarm" /> provides +0.1 success chance.
 * Each <ItemLink id="gtceu:eternity_nanoswarm" /> provides +0.2 success chance.
-* When <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> is placed as the slot item, <FluidLink id="gtceu:uu_amplifier" /> and <FluidLink id="gtceu:uu_matter" /> success chances directly become 100%. This slot does not accept <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} />.
+* Placing an <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> in the controller slot sets <FluidLink id="gtceu:uu_amplifier" /> and <FluidLink id="gtceu:uu_matter" /> success chances directly to 100%.
+* Placing a <ItemLink id="gtladditions:compressed_astral_array" /> in the controller slot enables Concurrent Mode while keeping 100% success chances.
 * When extra <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> are embedded, up to 2048 Astral Arrays can be embedded. Each <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} /> counts as 1024, and embedding the first Astral Array enables cross-recipe mode.
+
+</Column>
+
+<Column gap="2" fullWidth={true}>
+
+### Concurrent Mode
+
+* Each process has a fixed duration of 1 second (20 ticks) and consumes 16 times the EU of normal mode.
+* While a process is already running a tag recipe, if additional items of that tag can support at least 1/4 of a single process's parallel limit, another process can start for that recipe.
 
 </Column>
 
@@ -44,8 +54,8 @@ item_ids:
 
 ### Output Unlocks
 
-* At <Color color="#FFFF00">**UXV**</Color> voltage tier, Chaos Weaving recipes additionally attempt to output <FluidLink id="gtceu:uu_amplifier" />.
-* At <Color color="#FF0000">**MAX**</Color> voltage tier, Chaos Weaving recipes additionally attempt to output <FluidLink id="gtceu:uu_matter" />.
+* At <Color color="#FFFF00">**UXV**</Color> voltage tier, Chaos Weave recipes additionally attempt to output <FluidLink id="gtceu:uu_amplifier" />.
+* At <Color color="#FF0000">**MAX**</Color> voltage tier, Chaos Weave recipes additionally attempt to output <FluidLink id="gtceu:uu_matter" />.
 * Final output amount is current parallel multiplied by base output amount.
 
 </Column>

@@ -1,6 +1,6 @@
 package com.gtladd.gtladditions.api.guide
 
-import com.mojang.blaze3d.platform.GlStateManager
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import guideme.document.LytRect
 import guideme.document.block.LytBlock
 import guideme.document.interaction.InteractiveElement
@@ -9,12 +9,10 @@ import guideme.render.GuidePageTexture
 import guideme.render.RenderContext
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.texture.AbstractTexture
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
 import net.minecraft.resources.ResourceLocation
-import org.lwjgl.opengl.GL11C.GL_TEXTURE_2D
-import org.lwjgl.opengl.GL12C.GL_LINEAR_MIPMAP_LINEAR
-import org.lwjgl.opengl.GL12C.GL_TEXTURE_MAX_LEVEL
-import org.lwjgl.opengl.GL12C.GL_TEXTURE_MIN_FILTER
-import org.lwjgl.opengl.GL30C.glGenerateMipmap
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.scilab.forge.jlatexmath.TeXConstants
 import org.scilab.forge.jlatexmath.TeXFormula
 import java.awt.AlphaComposite
@@ -67,21 +65,13 @@ class LytLatex(
         }
     }
 
+    @OnlyIn(Dist.CLIENT)
     private fun enableMipmaps(gpuTexture: AbstractTexture) {
         if (mipmappedTexture === gpuTexture) return
-
-        val maxDimension = maxOf(texture.size.width(), texture.size.height())
-        var levels = 0
-        var dimension = maxDimension
-        while (dimension > 1) {
-            dimension = dimension shr 1
-            levels++
+        // GuideME returns the shared missing sprite when decoding fails.
+        if (gpuTexture !== MissingTextureAtlasSprite.getTexture()) {
+            TextureOperations.enableMipmaps(gpuTexture.id, texture.size.width(), texture.size.height())
         }
-
-        gpuTexture.bind()
-        GlStateManager._texParameter(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels)
-        glGenerateMipmap(GL_TEXTURE_2D)
-        GlStateManager._texParameter(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
         mipmappedTexture = gpuTexture
     }
 

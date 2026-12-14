@@ -1,0 +1,17 @@
+{
+  "vertex": "gtladditions:gtladditions_armillary_gem",
+  "fragment": "gtladditions:gtladditions_armillary_gem",
+  "attributes": ["Position", "FacetNormal", "EdgeDistance", "FacetData"],
+  "samplers": [],
+  "uniforms": [
+    {"name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]},
+    {"name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]},
+    {"name": "Model", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]},
+    {"name": "CameraLocal", "type": "float", "count": 3, "values": [0, 0, 0]},
+    {"name": "Pass", "type": "float", "count": 1, "values": [1]},
+    {"name": "Day", "type": "float", "count": 1, "values": [0]},
+    {"name": "Time", "type": "float", "count": 1, "values": [0]},
+    {"name": "SceneHandMask", "type": "int", "count": 1, "values": [4]},
+    {"name": "SceneHandMaskEnabled", "type": "int", "count": 1, "values": [0]}
+  ]
+}

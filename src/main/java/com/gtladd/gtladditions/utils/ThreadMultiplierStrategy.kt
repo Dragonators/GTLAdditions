@@ -22,7 +22,6 @@ object ThreadMultiplierStrategy {
         AdvancedMultiBlockMachineA.SUPRACHRONAL_ASSEMBLY_LINE to 1,
         MultiBlockMachineA.NANO_CORE to 1,
         AdvancedMultiBlockMachineB.COMPRESSED_FUSION_REACTOR[GTValues.UEV] to 2,
-        MultiBlockMachineA.LARGE_RECYCLER to 2048,
         MultiBlockMachineA.ADVANCED_SPS_CRAFTING to 1,
         MultiBlockMachineA.PETROCHEMICAL_PLANT to 1,
         MultiBlockMachineB.WOOD_DISTILLATION to 1,

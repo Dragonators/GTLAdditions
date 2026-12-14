@@ -5,7 +5,7 @@ import org.gtlcore.gtlcore.common.machine.multiblock.electric.WorkableElectricMu
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 
-import com.gtladd.gtladditions.api.machine.IWirelessThreadModifierParallelMachine;
+import com.gtladd.gtladditions.api.machine.IThreadModifierMachine;
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Implements;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Implements(@Interface(
-                       iface = IWirelessThreadModifierParallelMachine.class,
+                       iface = IThreadModifierMachine.class,
                        prefix = "gtladditions$"))
 @Mixin(WorkableElectricMultipleRecipesMachine.class)
 public abstract class WorkableElectricMultipleRecipesMachineMixin extends WorkableElectricMultiblockMachine {

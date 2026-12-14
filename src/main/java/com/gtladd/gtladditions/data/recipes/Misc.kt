@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix.*
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys
 import com.gregtechceu.gtceu.api.recipe.ResearchRecipeBuilder.StationRecipeBuilder
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
+import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient
 import com.gregtechceu.gtceu.common.data.GCyMRecipeTypes.ALLOY_BLAST_RECIPES
 import com.gregtechceu.gtceu.common.data.GTItems.EMITTER_OpV
 import com.gregtechceu.gtceu.common.data.GTItems.FIELD_GENERATOR_OpV
@@ -16,6 +17,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials.*
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes.*
 import com.gregtechceu.gtceu.data.recipe.CustomTags
 import com.gtladd.gtladditions.GTLAdditions.Companion.id
+import com.gtladd.gtladditions.common.blocks.GTLAddBlocks
 import com.gtladd.gtladditions.common.items.GTLAddItems
 import com.gtladd.gtladditions.common.items.GTLAddItems.BLACK_HOLE_SEED
 import com.gtladd.gtladditions.common.items.GTLAddItems.ETERNITY_DARK_MATTER_FUEL_ROD
@@ -37,6 +39,7 @@ import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_HALKONITE
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_HALKONITE_BASE
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_MATTER
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ANTIENTROPY_CONDENSATION
+import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ARCANIC_ASTRAL_INJECTION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.CHAOTIC_ALCHEMY
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.COMPRESSED_ASTRAL_ARRAY
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack
@@ -44,6 +47,7 @@ import dev.latvian.mods.kubejs.KubeJS
 import net.minecraft.data.recipes.FinishedRecipe
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.world.level.block.Blocks
 import org.gtlcore.gtlcore.api.data.tag.GTLTagPrefix.nanoswarm
 import org.gtlcore.gtlcore.api.machine.multiblock.GTLCleanroomType.LAW_CLEANROOM
@@ -56,6 +60,7 @@ import org.gtlcore.gtlcore.common.data.GTLItems.SUPER_GLUE
 import org.gtlcore.gtlcore.common.data.GTLItems.WORLD_FRAGMENTS_BARNARDA
 import org.gtlcore.gtlcore.common.data.GTLMaterials.*
 import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.*
+import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineA.DOOR_OF_CREATE
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineA.EYE_OF_HARMONY
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineB.COMPRESSED_FUSION_REACTOR
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineB.CREATE_COMPUTATION
@@ -81,6 +86,17 @@ object Misc {
             .outputItems(block, Magmatter)
             .dimension(ResourceLocation("overworld"))
             .EUt(V[14]).duration(5).save(provider)
+        DOOR_OF_CREATE_RECIPES.recipeBuilder(id("stellar_shielding_casing"))
+            .inputItems(GTLAddItems.SHIELDING_MACHINE_CASING, 8)
+            .outputItems(GTLAddItems.STELLAR_SHIELDING_CASING)
+            .dimension(ResourceLocation("overworld"))
+            .EUt(V[14]).duration(5).save(provider)
+        GRAVITATION_SHOCKBURST_RECIPES.recipeBuilder(id("stellar_shielding_casing_broken"))
+            .inputItems(GTLAddItems.STELLAR_SHIELDING_CASING)
+            .inputItems(BLACK_HOLE_SEED, 64)
+            .outputItems(GTLAddItems.STELLAR_SHIELDING_CASING_BROKEN)
+            .EUt(65536L * VA[MAX]).duration(20)
+            .save(provider)
         CREATE_AGGREGATION_RECIPES.recipeBuilder(id("chain_command_block"))
             .inputItems(getItemStack("kubejs:chain_command_block_core"))
             .inputItems(getItemStack("kubejs:command_block_broken"))
@@ -94,6 +110,13 @@ object Misc {
             .outputItems(Blocks.REPEATING_COMMAND_BLOCK.asItem())
             .dimension(KubeJS.id("create")).CWUt(Int.MAX_VALUE / 2)
             .EUt(V[14]).duration(20)
+            .save(provider)
+        CREATE_AGGREGATION_RECIPES.recipeBuilder(id("god_forge_trim_casing"))
+            .inputItems(GTLAddItems.STELLAR_SHIELDING_CASING_BROKEN)
+            .inputItems(getItemStack("kubejs:cosmic_singularity", 64))
+            .outputItems(GTLAddBlocks.GOD_FORGE_TRIM_CASING)
+            .dimension(KubeJS.id("create")).CWUt(Int.MAX_VALUE / 2)
+            .EUt(V[14]).duration(100)
             .save(provider)
         for (i in 1..<5) {
             MAGIC_MANUFACTURER_RECIPES.recipeBuilder(id(String.format("mana_%d", i - 1)))
@@ -144,6 +167,15 @@ object Misc {
             .inputItems(Blocks.REPEATING_COMMAND_BLOCK.asItem(), 64)
             .inputFluids(Miracle.getFluid(576000))
             .duration(600)
+            .save(provider)
+        ARCANIC_ASTRAL_INJECTION.recipeBuilder(id("arcanic_astral_injection"))
+            .inputItems(SizedIngredient.create(Ingredient.of(GTLAddItems.ASTRAL_ARRAY), 1152))
+            .inputItems(DOOR_OF_CREATE, 16)
+            .inputItems(SizedIngredient.create(Ingredient.of(getItem("kubejs:cosmic_singularity")), 128))
+            .inputFluids(MagnetohydrodynamicallyConstrainedStarMatter.getFluid(1576000))
+            .inputFluids(SpaceTime.getFluid(1576000))
+            .outputItems(GTLAddItems.COMPRESSED_ASTRAL_ARRAY)
+            .duration(200)
             .save(provider)
         SUPRACHRONAL_ASSEMBLY_LINE_RECIPES.recipeBuilder(id("suprachronal_data_module"))
             .inputItems(CREATE_COMPUTATION, 4)

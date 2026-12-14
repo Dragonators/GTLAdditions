@@ -153,7 +153,9 @@ fragColor = colour * smoothstep(0.0, 0.4, scene - length(viewPosition));   // �
 ```kotlin
 .features(PartFeature.OWN_HAND_MASK)                 // 构建器上
 val mask = context.handMaskTexture                   // 0：这次绘制没有要丢弃的像素
-shader.setSampler("HandMask", mask)
+// 未绘制手部时，着色器仍有活跃的采样器。借用已加载的方块图集，保持关闭遮罩。
+val texture = if (mask != 0) mask else Minecraft.getInstance().textureManager.getTexture(InventoryMenu.BLOCK_ATLAS).id
+shader.setSampler("HandMask", texture)
 shader.safeGetUniform("HandMaskEnabled").set(if (mask != 0) 1 else 0)
 try {
     // 绘制这些部件

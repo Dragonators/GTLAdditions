@@ -13,6 +13,7 @@ import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
 import com.gtladd.gtladditions.common.machine.multiblock.controller.HeartOfTheCosmos
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.HeartBlockLayout
 import com.mojang.blaze3d.platform.GlStateManager
@@ -25,7 +26,6 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3d
 import org.joml.Vector3f
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL13C
 import org.lwjgl.opengl.GL15C
@@ -231,14 +231,12 @@ object HeartFleetRenderer {
             }
 
             RenderUtils.withSavedRenderState {
-                val arrayBuffer = GL11C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING)
                 RenderSystem.disableCull()
                 HeartHandDepthMask.bind(craft, context.handMaskTexture)
                 HeartHandDepthMask.bind(starkiller, context.handMaskTexture)
                 try {
                     for (part in parts) drawFrame(context, part.payload, plan, assets, craft, starkiller)
                 } finally {
-                    GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, arrayBuffer)
                     craft.getUniform("SceneHandMaskEnabled")?.set(0)
                     starkiller.getUniform("SceneHandMaskEnabled")?.set(0)
                     RenderSystem.enableCull()
@@ -300,9 +298,7 @@ object HeartFleetRenderer {
                 instances.getOrPut(model, ::mutableListOf).add(Matrix4f(study).mul(local))
             }
 
-            val instanceAttributes = HeartFxShaders.craftInstanceAttributes?.takeIf {
-                GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_instanced_arrays
-            }
+            val instanceAttributes = HeartFxShaders.craftInstanceAttributes
             if (instanceAttributes != null) {
                 val data = MemoryUtil.memCallocFloat(instanceCapacity * 32)
                 try {
@@ -319,10 +315,8 @@ object HeartFleetRenderer {
 
                     data.position(0)
                     data.limit(instanceCapacity * 32)
-                    if (instanceBuffer == 0) instanceBuffer = GlStateManager._glGenBuffers()
-                    GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, instanceBuffer)
-                    GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, data, GL15C.GL_STREAM_DRAW)
-                    GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, 0)
+                    if (instanceBuffer == 0) instanceBuffer = BufferOperations.create()
+                    BufferOperations.upload(instanceBuffer, MemoryUtil.memByteBuffer(data), GL15C.GL_STREAM_DRAW)
                     craft.getUniform("Instanced")?.set(1)
 
                     for ((model, matrices) in instances) {

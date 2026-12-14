@@ -1,8 +1,7 @@
 #version 330 core
 #moj_import <gtladditions:heart_layer_bins.glsl>
 #moj_import <gtladditions:matrix_energy_core.glsl>
-uniform sampler2D SceneDepth;
-uniform vec2 SceneViewport;
+#moj_import <gtladditions:effect_depth.glsl>
 
 void main() {
     layer0=vec4(0.0); layer1=vec4(0.0); layer2=vec4(0.0); layer3=vec4(0.0);
@@ -12,7 +11,7 @@ void main() {
     if (sceneHandOccluded(pixel)) discard;
     vec4 material=coreMaterial();
     // The material supplies entry-surface depth; the proxy exit face must not hide the core.
-    if (gl_FragDepth>texelFetch(SceneDepth,ivec2(pixel-SceneViewport),0).r) discard;
+    if (gl_FragDepth>effectDepth(pixel)) discard;
     material.rgb*=material.a;
     if (LayerMode==0) {
         layer0=material;

@@ -4,11 +4,11 @@ import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
-import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic
 import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient
 import com.gtladd.gtladditions.mixin.gtlcore.integration.MachineMonitorEntriesAccessor
+import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import net.minecraft.nbt.ListTag
@@ -68,8 +68,7 @@ class BatchMonitorInputs {
     }
 
     private fun append(rows: ListTag, capability: RecipeCapability<*>, ingredient: Any) {
-        val chance = ChanceLogic.getMaxChancedValue()
-        val content = Content(ingredient, chance, chance, 0, null, null)
+        val content = RecipeCalculationHelper.guaranteedContent(ingredient)
         MachineMonitorEntriesAccessor.invokeAppend(rows, mapOf(capability to listOf(content)), false)
     }
 }

@@ -3,13 +3,13 @@
   "category": "misc",
   "pattern": [
     "AAABCBBDD",
-    "AAABBBDEE",
-    "AAABBDE  ",
-    "FFFBBDE  ",
-    "FFFBCDE  ",
-    "FFFBBDE  ",
-    "AAABBDE  ",
-    "AAABBBDEE",
+    "AEEBBBDFF",
+    "AEGBHDF  ",
+    "IEGBBDF  ",
+    "IEGBCDF  ",
+    "IEGBBDF  ",
+    "AEGBHDF  ",
+    "AEEBBBDFF",
     "AAABCBBDD"
   ],
   "key": {
@@ -26,10 +26,19 @@
       "item": "gtladditions:stargate_shielding_foil"
     },
     "E": {
-      "item": "sgjourney:reaction_chamber"
+      "item": "gtladditions:recursive_reverse_array"
     },
     "F": {
-      "item": "gtladditions:recursive_reverse_array"
+      "item": "sgjourney:reaction_chamber"
+    },
+    "G": {
+      "item": "gtladditions:condensed_stargate_crystal_slurry"
+    },
+    "H": {
+      "item": "sgjourney:reaction_chamber"
+    },
+    "I": {
+      "item": "gtladditions:time_space_distorter"
     }
   },
   "result": {

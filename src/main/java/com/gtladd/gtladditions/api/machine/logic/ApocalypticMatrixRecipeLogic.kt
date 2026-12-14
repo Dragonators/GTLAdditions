@@ -37,15 +37,8 @@ class ApocalypticMatrixRecipeLogic(parallel: ApocalypticWarpQuantumMatrix) : GTL
     override fun checkRecipe(recipe: GTRecipe): Boolean =
         matchRecipe(machine, recipe) && (recipeCheck == null || recipeCheck.test(recipe, machine))
 
-    override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long = ChanceParallelLogic.getMaxParallel(
-        getMachine(),
-        recipe,
-        limit,
-        chanceCaches,
-        recipe.type.chanceFunction,
-        IGTRecipe.of(recipe).euTier,
-        getMachine().tier
-    )
+    override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long =
+        ChanceParallelLogic.getMaxParallel(getMachine(), recipe, limit)
 
     override fun calculateParallels(): ParallelData? {
         val matrix = getMachine()

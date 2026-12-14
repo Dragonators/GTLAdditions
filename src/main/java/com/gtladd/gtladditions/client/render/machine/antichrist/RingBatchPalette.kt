@@ -1,5 +1,6 @@
 package com.gtladd.gtladditions.client.render.machine.antichrist
 
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.renderer.ShaderInstance
 import org.joml.Matrix3f
@@ -32,34 +33,30 @@ class RingBatchPalette : AutoCloseable {
     }
 
     fun upload(instances: List<RingTransparency.Instance>) {
-        val previous = GL15C.glGetInteger(GL31C.GL_UNIFORM_BUFFER_BINDING)
-        try {
-            val batches = (instances.size + instancesPerBatch - 1) / instancesPerBatch
-            while (buffers.size < batches) buffers.add(GlStateManager._glGenBuffers())
+        val batches = (instances.size + instancesPerBatch - 1) / instancesPerBatch
+        while (buffers.size < batches) buffers.add(BufferOperations.create())
 
-            repeat(batches) { batch ->
-                data.clear()
-                val end = minOf(instances.size, (batch + 1) * instancesPerBatch)
+        repeat(batches) { batch ->
+            data.clear()
+            val end = minOf(instances.size, (batch + 1) * instancesPerBatch)
 
-                for (instance in instances.subList(batch * instancesPerBatch, end)) {
-                    // A std140 record is three mat4s and two vec4s (224 bytes).
-                    for (ring in 0..2) {
-                        val matrix = instance.transforms[ring]
-                        putMatrix(matrix)
-                        putMatrix(inverse.set(matrix).invert())
-                        normal.set(matrix).invert().transpose()
-                        putMatrix(normal4.identity().set3x3(normal))
-                        data.put(instance.shades[ring]).put(0f)
-                    }
+            for (instance in instances.subList(batch * instancesPerBatch, end)) {
+                for (ring in 0..2) {
+                    val matrix = instance.transforms[ring]
+                    putMatrix(matrix)
+                    putMatrix(inverse.set(matrix).invert())
+                    normal.set(matrix).invert().transpose()
+                    putMatrix(normal4.identity().set3x3(normal))
+                    data.put(instance.shades[ring]).put(0f)
                 }
-
-                data.flip()
-                GlStateManager._glBindBuffer(GL31C.GL_UNIFORM_BUFFER, buffers[batch])
-                GL15C.glBufferData(GL31C.GL_UNIFORM_BUFFER, capacity.toLong() * RingBatchShaderSources.BYTES_PER_RING, GL15C.GL_STREAM_DRAW)
-                GL15C.glBufferSubData(GL31C.GL_UNIFORM_BUFFER, 0L, data)
             }
-        } finally {
-            GlStateManager._glBindBuffer(GL31C.GL_UNIFORM_BUFFER, previous)
+
+            data.flip()
+            BufferOperations.stream(
+                buffers[batch],
+                capacity.toLong() * RingBatchShaderSources.BYTES_PER_RING,
+                MemoryUtil.memByteBuffer(data)
+            )
         }
     }
 

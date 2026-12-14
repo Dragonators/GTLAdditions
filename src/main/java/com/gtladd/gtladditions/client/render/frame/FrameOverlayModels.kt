@@ -29,7 +29,7 @@ import java.util.IdentityHashMap
 import kotlin.collections.iterator
 import kotlin.math.abs
 
-/** Only a frame overlay completely backed by a stable opaque base can omit its own depth writes. */
+/** Only an overlay completely backed by a stable opaque base can omit its own depth writes. */
 @Mod.EventBusSubscriber(modid = GTLAdditions.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = [Dist.CLIENT])
 object FrameOverlayModels {
     private data class Snapshot(val models: Set<BakedModel>, val blocks: Set<Block>)
@@ -54,7 +54,9 @@ object FrameOverlayModels {
         for ((id, model) in event.models) {
             if (id !is ModelResourceLocation || id.variant == "inventory") continue
             val block = ForgeRegistries.BLOCKS.getValue(ResourceLocation(id.namespace, id.path)) as? MaterialBlock ?: continue
-            if (block.tagPrefix != TagPrefix.frameGt || !staticModel(model)) continue
+            val prefix = block.tagPrefix
+            if (prefix != TagPrefix.frameGt && prefix != TagPrefix.block && prefix != TagPrefix.rawOreBlock) continue
+            if (!staticModel(model)) continue
             if (covered(model, block.defaultBlockState(), masks)) {
                 models.add(model)
                 blocks.add(block)
@@ -62,13 +64,13 @@ object FrameOverlayModels {
         }
 
         snapshot = Snapshot(models, blocks)
-        GTLAdditions.LOGGER.info("Enabled color-only overlays for {} GT frame models", models.size)
+        GTLAdditions.LOGGER.info("Enabled color-only overlays for {} GT frame and material models", models.size)
     }
 
     private fun staticModel(model: BakedModel, depth: Int = 0): Boolean {
         if (depth > 8) return false
         return when {
-            model.javaClass == SimpleBakedModel::class.java -> true
+            model.javaClass == SimpleBakedModel::class.java || model is MaterialOcclusionModels.Model -> true
             model is CompositeModel.Baked ->
                 (model as CompositeModelAccessor).children.values.all { staticModel(it, depth + 1) }
             model is BakedModelWrapperAccessor &&
@@ -84,7 +86,7 @@ object FrameOverlayModels {
         val random = RandomSource.create(42L)
         val layers = model.getRenderTypes(state, random, ModelData.EMPTY)
         if (!layers.contains(RenderType.translucent())) return false
-        val bases = layers.asList().filter { it === RenderType.cutout() || it === RenderType.cutoutMipped() }
+        val bases = layers.asList().filter { it === RenderType.solid() || it === RenderType.cutout() || it === RenderType.cutoutMipped() }
         if (bases.isEmpty()) return false
 
         var found = false
@@ -92,26 +94,20 @@ object FrameOverlayModels {
             val opaque = bases.flatMap { model.getQuads(state, side, random, ModelData.EMPTY, it) }
             for (overlay in model.getQuads(state, side, random, ModelData.EMPTY, RenderType.translucent())) {
                 found = true
-                val front = masks.getOrPut(overlay.sprite.contents()) { mask(overlay.sprite.contents()) }
-                if (opaque.none { base ->
-                        val back = masks.getOrPut(base.sprite.contents()) { mask(base.sprite.contents()) }
-                        back.binaryStable &&
-                            back.width == front.width &&
-                            back.height == front.height &&
-                            sameMapping(base, overlay) &&
-                            front.visible.indices.all { !front.visible[it] || back.opaque[it] }
-                    }
-                ) {
-                    return false
-                }
+                if (opaque.none { backs(it, overlay, masks) }) return false
             }
         }
 
         return found
     }
 
-    private fun sameMapping(base: BakedQuad, overlay: BakedQuad): Boolean {
+    private fun backs(base: BakedQuad, overlay: BakedQuad, masks: MutableMap<SpriteContents, Mask>): Boolean {
         if (base.direction != overlay.direction) return false
+        val back = masks.getOrPut(base.sprite.contents()) { mask(base.sprite.contents()) }
+        // A fully opaque base hides the overlay regardless of its resolution, animation or UV mapping.
+        val front = if (back.allOpaque) null else masks.getOrPut(overlay.sprite.contents()) { mask(overlay.sprite.contents()) }
+        if (front != null && (!back.binaryStable || back.width != front.width || back.height != front.height)) return false
+
         val a = base.vertices
         val b = overlay.vertices
         val sa = a.size / 4
@@ -123,6 +119,7 @@ object FrameOverlayModels {
             val j = (0..3).firstOrNull { j ->
                 (0..2).all { k -> abs(Float.fromBits(a[i * sa + k]) - Float.fromBits(b[j * sb + k])) < 0.00001f }
             } ?: return false
+            if (front == null) continue
 
             val au = (Float.fromBits(a[i * sa + 4]) - base.sprite.u0) / (base.sprite.u1 - base.sprite.u0)
             val av = (Float.fromBits(a[i * sa + 5]) - base.sprite.v0) / (base.sprite.v1 - base.sprite.v0)
@@ -131,10 +128,12 @@ object FrameOverlayModels {
             if (abs(au - bu) > 0.0001f || abs(av - bv) > 0.0001f) return false
         }
 
-        return true
+        return front == null || front.visible.indices.all { !front.visible[it] || back.opaque[it] }
     }
 
-    private class Mask(val width: Int, val height: Int, val visible: BooleanArray, val opaque: BooleanArray, val binaryStable: Boolean)
+    private class Mask(val width: Int, val height: Int, val visible: BooleanArray, val opaque: BooleanArray, val binaryStable: Boolean) {
+        val allOpaque = opaque.all { it }
+    }
 
     private fun mask(sprite: SpriteContents): Mask {
         val width = sprite.width()

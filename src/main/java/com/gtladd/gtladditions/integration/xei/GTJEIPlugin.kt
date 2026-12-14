@@ -1,7 +1,9 @@
 package com.gtladd.gtladditions.integration.xei
 
 import com.gregtechceu.gtceu.integration.jei.recipe.GTRecipeTypeCategory
+import com.gregtechceu.gtceu.integration.jei.recipe.GTRecipeWrapper
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.gui.ArcanicAstralInjectionRecipeUI
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.APOCALYPTIC_TORSION_QUANTUM_MATRIX
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.ATOMIC_TRANSMUTATIOON_CORE
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.DIMENSIONALLY_TRANSCENDENT_CHEMICAL_PLANT
@@ -9,6 +11,7 @@ import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.HEART
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.HELIOFLARE_POWER_FORGE
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.SUBATOMIC_TRANSMUTATIOON_CORE
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.SUBSPACE_CORRIDOR_HUB_INDUSTRIAL_ARRAY
+import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ARCANIC_ASTRAL_INJECTION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.EM_RESONANCE_CONVERSION_FIELD
 import com.gtladd.gtladditions.integration.stargate.StargateContent
 import com.gtladd.gtladditions.integration.xei.machineinfo.MachineInfoJeiCategory
@@ -56,6 +59,10 @@ class GTJEIPlugin : IModPlugin {
         if (LDLib.isReiLoaded() || LDLib.isEmiLoaded()) return
         MachineInfoJeiCategory.registerRecipes(registration)
         StructureUpgradeJeiCategory.registerRecipes(registration)
+        registration.addRecipes(
+            GTRecipeTypeCategory.TYPES.apply(ARCANIC_ASTRAL_INJECTION),
+            listOf(GTRecipeWrapper(ArcanicAstralInjectionRecipeUI.STARTUP_GAS_ENTRY))
+        )
     }
 
     override fun registerRecipeCatalysts(registration: IRecipeCatalystRegistration) {

@@ -18,7 +18,7 @@ item_ids:
 
 <Column gap="2" fullWidth={true}>
 
-* The Exotic Chemical Complex processes Large Chemical Reactor recipes. Tier 3 unlocks Deep Chemical Distortion recipes.
+* The Exotic Chemical Complex processes Large Chemical Reactor recipes. Tier 3 unlocks Deep Chemical Distortion and PCB Factory recipes.
 * It draws power directly from the wireless energy network.
 * The structure requires a maintenance hatch and can install <ItemLink id="gtladditions:thread_modifier_hatch" />, located on the left and right sides of the controller.
 * Input and output hatches can replace <ItemLink id="gtladditions:nanochip_casing" link={false} /> in their respective regions.
@@ -36,7 +36,7 @@ The Exotic Chemical Complex has 3 structure tiers.
 | --- | --- | --- | --- |
 | 1 | Synthesis Nexus only | Standard parallel | EU/t 1.0, duration 1.0 |
 | 2 | Unlocks 12 outer process units | Independent parallel per unit; by default only <Color color="#00AAAA">**UV**</Color> and higher recipes count | EU/t 0.8, duration 0.6 |
-| 3 | Unlocks Deep Chemical Distortion recipes | Unlocks infinite parallel; outer units support manual limits | EU/t 0.8, duration 0.6 |
+| 3 | Unlocks Deep Chemical Distortion and PCB Factory recipes | Unlocks infinite parallel; outer units support manual limits | EU/t 0.8, duration 0.6 |
 
 </Column>
 
@@ -85,7 +85,7 @@ The Exotic Chemical Complex has 3 structure tiers.
 
 ### Recipe Types and Time Space Distortion
 
-* Tiers 1 and 2 are limited to Large Chemical Reactor recipes. Tier 3 adds the option for Deep Chemical Distortion recipes.
+* Tiers 1 and 2 are limited to Large Chemical Reactor recipes. Tier 3 adds options for Deep Chemical Distortion and PCB Factory recipes.
 * The <ItemLink id="gtceu:me_recipe_pattern_buffer" /> installed on a unit hatch generates integrated patterns for that unit's active recipe type, refreshing automatically after a mode or structure tier change.
 * Use a <ItemLink id="gtladditions:suprachronal_data_module" link={false} /> to bind a <ItemLink id="gtladditions:time_space_distorter" />. Tier 3 Distortion units can gain a 1.3×–3.2× boost to item and fluid outputs.
 * Each batch is calculated from the parallels that actually started, with a fixed material cost of 0.1× the Distorter's base material cost.

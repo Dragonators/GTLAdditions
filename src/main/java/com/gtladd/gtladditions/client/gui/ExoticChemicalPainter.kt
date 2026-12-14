@@ -75,6 +75,18 @@ object ExoticChemicalPainter {
     private const val GLASS_TINT = 0x6B0A1314
     private const val BLUEPRINT_TINT = 0xFF6AD4C2.toInt()
 
+    // Same order as ExoticChemicalRecipeMode.
+    enum class Mode(
+        val accent: Int,
+        val soft: Int,
+        val border: Int,
+        val text: Int
+    ) {
+        LARGE_CHEMICAL(ACCENT, ACCENT_SOFT, ACCENT_BORDER, ACCENT_TEXT),
+        DISTORT(DISTORT_ACCENT, DISTORT_SOFT, DISTORT_ACCENT, DISTORT_TEXT),
+        PCB_FACTORY(0xFF5CA8FF.toInt(), 0xFF162B45.toInt(), 0xFF5CA8FF.toInt(), 0xFFB8DBFF.toInt())
+    }
+
     enum class State(
         val main: Int,
         val bar: Int,

@@ -4,6 +4,7 @@ import com.gregtechceu.gtceu.GTCEu
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine
 import com.gregtechceu.gtceu.client.renderer.machine.WorkableCasingMachineRenderer
+import com.gtladd.gtladditions.GTLAdditions
 import com.gtladd.gtladditions.client.render.machine.rrf.RrfEffectKind
 import com.gtladd.gtladditions.client.render.machine.rrf.RrfEffectRenderer
 import com.mojang.blaze3d.vertex.PoseStack
@@ -18,7 +19,7 @@ import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
 class RecursiveReverseRenderer(private val kind: RrfEffectKind) :
     WorkableCasingMachineRenderer(
         GTLCore.id(if (kind == RrfEffectKind.ARRAY) "block/create_casing" else "block/casings/dimension_injection_casing"),
-        GTCEu.id(if (kind == RrfEffectKind.ARRAY) "block/multiblock/top/cosmos_simulation" else "block/multiblock/fusion_reactor")
+        if (kind == RrfEffectKind.ARRAY) GTLAdditions.id("block/multiblock/recursive_reverse_array") else GTCEu.id("block/multiblock/fusion_reactor")
     ) {
     override fun render(
         blockEntity: BlockEntity,

@@ -55,6 +55,7 @@ categories:
 ## <Color color="#FF0000">**MAX**</Color>
 
 * [Arcanic Astrograph](arcanic_astrograph.md)
+* [Arcanic Armillary](arcanic_armillary.md)
 * [Recursive Reverse Array](recursive_reverse_array.md)
 * [Space Infinity Integrated Ore Processor](space_infinity_integrated_ore_processor.md)
 * [Apocalyptic Quantum Warp Matrix](apocalyptic_quantum_warp_matrix.md)

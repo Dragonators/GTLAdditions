@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 
 // Adapted from GTNH GoodGenerator antimatter.vert.glsl (LGPL-3.0).
 // Provenance: models/effect/condensation/ASSET-SOURCES.txt.

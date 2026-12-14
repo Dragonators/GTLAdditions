@@ -88,10 +88,10 @@ item_ids:
 
 只有通过星门虫洞进入下列维度时，传送才会被允许；直接跨维度传送会被退回主世界。目标维度的星门结构会在 <ItemLink id="sgjourney:pegasus_dhd" link={false} /> 前方展示对应的神器。
 
-* <Color color="#FFAA00">Abydos</Color>：地址 `-26-6-14-31-11-29-`，取得 <ItemLink id="avaritia:neutron_ring" link={false} />。
-* <Color color="#55FF55">Chulak</Color>：地址 `-8-1-22-14-36-19-`，取得 <ItemLink id="avaritia:infinity_umbrella" link={false} />。
-* <Color color="#555555">Cavum Tenebrae</Color>：地址 `-18-7-3-36-25-15-`，取得 <ItemLink id="avaritia:infinity_ring" link={false} />。
-* <Color color="#55FFFF">Lantea</Color>：地址 `-18-20-1-15-14-7-19-`，取得 <ItemLink id="sgjourney:universe_stargate" link={false} />。
+* <Color color="#FFAA00">Abydos</Color>：地址 `-26-6-14-31-11-29-0-`，取得 <ItemLink id="avaritia:neutron_ring" link={false} />。
+* <Color color="#55FF55">Chulak</Color>：地址 `-8-1-22-14-36-19-0-`，取得 <ItemLink id="avaritia:infinity_umbrella" link={false} />。
+* <Color color="#555555">Cavum Tenebrae</Color>：地址 `-18-7-3-36-25-15-0-`，取得 <ItemLink id="avaritia:infinity_ring" link={false} />。
+* <Color color="#55FFFF">Lantea</Color>：地址 `-18-20-1-15-14-7-19-0-`，取得 <ItemLink id="sgjourney:universe_stargate" link={false} />。
 
 </Column>
 

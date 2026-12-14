@@ -35,6 +35,7 @@ import com.gtladd.gtladditions.common.material.GTLAddMaterial.CREON
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.MELLION
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PHONON_MEDIUM
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_HALKONITE
+import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_MATTER
 import com.hepdd.gtmthings.data.CreativeMachines.CREATIVE_ENERGY_INPUT_HATCH
 import com.hepdd.gtmthings.data.CreativeMachines.CREATIVE_LASER_INPUT_HATCH
 import com.hepdd.gtmthings.data.CustomMachines.HUGE_INPUT_DUAL_HATCH
@@ -400,6 +401,35 @@ object NewMultiBlockMachineController {
                 b!!.researchStack(EYE_OF_HARMONY.asStack())
                     .dataStack(TOOL_DATA_MODULE.asStack())
                     .EUt(VA[MAX]).CWUt(131072)
+            }
+            .save(provider)
+        SUPRACHRONAL_ASSEMBLY_LINE_RECIPES.recipeBuilder(id("arcanic_armillary"))
+            .inputItems(MultiBlockMachine.ARCANIC_ASTROGRAPH, 64)
+            .inputItems(GTLAddItems.COMPRESSED_ASTRAL_ARRAY, 64)
+            .inputItems(THREAD_MODIFIER_HATCH, 16)
+            .inputItems(GTLAddMachines.Wireless_Energy_Network_INPUT_Terminal, 16)
+            .inputItems(GTLAddMachines.INFINITY_INPUT_DUAL_HATCH, 16)
+            .inputItems(GTLAddItems.CREATE_DATA, 16)
+            .inputItems(GTLAddItems.SUPRACHRONAL_DATA_MODULE, 64)
+            .inputItems(GTLAddBlocks.CENTRAL_GRAVITON_FLOW_REGULATOR, 64)
+            .inputItems(GTLAddBlocks.SPATIALLY_TRANSCENDENT_GRAVITATIONAL_LENS, 64)
+            .inputItems(PHONON_CONDUIT, 64)
+            .inputItems(SUPER_DENSE_MAGMATTER_PLATE, 64)
+            .inputItems(RELATIVISTIC_HEAT_CAPACITOR, 256)
+            .inputItems(pipeHugeFluid, TranscendentMetal, 64)
+            .inputItems(wireGtHex, Eternity, 64)
+            .inputItems(rodLong, MagnetohydrodynamicallyConstrainedStarMatter, 256)
+            .inputItems(nanoswarm, Cosmic, 64)
+            .inputFluids(MagnetohydrodynamicallyConstrainedStarMatter.getFluid(1440000000L))
+            .inputFluids(PHONON_MEDIUM.getFluid(576000000L))
+            .inputFluids(Cosmic.getFluid(655360000L))
+            .inputFluids(PROTO_MATTER.getFluid(10000000000L))
+            .outputItems(MultiBlockMachine.ARCANIC_ARMILLARY)
+            .duration(1152000).EUt(1048576L * VA[MAX])
+            .stationResearch { b: StationRecipeBuilder? ->
+                b!!.researchStack(GTLAddItems.COMPRESSED_ASTRAL_ARRAY.asStack())
+                    .dataStack(TOOL_DATA_MODULE.asStack())
+                    .EUt(VA[MAX]).CWUt(67108864, Int.MAX_VALUE)
             }
             .save(provider)
         SUPRACHRONAL_ASSEMBLY_LINE_RECIPES.recipeBuilder(id("astral_convergence_nexus"))

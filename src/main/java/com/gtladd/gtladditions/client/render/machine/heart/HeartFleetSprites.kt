@@ -1,8 +1,8 @@
 package com.gtladd.gtladditions.client.render.machine.heart
 
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL15C
 import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
@@ -37,8 +37,7 @@ internal class HeartFleetSprites : AutoCloseable {
         val elements = selections.getOrPut(selected) {
             val count = selected.cardinality() * 6
             val data = MemoryUtil.memAllocInt(count)
-            val previous = GL11C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING)
-            val buffer = GlStateManager._glGenBuffers()
+            val buffer = BufferOperations.create()
             try {
                 var q = selected.nextSetBit(0)
 
@@ -49,14 +48,12 @@ internal class HeartFleetSprites : AutoCloseable {
                 }
 
                 data.flip()
-                GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, buffer)
-                GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, data, GL15C.GL_STATIC_DRAW)
+                BufferOperations.upload(buffer, MemoryUtil.memByteBuffer(data), GL15C.GL_STATIC_DRAW)
                 Elements(buffer, count)
             } catch (error: Throwable) {
                 GlStateManager._glDeleteBuffers(buffer)
                 throw error
             } finally {
-                GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, previous)
                 MemoryUtil.memFree(data)
             }
         }

@@ -6,7 +6,6 @@ import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType
 import com.gregtechceu.gtceu.api.recipe.content.ContentModifier
-import com.gregtechceu.gtceu.common.data.GTRecipeTypes.LARGE_CHEMICAL_RECIPES
 import com.gtladd.gtladditions.api.machine.logic.GTLAddMultipleWirelessRecipesLogic
 import com.gtladd.gtladditions.api.machine.trait.IWirelessNetworkEnergyHandler
 import com.gtladd.gtladditions.api.recipe.WirelessGTRecipe
@@ -16,6 +15,7 @@ import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.lowdragmc.lowdraglib.syncdata.accessor.IManagedAccessor
 import it.unimi.dsi.fastutil.longs.LongBooleanPair
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.Tag
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
@@ -32,10 +32,13 @@ internal class ExoticChemicalUnitLogic(
         private set
     var limitAll: Boolean = false
     var customLimit: Long = Long.MAX_VALUE
-    private var distortRecipes = false
+    private var selectedMode: ExoticChemicalRecipeMode = ExoticChemicalRecipeMode.LARGE_CHEMICAL
+
+    val recipeMode: ExoticChemicalRecipeMode
+        get() = if (coordinator.host.structureTier >= 3) selectedMode else ExoticChemicalRecipeMode.LARGE_CHEMICAL
 
     val recipeType: GTRecipeType
-        get() = if (coordinator.host.structureTier >= 3 && distortRecipes) DISTORT_RECIPES else LARGE_CHEMICAL_RECIPES
+        get() = recipeMode.recipeType
 
     val parallelLimit: Long
         get() = if (coordinator.host.structureTier >= 3) customLimit else minOf(customLimit, coordinator.capacity)
@@ -149,12 +152,7 @@ internal class ExoticChemicalUnitLogic(
             euMultiplier,
             ::getWirelessRecipeEut,
             onStarted = { _, count -> startedParallels?.add(count) }
-        )
-
-        if (!RecipeCalculationHelper.hasOutputs(itemOutputs, fluidOutputs)) {
-            if (recipeStatus == null || recipeStatus.isSuccess) RecipeResult.of(unitMachine, RecipeResult.FAIL_FIND)
-            return null
-        }
+        ) ?: return null
 
         if (startedParallels != null) {
             val multiplier = coordinator.host.resolveTSD()
@@ -185,10 +183,10 @@ internal class ExoticChemicalUnitLogic(
         if (enabled && currentRecipe == null) isWorkingEnabled = false
     }
 
-    fun setDistortRecipes(enabled: Boolean) {
-        if (distortRecipes == enabled) return
+    fun setRecipeMode(mode: ExoticChemicalRecipeMode) {
+        if (selectedMode == mode) return
 
-        distortRecipes = enabled
+        selectedMode = mode
         unitMachine.clearRecipeCache()
         if (isIdle) updateTickSubscription()
     }
@@ -199,7 +197,7 @@ internal class ExoticChemicalUnitLogic(
 
     fun save(): CompoundTag = CompoundTag().apply {
         putInt("id", this@ExoticChemicalUnitLogic.id)
-        putBoolean("distortRecipes", distortRecipes)
+        putByte("recipeMode", selectedMode.ordinal.toByte())
         putBoolean("suspendAfterFinish", suspendAfterFinish)
         putBoolean("limitAll", limitAll)
         putLong("customLimit", customLimit)
@@ -214,7 +212,13 @@ internal class ExoticChemicalUnitLogic(
     }
 
     fun load(tag: CompoundTag) {
-        distortRecipes = tag.getBoolean("distortRecipes")
+        selectedMode = if (tag.contains("recipeMode", Tag.TAG_ANY_NUMERIC.toInt())) {
+            ExoticChemicalRecipeMode.of(tag.getByte("recipeMode").toInt())
+        } else if (tag.getBoolean("distortRecipes")) {
+            ExoticChemicalRecipeMode.DISTORT
+        } else {
+            ExoticChemicalRecipeMode.LARGE_CHEMICAL
+        }
         suspendAfterFinish = tag.getBoolean("suspendAfterFinish")
         limitAll = tag.getBoolean("limitAll")
         customLimit = tag.getLong("customLimit")

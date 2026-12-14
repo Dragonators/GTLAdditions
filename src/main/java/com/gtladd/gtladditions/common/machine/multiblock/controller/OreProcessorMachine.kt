@@ -36,6 +36,8 @@ class OreProcessorMachine(holder: IMachineBlockEntity) : GTLAddWorkableElectricM
 
     override fun getRecipeLogic(): OreProcessorRecipeLogic = super.getRecipeLogic() as OreProcessorRecipeLogic
 
+    override fun supportsConcurrentMode(): Boolean = false
+
     override fun getMaxParallel(): Int = Int.MAX_VALUE
 
     private fun modifyRecipe(recipe: GTRecipe): GTRecipe = OreProcessorRecipeHelper.copyForOreProcessor(

@@ -1,5 +1,6 @@
 package com.gtladd.gtladditions.client.render.machine.heart
 
+import com.gtladd.gtladditions.client.render.gl.BufferOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferUploader
@@ -7,8 +8,6 @@ import com.mojang.blaze3d.vertex.VertexFormat
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.api.distmarker.OnlyIn
-import org.lwjgl.opengl.ARBInstancedArrays
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.opengl.GL15C
 import org.lwjgl.opengl.GL20C
@@ -35,11 +34,7 @@ class HeartMesh private constructor(
     private fun clearInstances() {
         val attributes = instanceAttributes ?: return
         for (i in attributes) {
-            if (GL.getCapabilities().OpenGL33) {
-                GL33C.glVertexAttribDivisor(i, 0)
-            } else {
-                ARBInstancedArrays.glVertexAttribDivisorARB(i, 0)
-            }
+            GL33C.glVertexAttribDivisor(i, 0)
             GL20C.glDisableVertexAttribArray(i)
         }
 
@@ -49,11 +44,28 @@ class HeartMesh private constructor(
     /** Expects the shader already applied. */
     fun drawRange(first: Int = 0, count: Int = indexCount) {
         if (count <= 0) return
+        withBoundMesh {
+            GL11C.glDrawElements(primitive, count, GL11C.GL_UNSIGNED_INT, first.toLong() * 4)
+        }
+    }
+
+    /** Instance data comes from gl_InstanceID, with no per-instance vertex attributes. */
+    fun drawInstanced(instanceCount: Int) {
+        if (instanceCount <= 0) return
+        withBoundMesh {
+            GL31C.glDrawElementsInstanced(primitive, indexCount, GL11C.GL_UNSIGNED_INT, 0L, instanceCount)
+        }
+    }
+
+    private inline fun withBoundMesh(draw: () -> Unit) {
         BufferUploader.invalidate()
         GlStateManager._glBindVertexArray(vao)
-        clearInstances()
-        GL11C.glDrawElements(primitive, count, GL11C.GL_UNSIGNED_INT, first.toLong() * 4)
-        GlStateManager._glBindVertexArray(0)
+        try {
+            clearInstances()
+            draw()
+        } finally {
+            GlStateManager._glBindVertexArray(0)
+        }
     }
 
     /** [elements] stays owned by the caller. */
@@ -85,11 +97,7 @@ class HeartMesh private constructor(
                     for (i in 0..7) {
                         GL20C.glEnableVertexAttribArray(attributes[i])
                         GL20C.glVertexAttribPointer(attributes[i], 4, GL11C.GL_FLOAT, false, 128, offset.toLong() + i * 16)
-                        if (GL.getCapabilities().OpenGL33) {
-                            GL33C.glVertexAttribDivisor(attributes[i], 1)
-                        } else {
-                            ARBInstancedArrays.glVertexAttribDivisorARB(attributes[i], 1)
-                        }
+                        GL33C.glVertexAttribDivisor(attributes[i], 1)
                     }
 
                     instanceSource = instances
@@ -106,15 +114,7 @@ class HeartMesh private constructor(
         }
     }
 
-    fun updateVertices(vertices: ByteBuffer) {
-        val previous = GL11C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING)
-        try {
-            GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, vbo)
-            GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, vertices, GL15C.GL_STREAM_DRAW)
-        } finally {
-            GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, previous)
-        }
-    }
+    fun updateVertices(vertices: ByteBuffer) = BufferOperations.upload(vbo, vertices, GL15C.GL_STREAM_DRAW)
 
     fun draw(shader: ShaderInstance) {
         shader.apply()
@@ -162,18 +162,16 @@ class HeartMesh private constructor(
             val previousVao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING)
             val previousArray = GL11C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING)
             val vao = GlStateManager._glGenVertexArrays()
-            val vbo = GlStateManager._glGenBuffers()
-            val ebo = GlStateManager._glGenBuffers()
+            val vbo = BufferOperations.create()
+            val ebo = BufferOperations.create()
             try {
                 BufferUploader.invalidate()
                 GlStateManager._glBindVertexArray(vao)
+                BufferOperations.upload(vbo, vertices, GL15C.GL_STATIC_DRAW)
+                BufferOperations.upload(ebo, indices, GL15C.GL_STATIC_DRAW)
                 GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, vbo)
-                GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, vertices, GL15C.GL_STATIC_DRAW)
                 format.setupBufferState()
                 GlStateManager._glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, ebo)
-                GL15C.glBufferData(GL15C.GL_ELEMENT_ARRAY_BUFFER, indices, GL15C.GL_STATIC_DRAW)
-                GlStateManager._glBindVertexArray(0)
-                GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, 0)
                 return HeartMesh(vao, vbo, ebo, indexCount, primitive)
             } catch (error: Throwable) {
                 GlStateManager._glBindVertexArray(0)

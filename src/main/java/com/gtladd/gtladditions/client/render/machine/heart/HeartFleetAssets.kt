@@ -2,9 +2,9 @@ package com.gtladd.gtladditions.client.render.machine.heart
 
 import com.google.common.collect.ImmutableMap
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.platform.NativeImage
-import com.mojang.blaze3d.platform.TextureUtil
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.VertexFormat
@@ -16,9 +16,6 @@ import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.api.distmarker.OnlyIn
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL11C
-import org.lwjgl.opengl.GL12C
-import org.lwjgl.opengl.GL13C
-import org.lwjgl.opengl.GL30C
 import org.lwjgl.system.MemoryUtil
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
@@ -384,30 +381,6 @@ object HeartFleetAssets {
         }
     }
 
-    private fun texture(image: NativeImage, repeat: Boolean): Int {
-        val previousActive = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE)
-        GlStateManager._activeTexture(GL13C.GL_TEXTURE0)
-        val previous = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D)
-        val id = TextureUtil.generateTextureId()
-        try {
-            TextureUtil.prepareImage(id, 0, image.width, image.height)
-            image.upload(0, 0, 0, 0, 0, image.width, image.height, false, false, false, false)
-            GlStateManager._bindTexture(id)
-            // prepareImage limits the texture to level 0; lift that before generating the chain.
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL12C.GL_TEXTURE_MAX_LEVEL, 1000)
-            GL11C.glTexParameterf(GL11C.GL_TEXTURE_2D, GL12C.GL_TEXTURE_MAX_LOD, 1000f)
-            GL30C.glGenerateMipmap(GL11C.GL_TEXTURE_2D)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR_MIPMAP_LINEAR)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, if (repeat) GL11C.GL_REPEAT else GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, if (repeat) GL11C.GL_REPEAT else GL12C.GL_CLAMP_TO_EDGE)
-            return id
-        } catch (error: Throwable) {
-            GlStateManager._deleteTexture(id)
-            throw error
-        } finally {
-            GlStateManager._bindTexture(previous)
-            GlStateManager._activeTexture(previousActive)
-        }
-    }
+    private fun texture(image: NativeImage, repeat: Boolean): Int =
+        TextureOperations.uploadImage(image, repeat, GL11C.GL_LINEAR_MIPMAP_LINEAR)
 }

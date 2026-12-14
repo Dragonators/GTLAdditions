@@ -35,6 +35,8 @@ class SubspaceCorridorHubIndustrialArrayModuleBase(holder: IMachineBlockEntity) 
 
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = SubspaceCorridorHubIndustrialArrayModuleBaseLogic(this)
 
+    override fun supportsConcurrentMode(): Boolean = false
+
     override fun addDisplayText(textList: MutableList<Component?>) {
         super.addDisplayText(textList)
         if (!this.isFormed) return

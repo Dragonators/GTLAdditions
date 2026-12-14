@@ -35,9 +35,7 @@ class AstralArrayCompressionTrait(
         val batches = compressionAstralArrayCount / IAstralArrayInteractionMachine.COMPRESSED_ASTRAL_ARRAY_EQUIVALENT
         if (batches <= 0) return
 
-        val outputs = calculateCompressionOutputs(batches)
-        outputCompressedAstralArrays(outputs)
-
+        outputCompressedAstralArrays(calculateCompressionOutputs(batches))
         compressionAstralArrayCount -= batches * IAstralArrayInteractionMachine.COMPRESSED_ASTRAL_ARRAY_EQUIVALENT
     }
 
@@ -60,7 +58,7 @@ class AstralArrayCompressionTrait(
         }
     }
 
-    private fun calculateCompressionOutputs(batches: Long): Long {
+    fun calculateCompressionOutputs(batches: Long): Long {
         val expectedOutputs = batches * compressedAstralArrayOutputChance
         val guaranteedOutputs = floor(expectedOutputs).toLong()
         val extraChance = expectedOutputs - guaranteedOutputs
@@ -80,6 +78,7 @@ class AstralArrayCompressionTrait(
         return Vec3.atLowerCornerOf(machine.pos).add(offset)
     }
 
+    /** 0.3 + 0.7 * clamp(count / 42432, 0, 1)^1.5. */
     val compressedAstralArrayOutputChance: Double
         get() {
             val astralArrayCount = getMachine().astralArrayCount
@@ -96,8 +95,8 @@ class AstralArrayCompressionTrait(
     override fun getFieldHolder(): ManagedFieldHolder = MANAGED_FIELD_HOLDER
 
     companion object {
-        // First embedded array count that makes the existing parallel formula reach Int.MAX_VALUE.
-        private const val MAX_CHANCE_ASTRAL_ARRAY_COUNT = 42441
+        // First embedded array count where standalone parallel reaches Int.MAX_VALUE.
+        private const val MAX_CHANCE_ASTRAL_ARRAY_COUNT = 42432L
         private const val COMPRESSION_FRONT_OFFSET = 16.0
         private const val COMPRESSION_AREA_RADIUS = 11.5
         private const val BASE_COMPRESSION_OUTPUT_CHANCE = 0.3

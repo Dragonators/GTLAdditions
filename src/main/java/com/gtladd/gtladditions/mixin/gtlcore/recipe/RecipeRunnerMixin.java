@@ -42,12 +42,14 @@ public abstract class RecipeRunnerMixin {
             for (MEPatternRecipeHandlePart part : parts) {
                 if (!gtladditions$isSuperPattern(part)) continue;
                 triedSuper = true;
+                int cp = gtlcore$checkpoint();
                 var slot = part.handleRecipe(recipe, recipeContent, simulated, strategy.cacheToMEInternal);
                 if (slot != -1) {
                     if (slot == -2) machine.tryAddAndActiveRhp(recipe, part);
                     else machine.tryAddAndActiveMERhp(part, recipe, slot);
                     return true;
                 }
+                gtlcore$rollback(cp);
             }
         }
 
@@ -57,6 +59,7 @@ public abstract class RecipeRunnerMixin {
 
             if (handler instanceof MEPatternRecipeHandlePart cachedMEPart) {
                 if (triedSuper && gtladditions$isSuperPattern(cachedMEPart)) continue;
+                int cp = gtlcore$checkpoint();
                 var slot = cachedMEPart.handleRecipe(recipe, recipeContent, simulated, strategy.cacheToMEInternal);
                 if (slot != -1) {
                     if (simulated && strategy.cacheToHandlePartMap) {
@@ -65,7 +68,9 @@ public abstract class RecipeRunnerMixin {
                     }
                     return true;
                 }
+                gtlcore$rollback(cp);
             } else if (handler instanceof RecipeHandlePart cachedNormalPart) {
+                int cp = gtlcore$checkpoint();
                 var result = cachedNormalPart.handleRecipe(IO.IN, recipe, recipeContent, simulated);
                 if (result.isEmpty()) {
                     if (simulated && strategy.cacheToHandlePartMap) {
@@ -73,6 +78,7 @@ public abstract class RecipeRunnerMixin {
                     }
                     return true;
                 }
+                gtlcore$rollback(cp);
             }
         }
 
@@ -81,6 +87,7 @@ public abstract class RecipeRunnerMixin {
         // Priority 2: Try uncached ME Pattern parts
         for (var part : machine.getMEPatternRecipeHandleParts()) {
             if (cachedHandlers.contains(part) || triedSuper && gtladditions$isSuperPattern(part)) continue;
+            int cp = gtlcore$checkpoint();
             var slot = part.handleRecipe(recipe, recipeContent, simulated, strategy.cacheToMEInternal);
             if (slot >= 0) {
                 if (simulated && strategy.cacheToHandlePartMap) {
@@ -88,11 +95,13 @@ public abstract class RecipeRunnerMixin {
                 }
                 return true;
             }
+            gtlcore$rollback(cp);
         }
 
         // Priority 3: Try uncached normal parts
         for (var part : machine.getNormalRecipeHandlePart(IO.IN)) {
             if (cachedHandlers.contains(part)) continue;
+            int cp = gtlcore$checkpoint();
             var result = part.handleRecipe(IO.IN, recipe, recipeContent, simulated);
             if (result.isEmpty()) {
                 if (simulated && strategy.cacheToHandlePartMap) {
@@ -100,6 +109,7 @@ public abstract class RecipeRunnerMixin {
                 }
                 return true;
             }
+            gtlcore$rollback(cp);
         }
 
         return false;
@@ -121,12 +131,14 @@ public abstract class RecipeRunnerMixin {
             for (MEPatternRecipeHandlePart part : parts) {
                 if (!gtladditions$isSuperPattern(part)) continue;
                 triedSuper = true;
+                int cp = gtlcore$checkpoint();
                 var slot = part.handleRecipe(recipe, recipeContent, simulated, strategy.cacheToMEInternal);
                 if (slot != -1) {
                     if (slot == -2) machine.tryAddAndActiveRhp(recipe, part);
                     else machine.tryAddAndActiveMERhp(part, recipe, slot);
                     return true;
                 }
+                gtlcore$rollback(cp);
             }
         }
 
@@ -139,6 +151,7 @@ public abstract class RecipeRunnerMixin {
 
             if (handler instanceof MEPatternRecipeHandlePart cachedMEPart) {
                 if (triedSuper && gtladditions$isSuperPattern(cachedMEPart)) continue;
+                int cp = gtlcore$checkpoint();
                 var slot = cachedMEPart.handleRecipe(recipe, recipeContent, simulated, strategy.cacheToMEInternal);
                 if (slot != -1) {
                     if (simulated && strategy.cacheToHandlePartMap) {
@@ -147,7 +160,9 @@ public abstract class RecipeRunnerMixin {
                     }
                     return true;
                 }
+                gtlcore$rollback(cp);
             } else if (handler instanceof RecipeHandlePart cachedNormalPart) {
+                int cp = gtlcore$checkpoint();
                 if (!hasFluidTry) {
                     fluidHandleResult = tryNotDistinctFluid(machine.getSharedRecipeHandlePart(), recipe, recipeContent, simulated);
                     hasFluidTry = true;
@@ -158,6 +173,11 @@ public abstract class RecipeRunnerMixin {
                     }
                     return true;
                 }
+                gtlcore$rollback(cp);
+                if (!simulated) {
+                    hasFluidTry = false;
+                    fluidHandleResult = false;
+                }
             }
         }
 
@@ -166,6 +186,7 @@ public abstract class RecipeRunnerMixin {
         // Priority 2: Try uncached ME Pattern parts
         for (var part : machine.getMEPatternRecipeHandleParts()) {
             if (cachedHandlers.contains(part) || triedSuper && gtladditions$isSuperPattern(part)) continue;
+            int cp = gtlcore$checkpoint();
             var slot = part.handleRecipe(recipe, recipeContent, simulated, strategy.cacheToMEInternal);
             if (slot >= 0) {
                 if (simulated && strategy.cacheToHandlePartMap) {
@@ -173,6 +194,7 @@ public abstract class RecipeRunnerMixin {
                 }
                 return true;
             }
+            gtlcore$rollback(cp);
         }
 
         // Priority 3: Try uncached normal parts
@@ -181,8 +203,12 @@ public abstract class RecipeRunnerMixin {
         List<?> fluidContent = recipeContent.getOrDefault(FluidRecipeCapability.CAP, Collections.emptyList());
         if (!fluidContent.isEmpty()) {
             if (sharedPart == null) return false;
+            int cp = gtlcore$checkpoint();
             fluidContent = sharedPart.handleRecipe(IO.IN, recipe, FluidRecipeCapability.CAP, fluidContent, simulated);
-            if (fluidContent != null && !fluidContent.isEmpty()) return false;
+            if (fluidContent != null && !fluidContent.isEmpty()) {
+                gtlcore$rollback(cp);
+                return false;
+            }
         }
 
         List<?> itemContent = recipeContent.getOrDefault(ItemRecipeCapability.CAP, Collections.emptyList());
@@ -195,6 +221,7 @@ public abstract class RecipeRunnerMixin {
 
         for (var part : machine.getNormalRecipeHandlePart(IO.IN)) {
             if (cachedHandlers.contains(part)) continue;
+            int cp = gtlcore$checkpoint();
             var result = part.handleRecipe(IO.IN, recipe, ItemRecipeCapability.CAP, itemContent, simulated);
             if (result == null || result.isEmpty()) {
                 if (simulated && strategy.cacheToHandlePartMap) {
@@ -202,9 +229,11 @@ public abstract class RecipeRunnerMixin {
                 }
                 return true;
             }
+            gtlcore$rollback(cp);
         }
 
         if (sharedPart != null && !cachedHandlers.contains(sharedPart)) {
+            int cp = gtlcore$checkpoint();
             var result = sharedPart.handleRecipe(IO.IN, recipe, ItemRecipeCapability.CAP, itemContent, simulated);
             if (result == null || result.isEmpty()) {
                 if (simulated && strategy.cacheToHandlePartMap) {
@@ -212,6 +241,7 @@ public abstract class RecipeRunnerMixin {
                 }
                 return true;
             }
+            gtlcore$rollback(cp);
         }
 
         return false;
@@ -229,6 +259,16 @@ public abstract class RecipeRunnerMixin {
     private static boolean gtladditions$isSuperPattern(MEPatternRecipeHandlePart part) {
         return part.getMECapability(ItemRecipeCapability.CAP) instanceof MachineTrait trait &&
                 trait.getMachine().self() instanceof MESuperPatternBufferPartMachine;
+    }
+
+    @Shadow
+    private static int gtlcore$checkpoint() {
+        throw new AssertionError();
+    }
+
+    @Shadow
+    private static void gtlcore$rollback(int checkpoint) {
+        throw new AssertionError();
     }
 
     @Shadow

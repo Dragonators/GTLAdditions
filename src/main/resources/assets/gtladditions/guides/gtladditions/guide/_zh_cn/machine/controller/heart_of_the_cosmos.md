@@ -98,4 +98,21 @@ item_ids:
 
 </Column>
 
+<Column gap="2" fullWidth={true}>
+
+### 并发模式
+
+* 结构达到 3 级后，在 <ItemLink id="gtladditions:thread_modifier_hatch" /> 的压缩星阵槽放入 <ItemLink id="gtladditions:compressed_astral_array" /> 即可激活并发模式；结构低于 3 级时并发模式不生效。
+* 同一配方可以同时占据多个并发进程，最多 64 个；每个进程独立享有完整的线程并行，并各自判定辅助流体。
+* 仍然固定在 1 秒完成湮灭。
+* 活跃进程之间会产生时空共振。设 `c` 为活跃进程数，新进程的功率倍率与额外流体消耗比例按下式结算：
+
+<Latex math = "功率倍率 = 64^{\frac{c - 1}{63}}" />
+
+<Latex math = "额外流体消耗比例 = 1 - 0.9 * (\frac{c - 1}{63})^2" />
+
+* 64 个进程全部运行时，功率倍率为 64 倍，约束稳定剂与湮灭增幅剂的消耗降至 10%。
+
+</Column>
+
 </Column>

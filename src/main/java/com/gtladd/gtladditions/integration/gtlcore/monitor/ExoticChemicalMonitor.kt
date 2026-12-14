@@ -4,35 +4,24 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gtladd.gtladditions.api.machine.gui.ExoticChemicalDisplay
 import com.gtladd.gtladditions.api.machine.gui.ExoticChemicalUnitState
 import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeLogic
+import com.gtladd.gtladditions.api.machine.logic.chemical.ExoticChemicalRecipeMode
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ExoticChemicalComplex
 import com.gtladd.gtladditions.mixin.gtlcore.integration.MachineMonitorEntriesAccessor
-import net.minecraft.SharedConstants
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
-import net.minecraft.nbt.Tag
 import net.minecraft.network.chat.Component
-import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.DISTORT_RECIPES
-import org.gtlcore.gtlcore.utils.NumberUtils
+import net.minecraft.network.chat.MutableComponent
 
 object ExoticChemicalMonitor {
 
     const val EXOTIC_RECIPE_MODE = "ExoticRecipeMode"
-    const val EXOTIC_MULTI_UNIT = "ExoticMultiUnit"
-    const val EXOTIC_RUNNING_UNITS = "ExoticRunningUnits"
-    const val EXOTIC_UNLOCKED_UNITS = "ExoticUnlockedUnits"
-    const val EXOTIC_RATE_PER_SEC = "ExoticRatePerSec"
-    const val EXOTIC_MAX_RATE_PER_SEC = "ExoticMaxRatePerSec"
     const val WIRELESS_TICK_INPUTS = WirelessMonitorPower.TAG
 
-    const val MODE_LARGE: Byte = 0
-    const val MODE_DISTORT: Byte = 1
-    const val MODE_MIXED: Byte = 2
-    const val MODE_DUAL_IDLE: Byte = 3
+    private val MASK_ALL = (1 shl ExoticChemicalRecipeMode.entries.size) - 1
 
-    const val LARGE_TEXT = "gtladditions.exotic_chemical.recipe.large_chemical"
-    const val DISTORT_TEXT = "gtladditions.exotic_chemical.recipe.distort"
-    const val MIXED_TEXT = "gtladditions.exotic_chemical.monitor.mode.mixed"
-    const val DUAL_IDLE_TEXT = "gtladditions.exotic_chemical.monitor.mode.dual_idle"
+    const val JOIN_TEXT = "gtladditions.exotic_chemical.monitor.mode.join"
+    const val ALL_TEXT = "gtladditions.exotic_chemical.monitor.mode.all"
+    const val MULTI_IDLE_TEXT = "gtladditions.exotic_chemical.monitor.mode.multi_idle"
 
     /** Arguments: blocked unit count, first reason component. */
     const val BLOCKED_TEXT = "gtladditions.exotic_chemical.monitor.blocked"
@@ -42,73 +31,41 @@ object ExoticChemicalMonitor {
     /** Arguments: running units, unlocked units. */
     const val RUNNING_TEXT = "gtladditions.exotic_chemical.monitor.running_units"
 
-    const val STATUS = "Status"
-    const val ACTIVE = "Active"
-    const val WORKING = "Working"
-    const val WORKING_ENABLED = "WorkingEnabled"
-    const val WORK_REASON = "work_reason"
-    const val REASON = "reason"
-    const val HAS_RECIPE = "HasRecipe"
-    const val CONTENT_VERSION = "ContentVersion"
-    const val PROGRESS = "Progress"
-    const val MAX_PROGRESS = "MaxProgress"
-    const val INPUTS = "Inputs"
-    const val OUTPUTS = "Outputs"
-    const val AMOUNT = "Amount"
-    const val MAX_AMOUNT = "MaxAmount"
-    const val NON_CONSUMED = "NonConsumed"
-    const val TICK = "Tick"
-    const val CHANCE = "Chance"
-    const val MAX_CHANCE = "MaxChance"
-    const val TIER_CHANCE_BOOST = "TierChanceBoost"
-    const val ITEMS = "Items"
-    const val FLUIDS = "Fluids"
-
     @JvmStatic
-    fun modeName(mode: Byte): Component = Component.translatable(
-        when (mode) {
-            MODE_DISTORT -> DISTORT_TEXT
-            MODE_MIXED -> MIXED_TEXT
-            MODE_DUAL_IDLE -> DUAL_IDLE_TEXT
-            else -> LARGE_TEXT
+    fun modeName(mask: Byte): Component {
+        val bits = mask.toInt()
+        if (bits == 0) return Component.translatable(MULTI_IDLE_TEXT)
+        if (bits == MASK_ALL) return Component.translatable(ALL_TEXT)
+
+        var result: MutableComponent? = null
+        for (mode in ExoticChemicalRecipeMode.entries) {
+            if (bits and (1 shl mode.ordinal) == 0) continue
+            val part = ExoticChemicalDisplay.recipeMode(mode)
+            result = if (result == null) part else result.append(Component.translatable(JOIN_TEXT)).append(part)
         }
-    )
+        return result ?: ExoticChemicalDisplay.recipeMode(ExoticChemicalRecipeMode.LARGE_CHEMICAL)
+    }
 
     internal fun recipeMode(host: ExoticChemicalComplex): Byte {
-        if (host.structureTier < 3) return MODE_LARGE
+        if (host.structureTier < 3) return (1 shl ExoticChemicalRecipeMode.LARGE_CHEMICAL.ordinal).toByte()
 
-        var mode = MODE_DUAL_IDLE
+        var mask = 0
         if (host.isFormed) {
             for (unit in host.getRecipeLogic().units) {
                 val recipe = unit.currentRecipe ?: continue
-                val batchMode = if (recipe.recipeType === DISTORT_RECIPES) MODE_DISTORT else MODE_LARGE
-                if (mode != MODE_DUAL_IDLE && mode != batchMode) return MODE_MIXED
-                mode = batchMode
+                mask = mask or (1 shl ExoticChemicalRecipeMode.of(recipe.recipeType).ordinal)
             }
         }
 
-        return mode
+        return mask.toByte()
     }
 
     @JvmStatic
     fun sampledArray(logic: ExoticChemicalRecipeLogic): Array<GTRecipe?> = arrayOfNulls(logic.units.size)
 
-    /** Compares each unit's live recipe pointer against [sampled] and updates changed slots in place. */
     @JvmStatic
-    fun syncBatches(logic: ExoticChemicalRecipeLogic, sampled: Array<GTRecipe?>): Boolean {
-        var changed = false
-        val units = logic.units
-
-        for (i in units.indices) {
-            val current = units[i].currentRecipe
-            if (sampled[i] !== current) {
-                sampled[i] = current
-                changed = true
-            }
-        }
-
-        return changed
-    }
+    fun syncBatches(logic: ExoticChemicalRecipeLogic, sampled: Array<GTRecipe?>): Boolean =
+        MultiUnitMonitor.syncRecipes(sampled) { logic.units[it].currentRecipe }
 
     /** Writes the live fields and returns the running batch mask used to invalidate row rates. */
     @JvmStatic
@@ -156,17 +113,7 @@ object ExoticChemicalMonitor {
 
         val suspended = logic.globalPaused || allPaused
         val working = !suspended && runningMask != 0
-        val status = when {
-            suspended -> "paused"
-            working -> "working"
-            blocked > 0 -> "waiting"
-            else -> "idle"
-        }
-
-        state.putString(STATUS, status)
-        state.putBoolean(ACTIVE, working || batches > 0)
-        state.putBoolean(WORKING, working)
-        state.putBoolean(WORKING_ENABLED, !suspended)
+        MultiUnitMonitor.writeStatus(state, suspended, working, blocked > 0, batches, progress, duration)
 
         if (blocked > 0) {
             val cause = if (host.uuid == null) {
@@ -175,19 +122,12 @@ object ExoticChemicalMonitor {
                 reason ?: Component.translatable(UNAVAILABLE_TEXT)
             }
             val detail = Component.translatable(BLOCKED_TEXT, blocked, cause)
-            state.putString(if (working) WORK_REASON else REASON, Component.Serializer.toJson(detail))
+            state.putString(if (working) MultiUnitMonitor.WORK_REASON else MultiUnitMonitor.REASON, Component.Serializer.toJson(detail))
         }
 
         state.putByte(EXOTIC_RECIPE_MODE, recipeMode(host))
-        state.putBoolean(HAS_RECIPE, batches > 0)
-        state.putInt(PROGRESS, if (batches == 1) progress else 0)
-        state.putInt(MAX_PROGRESS, if (batches == 1) duration else 0)
 
-        if (batches >= 2) {
-            state.putBoolean(EXOTIC_MULTI_UNIT, true)
-            state.putInt(EXOTIC_RUNNING_UNITS, running)
-            state.putInt(EXOTIC_UNLOCKED_UNITS, unlockedUnits)
-        }
+        if (batches >= 2) MultiUnitMonitor.writeUnits(state, running, unlockedUnits, RUNNING_TEXT)
 
         val netEut = ExoticChemicalDisplay.netEut(logic)
         if (netEut.signum() != 0) state.putByteArray(WIRELESS_TICK_INPUTS, netEut.negate().toByteArray())
@@ -197,8 +137,8 @@ object ExoticChemicalMonitor {
 
     @JvmStatic
     fun contents(logic: ExoticChemicalRecipeLogic, multiUnit: Boolean, runningMask: Int): CompoundTag {
-        val inputs = Rows(multiUnit)
-        val outputs = Rows(multiUnit)
+        val inputs = MultiUnitMonitor.Rows(multiUnit)
+        val outputs = MultiUnitMonitor.Rows(multiUnit)
         val outputRows = ListTag()
 
         for (unit in logic.units) {
@@ -213,79 +153,8 @@ object ExoticChemicalMonitor {
         }
 
         return CompoundTag().apply {
-            put(INPUTS, inputs.entries())
-            put(OUTPUTS, outputs.entries())
+            put(MultiUnitMonitor.INPUTS, inputs.entries())
+            put(MultiUnitMonitor.OUTPUTS, outputs.entries())
         }
-    }
-
-    private data class RowKey(
-        val items: Tag?,
-        val fluids: Tag?,
-        val tick: Boolean,
-        val nonConsumed: Boolean,
-        val chance: Int,
-        val maxChance: Int,
-        val tierChanceBoost: Int
-    )
-
-    private class Rows(private val withRates: Boolean) {
-        private val grouped = LinkedHashMap<RowKey, CompoundTag>()
-
-        fun add(rows: ListTag, runningDuration: Int = 0) {
-            for (i in rows.indices) {
-                val row = rows.getCompound(i)
-                val key = RowKey(
-                    row.get(ITEMS),
-                    row.get(FLUIDS),
-                    row.getBoolean(TICK),
-                    row.getBoolean(NON_CONSUMED),
-                    row.getInt(CHANCE),
-                    row.getInt(MAX_CHANCE),
-                    row.getInt(TIER_CHANCE_BOOST)
-                )
-
-                val amount = row.getLong(AMOUNT)
-                val maximum = if (row.contains(MAX_AMOUNT)) row.getLong(MAX_AMOUNT) else amount
-                val previous = grouped[key]
-                val total = previous ?: row.copy().also { grouped[key] = it }
-
-                if (previous != null) {
-                    val prior = total.getLong(AMOUNT)
-                    if (total.contains(MAX_AMOUNT) || row.contains(MAX_AMOUNT)) {
-                        val priorMax = if (total.contains(MAX_AMOUNT)) total.getLong(MAX_AMOUNT) else prior
-                        total.putLong(MAX_AMOUNT, combine(priorMax, maximum, key.nonConsumed))
-                    }
-                    total.putLong(AMOUNT, combine(prior, amount, key.nonConsumed))
-                }
-
-                if (withRates && !key.nonConsumed && !(key.chance > 0 && key.chance < key.maxChance)) {
-                    val priorRate = total.getDouble(EXOTIC_RATE_PER_SEC)
-                    val priorMax = if (total.contains(EXOTIC_MAX_RATE_PER_SEC)) {
-                        total.getDouble(EXOTIC_MAX_RATE_PER_SEC)
-                    } else {
-                        priorRate
-                    }
-
-                    total.putDouble(EXOTIC_RATE_PER_SEC, priorRate + rate(amount, key.tick, runningDuration))
-                    if (total.getLong(MAX_AMOUNT) > total.getLong(AMOUNT)) {
-                        total.putDouble(EXOTIC_MAX_RATE_PER_SEC, priorMax + rate(maximum, key.tick, runningDuration))
-                    } else {
-                        total.remove(EXOTIC_MAX_RATE_PER_SEC)
-                    }
-                }
-            }
-        }
-
-        private fun combine(a: Long, b: Long, nonConsumed: Boolean): Long =
-            if (nonConsumed) maxOf(a, b) else NumberUtils.saturatedAdd(a, b)
-
-        private fun rate(amount: Long, tick: Boolean, runningDuration: Int): Double {
-            if (runningDuration == 0) return 0.0
-
-            val perSecond = amount.toDouble() * SharedConstants.TICKS_PER_SECOND
-            return if (tick) perSecond else perSecond / runningDuration
-        }
-
-        fun entries(): ListTag = ListTag().apply { addAll(grouped.values) }
     }
 }

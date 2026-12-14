@@ -4,8 +4,8 @@
   "pattern": [
     "  AAAAA  ",
     " ABCCCBA ",
-    "ABDEEEDBA",
-    "ABDEEEDBA",
+    "ABDGGGDBA",
+    "ABDGEGDBA",
     " AFGGGFA ",
     "  AFFFA  ",
     "  AHIHA  ",
@@ -20,7 +20,7 @@
       "item": "gtladditions:stargate_chevron_upgrade"
     },
     "E": {
-      "item": "gtladditions:compressed_astral_array"
+      "item": "sgjourney:classic_stargate_ring_block"
     },
     "B": {
       "item": "gtladditions:stargate_frame_part"
@@ -32,7 +32,7 @@
       "item": "sgjourney:crystal_base"
     },
     "A": {
-      "item": "gtceu:chaos_block"
+      "item": "gtladditions:god_forge_trim_casing"
     },
     "I": {
       "item": "sgjourney:reaction_chamber"

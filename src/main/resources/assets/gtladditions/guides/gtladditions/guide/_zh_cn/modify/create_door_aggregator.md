@@ -25,7 +25,6 @@ item_ids:
 * 创造之门与创造聚合仪现在支持 <ItemLink id="gtladditions:thread_modifier_hatch" />。
 * 最大并行数为 1 加线程修改仓提供的额外线程数。
 * <ItemLink id="ae2:annihilation_plane" /> 可以收回创造聚合仪生成的 <ItemLink id="minecraft:chain_command_block" /> 与 <ItemLink id="minecraft:repeating_command_block" />。
-* 需要用 <ItemLink id="ae2:formation_plane" /> 大量抛出物品时，见 [AE2 自动化](ae2_automation.md)。
 
 </Column>
 

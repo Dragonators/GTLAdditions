@@ -2,6 +2,7 @@ package com.gtladd.gtladditions.client.render.machine
 
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.common.machine.multiblock.controller.ArcanicAstrograph
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.RandomSource
@@ -11,7 +12,6 @@ import org.joml.Quaternionf
 import java.util.function.Consumer
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.log2
 import kotlin.math.sin
 
 @OnlyIn(Dist.CLIENT)
@@ -19,8 +19,6 @@ internal object ArcanicAstrographOrbits {
     const val MIN_COUNT = 3
     const val MAX_COUNT = 10
     private const val CACHE_CAPACITY = 512L
-    private const val BASE_PARALLEL_AMOUNT = 2048
-    private const val PARALLEL_AMOUNT_STEP = 128.0
     private const val FIRST_PARALLEL_EXPONENT = 3
     private const val MAX_PARALLEL_EXPONENT = 24
     private const val SPEED_SCALE = 0.1
@@ -62,11 +60,10 @@ internal object ArcanicAstrographOrbits {
         }
     }
 
-    fun visibleCount(parallelAmount: Int): Int {
-        if (parallelAmount <= BASE_PARALLEL_AMOUNT) return MIN_COUNT
-        if (parallelAmount == Int.MAX_VALUE) return MAX_COUNT
-        val exponent = floor(log2((parallelAmount - BASE_PARALLEL_AMOUNT) / PARALLEL_AMOUNT_STEP))
-            .toInt().coerceAtMost(MAX_PARALLEL_EXPONENT)
+    fun visibleCount(astralArrayCount: Long): Int {
+        if (astralArrayCount <= 0L) return MIN_COUNT
+        val exponent = ArcanicAstrograph.calculateParallelExponent(astralArrayCount)
+        if (exponent >= MAX_PARALLEL_EXPONENT) return MAX_COUNT
         val progress = (exponent - FIRST_PARALLEL_EXPONENT).coerceAtLeast(0).toDouble() /
             (MAX_PARALLEL_EXPONENT - FIRST_PARALLEL_EXPONENT)
         return MIN_COUNT + floor(progress * (MAX_COUNT - MIN_COUNT)).toInt()

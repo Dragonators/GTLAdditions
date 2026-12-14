@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.matrix
 
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.StructureBlockLighting
 import com.gtladd.gtladditions.client.render.StructureBlockLighting.FaceGroup
 import com.gtladd.gtladditions.client.render.StructureRenderBuffers
@@ -76,30 +77,14 @@ object MatrixFrameTerrainRenderer {
         if (event.stage != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return
         if (entries.isEmpty() && staticEntries.isEmpty()) return
 
-        try {
-            if (lightingState.changed()) releaseGeometry()
-            val camera = event.camera.position
+        RenderUtils.withTerrainState {
+            try {
+                if (lightingState.changed()) releaseGeometry()
+                val camera = event.camera.position
 
-            for (entry in entries.values) {
-                if (entry.blockEntity.isRemoved ||
-                    !entry.machine.isFormed ||
-                    entry.blockEntity.level !== Minecraft.getInstance().level
-                ) {
-                    continue
-                }
-
-                val pos = entry.blockEntity.blockPos
-                event.poseStack.withPose {
-                    translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z)
-                    render(entry, this)
-                }
-            }
-
-            if (staticEntries.isNotEmpty()) {
-                for (entry in staticEntries.values) {
-                    val machine = entry.machine
+                for (entry in entries.values) {
                     if (entry.blockEntity.isRemoved ||
-                        !machine.isFormed ||
+                        !entry.machine.isFormed ||
                         entry.blockEntity.level !== Minecraft.getInstance().level
                     ) {
                         continue
@@ -108,13 +93,31 @@ object MatrixFrameTerrainRenderer {
                     val pos = entry.blockEntity.blockPos
                     event.poseStack.withPose {
                         translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z)
-                        renderStatic(entry, this)
+                        render(entry, this)
                     }
                 }
+
+                if (staticEntries.isNotEmpty()) {
+                    for (entry in staticEntries.values) {
+                        val machine = entry.machine
+                        if (entry.blockEntity.isRemoved ||
+                            !machine.isFormed ||
+                            entry.blockEntity.level !== Minecraft.getInstance().level
+                        ) {
+                            continue
+                        }
+
+                        val pos = entry.blockEntity.blockPos
+                        event.poseStack.withPose {
+                            translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z)
+                            renderStatic(entry, this)
+                        }
+                    }
+                }
+            } finally {
+                entries.clear()
+                staticEntries.clear()
             }
-        } finally {
-            entries.clear()
-            staticEntries.clear()
         }
     }
 

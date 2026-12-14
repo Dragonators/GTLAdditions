@@ -2,33 +2,45 @@
   "type": "avaritia:shaped_extreme_craft",
   "category": "misc",
   "pattern": [
-    "    A    ",
     "   ABA   ",
-    "  ABCBA  ",
-    " ABDEDBA ",
-    "ABCEFECBA",
-    " ABDEDBA ",
-    "  ABCBA  ",
-    "   ABA   ",
-    "    A    "
+    "  ACDCA  ",
+    " AEFGFEA ",
+    "ACFHIHFCA",
+    "BDGIJIGDB",
+    "ACFHIHFCA",
+    " AEFGFEA ",
+    "  ACDCA  ",
+    "   ABA   "
   ],
   "key": {
     "A": {
-      "item": "gtladditions:forge_of_the_antichrist"
+      "item": "gtladditions:stargate_shielding_foil"
     },
     "B": {
-      "item": "gtladditions:compressed_astral_array"
-    },
-    "C": {
-      "item": "gtlcore:ultimate_tea"
-    },
-    "D": {
       "item": "gtladditions:time_space_distorter"
     },
+    "C": {
+      "item": "gtladditions:heliophase_leyline_crystallizer"
+    },
+    "D": {
+      "item": "gtlcore:ultimate_tea"
+    },
     "E": {
-      "item": "gtladditions:stargate_chevron_upgrade"
+      "item": "gtladditions:compressed_astral_array"
     },
     "F": {
+      "item": "gtladditions:recursive_reverse_array"
+    },
+    "G": {
+      "item": "sgjourney:reaction_chamber"
+    },
+    "H": {
+      "item": "gtladditions:arcanic_armillary"
+    },
+    "I": {
+      "item": "gtladditions:stargate_chevron_upgrade"
+    },
+    "J": {
       "item": "sgjourney:classic_stargate_ring_block"
     }
   },

@@ -1,9 +1,7 @@
-#version 150
+#version 330 core
 
 uniform sampler2D EffectSampler;
 uniform sampler2D BlurredEffectSampler;
-uniform sampler2D MaskSampler;
-uniform sampler2D BlurredMaskSampler;
 uniform sampler2D BloomSampler;
 uniform sampler2D BloomSampler1;
 uniform sampler2D BloomSampler2;
@@ -34,7 +32,7 @@ bool sceneCoversHearts(ivec2 pixel) {
     vec4 view = InverseProjection * vec4((vec2(pixel) + 0.5) / SceneSize * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
     vec3 point = view.xyz / view.w;
     float scene = length(point);
-    vec3 ray = point / scene;
+    vec3 ray = scene > 0.0 ? point / scene : vec3(0.0);
     float nearest = -1.0;
     for (int i = 0; i < 4; ++i) {
         vec4 sphere = HeartSpheres[i];
@@ -51,12 +49,10 @@ void main() {
     if (HandMaskEnabled > 0.5 && texelFetch(HandMaskSampler, ivec2(gl_FragCoord.xy+CompositeOrigin), 0).r > 0.5) discard;
     vec4 sharp = textureLod(EffectSampler, texCoord, 0.0);
     vec4 blurred = textureLod(BlurredEffectSampler, texCoord, 0.0);
-    float mask = textureLod(MaskSampler, texCoord, 0.0).a;
-    float blurredMask = textureLod(BlurredMaskSampler, texCoord, 0.0).a;
 
     float blurScale = max(max(BlurInputScale.x, BlurInputScale.y), 1.0);
-    float hardMask = clamp(mask, 0.0, 1.0);
-    float softMask = smoothstep(0.006 / blurScale, 0.22, blurredMask);
+    float hardMask = clamp(sharp.a, 0.0, 1.0);
+    float softMask = smoothstep(0.006 / blurScale, 0.22, blurred.a);
     float maskOuterEdge = softMask * (1.0 - hardMask) * SOFT_EDGE_ALPHA_SCALE;
     vec4 color = sharp + blurred * maskOuterEdge * (1.0 - sharp.a);
     float presence = max(max(hardMask, maskOuterEdge), sharp.a);

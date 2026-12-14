@@ -1,4 +1,4 @@
-#version 150
+#version 330 core
 #moj_import <gtladditions:matrix_energy_core.glsl>
 #moj_import <gtladditions:heart_scene_hand.glsl>
 out vec4 fragColor;

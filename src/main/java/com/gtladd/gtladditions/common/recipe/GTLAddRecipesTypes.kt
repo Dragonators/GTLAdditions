@@ -11,6 +11,9 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes
 import com.gregtechceu.gtceu.common.data.GTSoundEntries
 import com.gregtechceu.gtceu.utils.FormattingUtil
 import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine
+import com.gtladd.gtladditions.client.gui.ArcanicAstralInjectionRecipeUI
+import com.gtladd.gtladditions.client.gui.ChaosWeaveRecipeUI
+import com.gtladd.gtladditions.client.gui.CompressedAstralArrayRecipeUI
 import com.gtladd.gtladditions.client.gui.GenesisEngineRecipeUI
 import com.gtladd.gtladditions.common.modify.GTLAddSoundEntries
 import com.gtladd.gtladditions.common.modify.RecipesModify
@@ -76,6 +79,9 @@ object GTLAddRecipesTypes {
 
     @JvmField
     val COMPRESSED_ASTRAL_ARRAY: GTRecipeType
+
+    @JvmField
+    val ARCANIC_ASTRAL_INJECTION: GTRecipeType
 
     val EVOLUTION_OF_PRIMORDIAL: GTRecipeType
 
@@ -186,6 +192,7 @@ object GTLAddRecipesTypes {
             .setEUIO(IO.IN).setMaxIOSize(1, 120, 1, 18)
             .setProgressBar(GuiTextures.PROGRESS_BAR_EXTRACT, FillDirection.LEFT_TO_RIGHT).setSound(GTSoundEntries.ARC)
         CHAOS_WEAVE = GTRecipeTypes.register("chaos_weave", GTRecipeTypes.MULTIBLOCK)
+            .let { it.setRecipeUI(ChaosWeaveRecipeUI(it)) }
             .setEUIO(IO.IN).setMaxIOSize(1, 1, 0, 0)
             .setProgressBar(GuiTextures.PROGRESS_BAR_EXTRACT, FillDirection.LEFT_TO_RIGHT).setSound(GTSoundEntries.ARC)
         GENESIS_ENGINE = GTRecipeTypes.register("genesis_engine", GTRecipeTypes.MULTIBLOCK)
@@ -248,12 +255,17 @@ object GTLAddRecipesTypes {
             .setXEIVisible(false)
             .setSound(GTLAddSoundEntries.QUANTUM_OSCILLATION)
         COMPRESSED_ASTRAL_ARRAY = GTRecipeTypes.register("compressed_astral_array", GTRecipeTypes.MULTIBLOCK)
-            .setXEIVisible(false)
+            .let { it.setRecipeUI(CompressedAstralArrayRecipeUI(it)) }
             .setEUIO(IO.IN)
             .setMaxIOSize(4, 0, 1, 0)
-            .setMaxTooltips(1)
             .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW, FillDirection.LEFT_TO_RIGHT)
-            .setSound(GTSoundEntries.SCIENCE)
+            .setSound(GTLAddSoundEntries.ARCANIC_ASTROGRAPH)
+        ARCANIC_ASTRAL_INJECTION = GTRecipeTypes.register("arcanic_astral_injection", GTRecipeTypes.MULTIBLOCK)
+            .let { it.setRecipeUI(ArcanicAstralInjectionRecipeUI(it)) }
+            .setEUIO(IO.IN)
+            .setMaxIOSize(3, 1, 2, 0)
+            .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW, FillDirection.LEFT_TO_RIGHT)
+            .setSound(GTLAddSoundEntries.ARCANIC_ASTRAL_INJECTION)
         EVOLUTION_OF_PRIMORDIAL = GTRecipeTypes.register("evolution_of_primordial", GTRecipeTypes.MULTIBLOCK)
             .setEUIO(IO.IN)
             .setMaxIOSize(1, 1, 2, 16)

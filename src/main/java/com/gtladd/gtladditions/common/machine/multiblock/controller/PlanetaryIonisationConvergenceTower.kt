@@ -11,8 +11,6 @@ import com.gregtechceu.gtceu.api.gui.fancy.IFancyConfiguratorButton
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.feature.IExplosionMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
-import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic
-import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
 import com.gregtechceu.gtceu.api.sound.AutoReleasedSound
 import com.gregtechceu.gtceu.common.data.GTMaterials.*
@@ -23,6 +21,7 @@ import com.gtladd.gtladditions.api.machine.gui.MultiblockDisplayText
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.gtladd.gtladditions.utils.ComponentExtensions.translatable
 import com.gtladd.gtladditions.utils.recipe.MachineUtil.input
+import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
@@ -314,8 +313,7 @@ class PlanetaryIonisationConvergenceTower(holder: IMachineBlockEntity) :
                     lastRecipe?.let { cycle ->
                         if (actualEUt > 0) {
                             val output = cycle.tickOutputs.computeIfAbsent(EURecipeCapability.CAP) {
-                                val chance = ChanceLogic.getMaxChancedValue()
-                                listOf(Content(actualEUt, chance, chance, 0, null, null))
+                                listOf(RecipeCalculationHelper.guaranteedContent(actualEUt))
                             }
                             output[0].content = actualEUt
                         } else {

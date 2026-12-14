@@ -10,6 +10,7 @@ import com.gtladd.gtladditions.api.client.scene.PartPass
 import com.gtladd.gtladditions.api.client.scene.PartRenderer
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
+import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.withPose
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap
@@ -83,16 +84,18 @@ object AntichristDeferredRenderer {
         if (ringEntries.isEmpty()) return
 
         val camera = event.camera.position
-        try {
-            ringEntries.values.forEach { entry ->
-                renderRings(entry, event.poseStack, camera, event.frustum, translucent)
-            }
-            // Oculus has now copied opaque depth and finished deferred. All FOA solids are present.
-            if (translucent) RingTransparency.render(translucentDraws)
-        } finally {
-            if (translucent) {
-                ringEntries.clear()
-                translucentDraws.clear()
+        RenderUtils.withTerrainState {
+            try {
+                ringEntries.values.forEach { entry ->
+                    renderRings(entry, event.poseStack, camera, event.frustum, translucent)
+                }
+                // Clearing RenderType.translucent binds main even when Fabulous entered on its translucent target.
+                if (translucent) RenderUtils.withTargetBindings { RingTransparency.render(translucentDraws) }
+            } finally {
+                if (translucent) {
+                    ringEntries.clear()
+                    translucentDraws.clear()
+                }
             }
         }
     }

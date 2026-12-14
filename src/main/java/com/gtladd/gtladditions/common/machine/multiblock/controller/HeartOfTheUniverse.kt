@@ -19,7 +19,6 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.resources.ResourceLocation
-import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper
 import org.gtlcore.gtlcore.integration.gtmt.NewGTValues
 
@@ -28,6 +27,8 @@ open class HeartOfTheUniverse(
     vararg args: Any?
 ) : GTLAddWorkableElectricMultipleRecipesMachine(holder, *args) {
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = HeartOfTheUniverseLogic(this)
+
+    override fun supportsConcurrentMode(): Boolean = false
 
     override fun getMaxParallel(): Int = 1
 
@@ -87,8 +88,8 @@ open class HeartOfTheUniverse(
                 ::paralleledRecipe
             )
 
-            protected open fun paralleledRecipe(recipe: GTRecipe, parallel: Long): GTRecipe =
-                IParallelLogic.getRecipeOutputChance(machine, RecipeCalculationHelper.multipleRecipe(recipe, parallel))
+            protected open fun paralleledRecipe(recipe: GTRecipe, parallel: Long): GTRecipe? =
+                RecipeCalculationHelper.matchInputsAndRollOutputs(machine, RecipeCalculationHelper.multipleRecipe(recipe, parallel))
 
             override fun getWirelessRecipeEut(recipe: GTRecipe): Long = RecipeHelper.getOutputEUt(recipe)
 

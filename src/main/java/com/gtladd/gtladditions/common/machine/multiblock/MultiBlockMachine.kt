@@ -45,6 +45,7 @@ import com.gtladd.gtladditions.api.machine.mutable.MutableElectricMultiblockMach
 import com.gtladd.gtladditions.api.registry.GTLAddRegistration.Companion.REGISTRATE
 import com.gtladd.gtladditions.client.render.machine.AntientropyCondensationRenderer
 import com.gtladd.gtladditions.client.render.machine.ApocalypticMatrixRenderer
+import com.gtladd.gtladditions.client.render.machine.ArcanicArmillaryRenderer
 import com.gtladd.gtladditions.client.render.machine.ArcanicAstrographRender
 import com.gtladd.gtladditions.client.render.machine.DimensionFocusInfinityCraftingArrayRenderer
 import com.gtladd.gtladditions.client.render.machine.ForgeOfAntichristRenderer
@@ -53,6 +54,7 @@ import com.gtladd.gtladditions.client.render.machine.HeartOfTheUniverseRenderer
 import com.gtladd.gtladditions.client.render.machine.PartWorkableCasingMachineRenderer
 import com.gtladd.gtladditions.client.render.machine.RecursiveReverseRenderer
 import com.gtladd.gtladditions.client.render.machine.SpaceElevatorRenderer
+import com.gtladd.gtladditions.client.render.machine.SpaceOreProcessorRenderer
 import com.gtladd.gtladditions.client.render.machine.SubspaceCorridorHubIndustrialArrayRenderer
 import com.gtladd.gtladditions.client.render.machine.SubspaceCorridorNexusIndustrialArrayRenderer
 import com.gtladd.gtladditions.client.render.machine.TimeSpaceDistorterRenderer
@@ -90,6 +92,7 @@ import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.HeartB
 import com.gtladd.gtladditions.common.modify.GTLAddCreativeModeTabs
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ANTIENTROPY_CONDENSATION
+import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ARCANIC_ASTRAL_INJECTION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.BIOLOGICAL_SIMULATION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.CHAOS_WEAVE
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.CHAOTIC_ALCHEMY
@@ -154,6 +157,7 @@ object MultiBlockMachine {
     val ASTRAL_CONVERGENCE_NEXUS: MultiblockMachineDefinition
     val NEBULA_REAPER: MultiblockMachineDefinition
     val ARCANIC_ASTROGRAPH: MultiblockMachineDefinition
+    val ARCANIC_ARMILLARY: MultiblockMachineDefinition
     val ARCANE_CACHE_VAULT: MultiblockMachineDefinition
     val SPACE_SCALING_INSTRUMENT: MultiblockMachineDefinition
     val DRACONIC_COLLAPSE_CORE: MultiblockMachineDefinition
@@ -439,7 +443,11 @@ object MultiBlockMachine {
 
         ATOMIC_TRANSMUTATIOON_CORE = REGISTRATE.multiblock(
             "atomic_transmutation_core",
-            Function { GTLAddCoilWorkableElectricMultipleRecipesMultiblockMachine(it) }
+            Function {
+                object : GTLAddCoilWorkableElectricMultipleRecipesMultiblockMachine(it) {
+                    override fun supportsConcurrentMode(): Boolean = false
+                }
+            }
         )
             .noneRotation()
             .tooltipTextKey("tooltip.gtladditions.discontinued".toComponent)
@@ -608,26 +616,34 @@ object MultiBlockMachine {
             .nonYAxisRotation()
             .recipeType(COSMOS_SIMULATION_RECIPES)
             .recipeType(COMPRESSED_ASTRAL_ARRAY)
-            .tooltips(*arrayOf<Component>("gtladditions.multiblock.base_parallel".toComponent("2048".literal.withStyle(ChatFormatting.GOLD))))
-            .tooltips(*arrayOf<Component>("gtceu.multiblock.arcanic_astrograph".toComponent))
-            .tooltips(*arrayOf<Component>("gtceu.machine.eye_of_harmony.tooltip.0".toComponent))
-            .tooltips(*arrayOf<Component>("gtceu.machine.eye_of_harmony.tooltip.1".toComponent))
-            .tooltips(*arrayOf<Component>("gtceu.machine.eye_of_harmony.tooltip.2".toComponent))
-            .tooltips(*arrayOf<Component>("gtceu.machine.eye_of_harmony.tooltip.3".toComponent))
-            .tooltips(*arrayOf<Component>("gtceu.machine.eye_of_harmony.tooltip.4".toComponent))
-            .tooltips(*arrayOf<Component>("gtceu.machine.eye_of_harmony.tooltip.5".toComponent))
-            .tooltips(*arrayOf<Component>("gtceu.machine.eye_of_harmony.tooltip.6".toComponent))
-            .tooltips(
-                *arrayOf<Component>(
-                    "gtceu.machine.available_recipe_map_2.tooltip".toComponent(
-                        "gtceu.cosmos_simulation".toComponent,
-                        "gtceu.compressed_astral_array".toComponent
-                    )
-                )
-            )
+            .tooltips("gtceu.machine.eye_of_harmony.tooltip.0".toComponent)
+            .tooltips("gtladditions.multiblock.base_parallel".toComponent("2048".literal.withStyle(ChatFormatting.GOLD)))
+            .tooltips("gtceu.multiblock.arcanic_astrograph".toComponent)
             .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.0".toComponent)
             .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.1".toComponent)
-            .tooltipBuilder(GTLAddMachines.GTLAdd_ADD)
+            .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.2".toComponent)
+            .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.3".toComponent)
+            .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.4".toComponent)
+            .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.5".toComponent)
+            .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.6".toComponent)
+            .tooltips("gtladditions.multiblock.arcanic_astrograph.tooltip.7".toComponent)
+            .tooltips(
+                "gtceu.machine.available_recipe_map_2.tooltip".toComponent(
+                    "gtceu.cosmos_simulation".toComponent,
+                    "gtceu.compressed_astral_array".toComponent
+                )
+            )
+            .tooltipBuilder { stack, tooltips ->
+                val count = ArcanicAstrograph.getSavedAstralArrayCount(stack)
+                if (count > 0L) {
+                    tooltips.add(
+                        "tooltip.gtladditions.astral_array_count".toComponent(
+                            FormattingUtil.formatNumbers(count).literal.withStyle(ChatFormatting.GOLD)
+                        )
+                    )
+                }
+                GTLAddMachines.GTLAdd_ADD.accept(stack, tooltips)
+            }
             .appearanceBlock(CREATE_CASING)
             .pattern { definition: MultiblockMachineDefinition? ->
                 MultiBlockStructure.EYE_OF_HARMONY_STRUCTURE!!
@@ -649,6 +665,55 @@ object MultiBlockMachine {
                     .build()
             }
             .renderer { ArcanicAstrographRender() }
+            .partAppearance { _, _, _ -> HIGH_POWER_CASING.get().defaultBlockState() }
+            .hasTESR(true)
+            .register()
+
+        ARCANIC_ARMILLARY = REGISTRATE.multiblock(
+            "arcanic_armillary",
+            Function { ArcanicArmillary(it) }
+        )
+            .nonYAxisRotation()
+            .allowFlip(false)
+            .tooltipTextKey("gtladditions.multiblock.arcanic_armillary.tooltip.0".toComponent)
+            .tooltipTextKey("gtladditions.multiblock.arcanic_armillary.tooltip.1".toComponent)
+            .tooltipTextKey("gtladditions.multiblock.arcanic_armillary.tooltip.2".toComponent)
+            .tooltipTextKey("gtladditions.multiblock.arcanic_armillary.tooltip.3".toComponent)
+            .tooltipTextKey("gtladditions.multiblock.arcanic_armillary.tooltip.4".toComponent)
+            .tooltipTextKey("gtladditions.multiblock.wireless_multiple_recipes_machine.tooltip.0".toComponent)
+            .tooltipTextKey("gtladditions.multiblock.wireless_multiple_recipes_machine.tooltip.1".toComponent)
+            .tooltipTextKey("tooltip.gtlcore.structure.source".toComponent("GTNL"))
+            .tooltipTextRecipeTypes(ARCANIC_ASTRAL_INJECTION)
+            .tooltipBuilder(GTLAddMachines.GTLAdd_ADD)
+            .recipeTypes(ARCANIC_ASTRAL_INJECTION)
+            .appearanceBlock(CREATE_CASING)
+            .pattern { definition: MultiblockMachineDefinition ->
+                MultiBlockStructure.ARCANIC_ARMILLARY_STRUCTURE
+                    .where('~', controller(blocks(definition.get())))
+                    .where('A', blocks(CREATE_CASING.get()))
+                    .where(
+                        'B',
+                        blocks(HIGH_POWER_CASING.get())
+                            .or(abilities(IMPORT_ITEMS).setPreviewCount(1))
+                            .or(abilities(EXPORT_ITEMS).setPreviewCount(1))
+                            .or(abilities(IMPORT_FLUIDS).setPreviewCount(1))
+                    )
+                    .where('C', blocks(DIMENSION_INJECTION_CASING.get()))
+                    .where('D', blocks(QFT_COIL.get()))
+                    .where('E', blocks(ENHANCE_HYPER_MECHANICAL_CASING.get()))
+                    .where('F', blocks(getBlock("kubejs:spacetime_compression_field_generator")))
+                    .where('G', blocks(FUSION_GLASS.get()))
+                    .where('H', blocks(GRAVITON_FIELD_CONSTRAINT_CASING.get()))
+                    .where('I', blocks(ChemicalHelper.getBlock(frameGt, Trinium)))
+                    .where('J', blocks(getBlock("gtlcore:advanced_compressed_fusion_coil")))
+                    .where('R', blocks(ENHANCE_HYPER_MECHANICAL_CASING.get()))
+                    .where('S', blocks(GRAVITON_FIELD_CONSTRAINT_CASING.get()))
+                    .where('U', blocks(DIMENSION_INJECTION_CASING.get()))
+                    .where('V', blocks(getBlock("kubejs:spacetime_compression_field_generator")))
+                    .where(' ', any())
+                    .build()
+            }
+            .renderer { ArcanicArmillaryRenderer() }
             .partAppearance { _, _, _ -> HIGH_POWER_CASING.get().defaultBlockState() }
             .hasTESR(true)
             .register()
@@ -949,9 +1014,9 @@ object MultiBlockMachine {
             .tooltipTextKey("gtladditions.multiblock.wireless_multiple_recipes_machine.tooltip.0".toComponent)
             .tooltipTextKey("gtladditions.multiblock.wireless_multiple_recipes_machine.tooltip.1".toComponent)
             .tooltipTextKey("tooltip.gtlcore.structure.source".toComponent("GTNH"))
-            .tooltipTextRecipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES)
+            .tooltipTextRecipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES, PCB_FACTORY_RECIPES)
             .tooltipBuilder(GTLAddMachines.GTLAdd_ADD)
-            .recipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES)
+            .recipeTypes(LARGE_CHEMICAL_RECIPES, DISTORT_RECIPES, PCB_FACTORY_RECIPES)
             .appearanceBlock(CASING_PTFE_INERT)
             .pattern(ExoticChemicalBlockLayout::pattern)
             .workableCasingRenderer(
@@ -1117,6 +1182,7 @@ object MultiBlockMachine {
             .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.0".toComponent)
             .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.1".toComponent)
             .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.2".toComponent)
+            .tooltipTextKey("gtceu.multiblock.antientropy_condensation_center.3".toComponent)
             .tooltipTextParallelHatch()
             .tooltipOnlyTextLaser()
             .tooltipTextMultiRecipes()
@@ -2636,7 +2702,7 @@ object MultiBlockMachine {
             "space_infinity_integrated_ore_processor",
             Function { SpaceInfinityIntegratedOreProcessor(it) }
         )
-            .allRotation()
+            .nonYAxisRotation()
             .tooltipTextKey("gtladditions.multiblock.space_infinity_integrated_ore_processor.tooltip.0".toComponent)
             .tooltipTextKey("gtladditions.multiblock.space_infinity_integrated_ore_processor.tooltip.1".toComponent)
             .tooltipTextKey("gtladditions.multiblock.forge_of_the_antichrist.tooltip.8".toComponent)
@@ -2668,10 +2734,8 @@ object MultiBlockMachine {
                     .where("I", blocks(ChemicalHelper.getBlock(frameGt, Infinity)))
                     .build()
             }
-            .workableCasingRenderer(
-                GTLCore.id("block/space_elevator_mechanical_casing"),
-                GTCEu.id("block/multiblock/data_bank")
-            )
+            .renderer { SpaceOreProcessorRenderer() }
+            .hasTESR(true)
             .register()
 
         MACRO_ATOMIC_RESONANT_FRAGMENT_STRIPPER = REGISTRATE.multiblock(

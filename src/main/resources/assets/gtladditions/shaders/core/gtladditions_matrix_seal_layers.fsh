@@ -1,7 +1,6 @@
 #version 330 core
 #moj_import <gtladditions:heart_layer_bins.glsl>
-uniform sampler2D SceneDepth;
-uniform vec2 SceneViewport;
+#moj_import <gtladditions:effect_depth.glsl>
 uniform float Intensity;
 in vec4 vertexColor;
 in float viewDepth;
@@ -12,7 +11,7 @@ void main() {
     if (LayerMode==0 && all(greaterThanEqual(pixel,LayerRect.xy)) &&
         all(lessThan(pixel,LayerRect.xy+LayerRect.zw))) discard;
     // The bins have no hardware depth test; keep the direct draw's LEQUAL against the scene.
-    if (gl_FragCoord.z>texelFetch(SceneDepth,ivec2(pixel-SceneViewport),0).r) discard;
+    if (gl_FragCoord.z>effectDepth(pixel)) discard;
     // The additive light as premultiplied colour that covers nothing.
     vec4 light=vec4(vertexColor.rgb*Intensity*vertexColor.a,0.0);
     if (LayerMode==0) {

@@ -23,6 +23,7 @@ import it.unimi.dsi.fastutil.objects.Reference2ReferenceArrayMap
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.crafting.Ingredient
+import org.gtlcore.gtlcore.api.machine.trait.IRecipeStatus
 import org.gtlcore.gtlcore.api.recipe.*
 import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
 import org.gtlcore.gtlcore.utils.Registries
@@ -55,6 +56,11 @@ object RecipeCalculationHelper {
         parallel: Long
     ): GTRecipe = multipleRecipe(recipe, parallel) { recipe -> recipe.copy(IAdvancedContentModifier.preciseMultiplier(parallel), false) }
 
+    fun matchInputsAndRollOutputs(machine: IRecipeLogicMachine, multiplied: GTRecipe): GTRecipe? {
+        if (!RecipeRunnerHelper.matchConsumedRecipeInput(machine, multiplied)) return null
+        return IParallelLogic.getRecipeOutputChance(machine, multiplied)
+    }
+
     inline fun processParallelDataNormal(
         parallelData: ParallelData,
         machine: IRecipeLogicMachine,
@@ -62,7 +68,7 @@ object RecipeCalculationHelper {
         euMultiplier: Double,
         getTotalRecipeEu: (GTRecipe) -> Double,
         crossinline shouldBreak: (Double) -> Boolean = { totalEu -> totalEu / maxEUt > 20 * 500 }
-    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, Double> {
+    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, Double>? {
         val itemOutputs = ObjectArrayList<Content>()
         val fluidOutputs = ObjectArrayList<Content>()
         var totalEu = 0.0
@@ -71,17 +77,8 @@ object RecipeCalculationHelper {
             val r = parallelData.originRecipeList[i]
             val p = parallelData.parallels[i]
             if (parallelData.shouldProcess) {
-                val processedRecipe = IParallelLogic.getRecipeOutputChance(machine, multipleRecipe(r, p))
-
-                if (RecipeRunnerHelper.matchRecipeInput(
-                        machine,
-                        processedRecipe
-                    ) &&
-                    RecipeRunnerHelper.handleRecipeInput(
-                        machine,
-                        processedRecipe
-                    )
-                ) {
+                val processedRecipe = matchInputsAndRollOutputs(machine, multipleRecipe(r, p))
+                if (processedRecipe != null && RecipeRunnerHelper.handleRecipeInput(machine, processedRecipe)) {
                     totalEu += getTotalRecipeEu(r) * p * euMultiplier
                     parallelData.addInputs(processedRecipe.inputs)
                     collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
@@ -96,6 +93,12 @@ object RecipeCalculationHelper {
             }
         }
 
+        if (!hasOutputs(itemOutputs, fluidOutputs) && totalEu == 0.0) {
+            val status = (machine.recipeLogic as? IRecipeStatus)?.recipeStatus
+            if (status == null || status.isSuccess) RecipeResult.of(machine, RecipeResult.FAIL_FIND)
+            return null
+        }
+
         return Triple(itemOutputs, fluidOutputs, totalEu)
     }
 
@@ -107,7 +110,7 @@ object RecipeCalculationHelper {
         getRecipeEut: (GTRecipe) -> Long,
         isEnergyConsumer: Boolean = true,
         crossinline onStarted: (GTRecipe, Long) -> Unit = { _, _ -> }
-    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, BigInteger> {
+    ): Triple<ObjectArrayList<Content>, ObjectArrayList<Content>, BigInteger>? {
         val itemOutputs = ObjectArrayList<Content>()
         val fluidOutputs = ObjectArrayList<Content>()
         var accumulatedEu = BigInteger.ZERO
@@ -130,17 +133,8 @@ object RecipeCalculationHelper {
                     break
                 }
 
-                val paralleledRecipe = IParallelLogic.getRecipeOutputChance(machine, multipleRecipe(r, p))
-
-                if (RecipeRunnerHelper.matchRecipeInput(
-                        machine,
-                        paralleledRecipe
-                    ) &&
-                    RecipeRunnerHelper.handleRecipeInput(
-                        machine,
-                        paralleledRecipe
-                    )
-                ) {
+                val paralleledRecipe = matchInputsAndRollOutputs(machine, multipleRecipe(r, p)) ?: continue
+                if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
                     accumulatedEu = tempAccumulatedEu
                     parallelData.addInputs(paralleledRecipe.inputs)
                     collectOutputs(paralleledRecipe, itemOutputs, fluidOutputs)
@@ -153,6 +147,12 @@ object RecipeCalculationHelper {
                 collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
                 onStarted(processedRecipe, p)
             }
+        }
+
+        if (!hasOutputs(itemOutputs, fluidOutputs) && accumulatedEu.signum() == 0) {
+            val status = (machine.recipeLogic as? IRecipeStatus)?.recipeStatus
+            if (status == null || status.isSuccess) RecipeResult.of(machine, RecipeResult.FAIL_FIND)
+            return null
         }
 
         val totalEu = if (isEnergyConsumer) accumulatedEu else accumulatedEu.negate()
@@ -172,10 +172,9 @@ object RecipeCalculationHelper {
 
         val d = totalEu / maxEUt
         val eut = if (d > minDuration) maxEUt else (totalEu / minDuration).toLong()
-        recipe.tickInputs[EURecipeCapability.CAP] = listOf(Content(eut, 10000, 10000, 0, null, null))
+        recipe.tickInputs[EURecipeCapability.CAP] = listOf(guaranteedContent(eut))
         recipe.duration = maxOf(d, minDuration.toDouble()).roundToInt()
         IGTRecipe.of(recipe).setHasTick(true)
-        IGTRecipe.of(recipe).isBatchProcessed = true
         return recipe
     }
 
@@ -187,15 +186,18 @@ object RecipeCalculationHelper {
         recipeType: GTRecipeType = GTRecipeTypes.DUMMY_RECIPES
     ): WirelessGTRecipe {
         val eut = totalEu.divide(BigInteger.valueOf(duration.toLong())).negate()
-        val recipe = WirelessGTRecipeBuilder
+        return WirelessGTRecipeBuilder
             .ofRaw(recipeType)
             .output(ItemRecipeCapability.CAP, itemOutputs)
             .output(FluidRecipeCapability.CAP, fluidOutputs)
             .duration(duration)
             .setWirelessEut(eut)
             .buildRawRecipe()
-        IGTRecipe.of(recipe).isBatchProcessed = true
-        return recipe
+    }
+
+    fun guaranteedContent(content: Any): Content {
+        val chance = ChanceLogic.getMaxChancedValue()
+        return Content(content, chance, chance, 0, null, null)
     }
 
     fun collectOutputs(
@@ -285,7 +287,7 @@ object RecipeCalculationHelper {
         totalParallel: Long,
         machine: IRecipeLogicMachine,
         crossinline getParallelAndConsumption: (GTRecipe, Long) -> LongLongPair,
-        crossinline createParalleledRecipe: (GTRecipe, Long) -> GTRecipe = { r, p -> IParallelLogic.getRecipeOutputChance(machine, multipleRecipe(r, p)) }
+        crossinline createParalleledRecipe: (GTRecipe, Long) -> GTRecipe? = { r, p -> matchInputsAndRollOutputs(machine, multipleRecipe(r, p)) }
     ): ParallelData? {
         var remain = totalParallel
 
@@ -299,7 +301,7 @@ object RecipeCalculationHelper {
             val p = pair.firstLong()
             if (p <= 0) continue
 
-            val paralleledRecipe = createParalleledRecipe(match, p)
+            val paralleledRecipe = createParalleledRecipe(match, p) ?: continue
             if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
                 remain -= pair.secondLong()
                 recipeList.add(match)
@@ -339,10 +341,7 @@ object RecipeCalculationHelper {
 
             if (parallel > 0) {
                 if (preProcessRecipes) {
-                    val paralleledRecipe = IParallelLogic.getRecipeOutputChance(
-                        machine,
-                        createParalleledRecipe(modified, parallel)
-                    )
+                    val paralleledRecipe = matchInputsAndRollOutputs(machine, createParalleledRecipe(modified, parallel)) ?: continue
                     if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
                         recipeList.add(if (useModifiedRecipe) modified else recipe)
                         processedRecipeList!!.add(paralleledRecipe)
@@ -449,30 +448,12 @@ object RecipeCalculationHelper {
 
     val FORGE_OF_THE_ANTICHRIST_SPECIAL_INPUT_RULES: Map<ResourceLocation, Content> by lazy {
         mapOf(
-            ResourceLocation("kubejs", "stellar_forge/contained_exotic_matter") to Content(
-                LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit"))),
-                ChanceLogic.getMaxChancedValue(),
-                ChanceLogic.getMaxChancedValue(),
-                0,
-                null,
-                null
-            ),
-            ResourceLocation("kubejs", "stellar_forge/extremely_durable_plasma_cell") to Content(
-                LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:extremely_durable_plasma_cell"))),
-                ChanceLogic.getMaxChancedValue(),
-                ChanceLogic.getMaxChancedValue(),
-                0,
-                null,
-                null
-            ),
-            ResourceLocation("kubejs", "stellar_forge/contained_kerr_newmann_singularity") to Content(
-                LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit"))),
-                ChanceLogic.getMaxChancedValue(),
-                ChanceLogic.getMaxChancedValue(),
-                0,
-                null,
-                null
-            )
+            ResourceLocation("kubejs", "stellar_forge/contained_exotic_matter") to
+                guaranteedContent(LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit")))),
+            ResourceLocation("kubejs", "stellar_forge/extremely_durable_plasma_cell") to
+                guaranteedContent(LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:extremely_durable_plasma_cell")))),
+            ResourceLocation("kubejs", "stellar_forge/contained_kerr_newmann_singularity") to
+                guaranteedContent(LongIngredient.create(Ingredient.of(Registries.getItemStack("kubejs:time_dilation_containment_unit"))))
         )
     }
 

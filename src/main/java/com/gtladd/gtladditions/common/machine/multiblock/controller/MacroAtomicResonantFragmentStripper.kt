@@ -30,8 +30,11 @@ class MacroAtomicResonantFragmentStripper(holder: IMachineBlockEntity) :
     GTLAddCoilWorkableElectricMultipleRecipesMultiblockMachine(holder),
     IAstralArrayInteractionMachine {
 
-    @field:Persisted
-    override var astralArrayCount: Int = 0
+    @field:Persisted(key = "astralArrayCount")
+    private var storedAstralArrayCount: Int = 0
+
+    override val astralArrayCount: Long
+        get() = storedAstralArrayCount.toLong()
 
     @field:Persisted
     private var parallelAmount: Long = 1
@@ -48,7 +51,7 @@ class MacroAtomicResonantFragmentStripper(holder: IMachineBlockEntity) :
 
     override fun onStructureFormed() {
         super.onStructureFormed()
-        parallelAmount = calculateParallelAmount(astralArrayCount, this.coilType.coilTemperature)
+        parallelAmount = calculateParallelAmount(storedAstralArrayCount, this.coilType.coilTemperature)
     }
 
     override fun addDisplayText(textList: MutableList<Component?>) {
@@ -75,10 +78,10 @@ class MacroAtomicResonantFragmentStripper(holder: IMachineBlockEntity) :
     }
 
     override fun increaseAstralArrayCount(amount: Int): Int {
-        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - astralArrayCount)
+        val actualIncrease = minOf(amount, MAX_ASTRAL_ARRAY_COUNT - storedAstralArrayCount)
         if (actualIncrease > 0) {
-            astralArrayCount += actualIncrease
-            parallelAmount = calculateParallelAmount(astralArrayCount, this.coilType.coilTemperature)
+            storedAstralArrayCount += actualIncrease
+            parallelAmount = calculateParallelAmount(storedAstralArrayCount, this.coilType.coilTemperature)
         }
         return actualIncrease
     }

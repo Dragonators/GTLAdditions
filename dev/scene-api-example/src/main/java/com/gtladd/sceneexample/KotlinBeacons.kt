@@ -19,8 +19,10 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.VertexBuffer
 import com.mojang.logging.LogUtils
 import com.mojang.math.Axis
+import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.inventory.InventoryMenu
 import net.minecraftforge.client.event.RegisterShadersEvent
 import java.io.IOException
 
@@ -132,9 +134,10 @@ object KotlinBeacons : SceneProvider {
     private object Core : PartRenderer<Placement> {
         override fun draw(context: PartDrawContext, parts: List<ScenePart<Placement>>) {
             val shader = coreShader ?: return parts.forEach { context.report(it, PartOutcome.RESOURCE_UNAVAILABLE) }
-            // 0 without a shaderpack, without a hand, or while the mask is not ready: then nothing is discarded.
+            // HandMask is still active in the linked program when no hand was drawn.
             val mask = context.handMaskTexture
-            shader.setSampler("HandMask", mask)
+            val texture = if (mask != 0) mask else Minecraft.getInstance().textureManager.getTexture(InventoryMenu.BLOCK_ATLAS).id
+            shader.setSampler("HandMask", texture)
             shader.safeGetUniform("HandMaskEnabled").set(if (mask != 0) 1 else 0)
             try {
                 drawMeshes(context, parts, Meshes.cube(), shader, { CORE_EDGE }, true)

@@ -11,12 +11,14 @@ import net.minecraft.client.renderer.ShaderInstance;
 
 import com.gtladd.gtladditions.client.render.machine.antichrist.RingBatchShaderProgram;
 import com.gtladd.gtladditions.client.render.machine.antichrist.RingStructureVertexBuffer;
+import com.gtladd.gtladditions.client.render.machine.armillary.ArmillaryBladeTerrainRenderer;
 import com.gtladd.gtladditions.client.render.machine.dimensionfocus.DimensionFocusOrbitRenderer;
 import com.gtladd.gtladditions.client.render.machine.elevator.SpaceElevatorCableRenderer;
 import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask;
 import com.gtladd.gtladditions.client.render.machine.heart.HeartShellRenderer;
 import com.gtladd.gtladditions.client.render.machine.matrix.MatrixFrameTerrainRenderer;
 import com.gtladd.gtladditions.client.render.machine.nexus.NexusCabins;
+import com.gtladd.gtladditions.client.render.machine.oreprocessor.OreProcessorTerrainRenderer;
 import com.gtladd.gtladditions.client.render.scene.IrisPipelineBridge;
 import com.gtladd.gtladditions.client.render.scene.SceneScheduler;
 import org.spongepowered.asm.mixin.Final;
@@ -69,6 +71,8 @@ public abstract class IrisRenderingPipelineMixin {
         SpaceElevatorCableRenderer.useShaderCompatibleTerrainUploadMode();
         HeartShellRenderer.useShaderCompatibleTerrainUploadMode();
         NexusCabins.useShaderCompatibleTerrainUploadMode();
+        ArmillaryBladeTerrainRenderer.useShaderCompatibleTerrainUploadMode();
+        OreProcessorTerrainRenderer.useShaderCompatibleTerrainUploadMode();
         SceneScheduler.INSTANCE.pipelineChanged();
     }
 
@@ -80,6 +84,8 @@ public abstract class IrisRenderingPipelineMixin {
         SpaceElevatorCableRenderer.useVanillaCompatibleTerrainUploadMode();
         HeartShellRenderer.useVanillaCompatibleTerrainUploadMode();
         NexusCabins.useVanillaCompatibleTerrainUploadMode();
+        ArmillaryBladeTerrainRenderer.useVanillaCompatibleTerrainUploadMode();
+        OreProcessorTerrainRenderer.useVanillaCompatibleTerrainUploadMode();
         HeartHandDepthMask.destroy();
         SceneScheduler.INSTANCE.pipelineChanged();
     }

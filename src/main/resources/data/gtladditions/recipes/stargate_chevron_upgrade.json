@@ -2,17 +2,20 @@
   "type": "avaritia:shaped_extreme_craft",
   "category": "misc",
   "pattern": [
-    "         ",
-    "BCBDBCB  ",
-    " BECEB   ",
-    "  FDF    ",
-    "  BCBDBCB",
-    "   BECEB ",
-    "    GDG  ",
-    "     B   ",
+    "AAAAAAAAA",
+    "BCBDBCBA ",
+    "ABEFEBAAA",
+    " ABGBHBCB",
+    "  ABEFEBA",
+    "   ABGBA ",
+    "    ABA  ",
+    "     A   ",
     "         "
   ],
   "key": {
+    "A": {
+      "item": "gtladditions:super_dense_magmatter_plate"
+    },
     "B": {
       "item": "gtladditions:stargate_frame_part"
     },
@@ -20,15 +23,18 @@
       "item": "gtlcore:max_electric_piston"
     },
     "D": {
-      "item": "gtlcore:max_field_generator"
+      "item": "gtlcore:max_sensor"
     },
     "E": {
       "item": "sgjourney:universe_stargate_chevron"
     },
     "F": {
-      "item": "gtlcore:max_sensor"
+      "item": "gtlcore:max_field_generator"
     },
     "G": {
+      "item": "gtladditions:heliophase_leyline_crystallizer"
+    },
+    "H": {
       "item": "gtlcore:max_emitter"
     }
   },

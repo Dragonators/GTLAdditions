@@ -1,19 +1,16 @@
 package com.gtladd.gtladditions.client.render.machine.matrix
 
 import com.gtladd.gtladditions.GTLAdditions
-import com.gtladd.gtladditions.client.RenderUtils
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.gtladd.gtladditions.client.render.scene.ResourceSlot
 import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.platform.NativeImage
-import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.ResourceProvider
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener
 import net.minecraft.util.profiling.ProfilerFiller
 import org.lwjgl.opengl.GL11C
-import org.lwjgl.opengl.GL12C
-import org.lwjgl.opengl.GL13C
 import org.lwjgl.opengl.GL30C
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
@@ -67,38 +64,14 @@ internal object MatrixEyeTextures {
 
     private fun upload(image: Image, mipmap: Boolean): Int {
         val pixels = MemoryUtil.memAlloc(image.width * image.height * 4)
-        val texture = GlStateManager._genTexture()
         try {
             pixels.put(image.pixels).flip()
-            GlStateManager._bindTexture(texture)
-            RenderUtils.withTightlyPackedPixels {
-                // RGBA8 keeps data/normal maps linear; the base map is decoded explicitly by the eye shader.
-                GL11C.glTexImage2D(
-                    GL11C.GL_TEXTURE_2D,
-                    0,
-                    GL11C.GL_RGBA8,
-                    image.width,
-                    image.height,
-                    0,
-                    GL11C.GL_RGBA,
-                    GL11C.GL_UNSIGNED_BYTE,
-                    pixels
-                )
-            }
-
-            GL11C.glTexParameteri(
-                GL11C.GL_TEXTURE_2D,
-                GL11C.GL_TEXTURE_MIN_FILTER,
-                if (mipmap) GL11C.GL_LINEAR_MIPMAP_LINEAR else GL11C.GL_LINEAR
+            return TextureOperations.create2D(
+                image.width,
+                image.height,
+                pixels = pixels,
+                filter = if (mipmap) GL11C.GL_LINEAR_MIPMAP_LINEAR else GL11C.GL_LINEAR
             )
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
-            if (mipmap) GL30C.glGenerateMipmap(GL11C.GL_TEXTURE_2D)
-            return texture
-        } catch (exception: Exception) {
-            GlStateManager._deleteTexture(texture)
-            throw exception
         } finally {
             MemoryUtil.memFree(pixels)
         }
@@ -146,48 +119,26 @@ internal class MatrixEyeScene : AutoCloseable {
         val viewport = stack.mallocInt(4)
         GL11C.glGetIntegerv(GL11C.GL_VIEWPORT, viewport)
         if (viewport[2] <= 0 || viewport[3] <= 0) return@use false
-        val resize = width != viewport[2] || height != viewport[3]
-        width = viewport[2]
-        height = viewport[3]
-        if (color == 0) color = GlStateManager._genTexture()
-        RenderSystem.activeTexture(GL13C.GL_TEXTURE0)
+        if (width != viewport[2] || height != viewport[3]) {
+            val next = TextureOperations.create2D(viewport[2], viewport[3])
+            if (color != 0) GlStateManager._deleteTexture(color)
+            color = next
+            width = viewport[2]
+            height = viewport[3]
+        }
         val read = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING)
         val draw = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING)
-        val readBuffer = GL11C.glGetInteger(GL11C.GL_READ_BUFFER)
         try {
             GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, draw)
             val drawReadBuffer = GL11C.glGetInteger(GL11C.GL_READ_BUFFER)
             try {
                 GL11C.glReadBuffer(GL11C.glGetInteger(GL30C.GL_DRAW_BUFFER0))
-                GlStateManager._bindTexture(color)
-                if (resize) {
-                    RenderUtils.withTightlyPackedPixels {
-                        GL11C.glTexImage2D(
-                            GL11C.GL_TEXTURE_2D,
-                            0,
-                            GL11C.GL_RGBA8,
-                            width,
-                            height,
-                            0,
-                            GL11C.GL_RGBA,
-                            GL11C.GL_UNSIGNED_BYTE,
-                            null as ByteBuffer?
-                        )
-                    }
-
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST)
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST)
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, GL12C.GL_CLAMP_TO_EDGE)
-                    GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_T, GL12C.GL_CLAMP_TO_EDGE)
-                }
-
-                GL11C.glCopyTexSubImage2D(GL11C.GL_TEXTURE_2D, 0, 0, 0, viewport[0], viewport[1], width, height)
+                TextureOperations.copy2D(color, viewport[0], viewport[1], width, height)
             } finally {
                 GL11C.glReadBuffer(drawReadBuffer)
             }
         } finally {
             GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, read)
-            GL11C.glReadBuffer(readBuffer)
         }
 
         shader.setSampler("tColor", color)

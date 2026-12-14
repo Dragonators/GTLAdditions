@@ -5,10 +5,12 @@ import com.gregtechceu.gtceu.api.gui.fancy.ConfiguratorPanel
 import com.gregtechceu.gtceu.api.gui.fancy.IFancyConfiguratorButton
 import com.gregtechceu.gtceu.api.gui.fancy.TabsWidget
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
+import com.gregtechceu.gtceu.api.machine.MetaMachine
 import com.gregtechceu.gtceu.api.machine.fancyconfigurator.CombinedDirectionalFancyConfigurator
 import com.gregtechceu.gtceu.api.machine.feature.IMachineLife
 import com.gregtechceu.gtceu.api.machine.multiblock.CoilWorkableElectricMultiblockMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
+import com.gtladd.gtladditions.api.machine.IConcurrentMachine
 import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
 import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
@@ -42,6 +44,7 @@ class BiosphereIIIController(holder: IMachineBlockEntity) :
     IModularMachineHost<BiosphereIIIController>,
     IWirelessElectricMultiblockMachine,
     IThreadModifierMachine,
+    IConcurrentMachine,
     IMachineLife,
     IMonitorRecipeType {
     private val modulePos = ObjectOpenHashSet<IModularMachineModule<BiosphereIIIController, *>>(8)
@@ -83,6 +86,19 @@ class BiosphereIIIController(holder: IMachineBlockEntity) :
         clearRuntimeState()
     }
 
+    override fun onPartUnload() {
+        super.onPartUnload()
+        clearRuntimeState()
+    }
+
+    override fun onUnload() {
+        // Retain each module's persisted hostPosition across chunk unload.
+        for (module in modulePos) module.host = null
+        modulePos.clear()
+        clearRuntimeState()
+        super.onUnload()
+    }
+
     override fun onMachineRemoved() {
         safeClearModules()
         clearRuntimeState()
@@ -105,6 +121,9 @@ class BiosphereIIIController(holder: IMachineBlockEntity) :
 
     override fun getModuleScanPositions(): Array<BlockPos> =
         BiosphereIIIPosHelper.calculateModulePositions(pos, frontFacing)
+
+    override fun isValidModule(machine: MetaMachine?): Boolean =
+        machine is BiosphereIIIModule && machine.isRecipeLogicAvailable
 
     override fun getModulesForRendering(): List<ModuleRenderInfo> = listOf(
         ModuleRenderInfo(
@@ -283,6 +302,13 @@ class BiosphereIIIController(holder: IMachineBlockEntity) :
 
     override fun setThreadPartMachine(threadModifierPart: IThreadModifierPart) {
         threadPartMachine = threadModifierPart
+    }
+
+    // Modules run the recipes, so they own concurrent mode.
+    override fun supportsConcurrentMode(): Boolean = true
+
+    override fun onConcurrentStateChanged() {
+        for (module in modulePos) (module as? BiosphereIIIModule)?.onConcurrentStateChanged()
     }
 
     // ========================================

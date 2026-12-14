@@ -1,8 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.heart
 
 import com.gtladd.gtladditions.GTLAdditions
-import com.gtladd.gtladditions.client.RenderUtils
-import com.mojang.blaze3d.platform.GlStateManager
+import com.gtladd.gtladditions.client.render.gl.TextureOperations
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.server.packs.resources.ResourceProvider
 import org.lwjgl.opengl.GL11C
@@ -57,31 +56,13 @@ internal object HeartBlackHoleAppearanceTextures {
 
     fun uploadTexture(data: TextureData): Int {
         val pixels = MemoryUtil.memAlloc(data.pixels.size)
-        val texture = GL11C.glGenTextures()
         try {
             pixels.put(data.pixels).flip()
-            GlStateManager._bindTexture(texture)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR_MIPMAP_LINEAR)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR)
-            GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_WRAP_S, GL11C.GL_REPEAT)
-            GL11C.glTexParameteri(
-                GL11C.GL_TEXTURE_2D,
-                GL11C.GL_TEXTURE_WRAP_T,
-                if (data.repeatY) GL11C.GL_REPEAT else GL12C.GL_CLAMP_TO_EDGE
+            return TextureOperations.create2D(
+                data.width, data.height, data.internalFormat, data.format, data.type, pixels,
+                filter = GL11C.GL_LINEAR_MIPMAP_LINEAR, wrapS = GL11C.GL_REPEAT,
+                wrapT = if (data.repeatY) GL11C.GL_REPEAT else GL12C.GL_CLAMP_TO_EDGE
             )
-            RenderUtils.withTightlyPackedPixels {
-                GL11C.glTexImage2D(GL11C.GL_TEXTURE_2D, 0, data.internalFormat, data.width, data.height, 0, data.format, data.type, pixels)
-            }
-
-            GL30C.glGenerateMipmap(GL11C.GL_TEXTURE_2D)
-            if (GL11C.glGetTexLevelParameteri(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_WIDTH) != data.width) {
-                throw IOException("Unable to allocate black-hole appearance texture")
-            }
-
-            return texture
-        } catch (exception: Exception) {
-            GlStateManager._deleteTexture(texture)
-            throw exception
         } finally {
             MemoryUtil.memFree(pixels)
         }

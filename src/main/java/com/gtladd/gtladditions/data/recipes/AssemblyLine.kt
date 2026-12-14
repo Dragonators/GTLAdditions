@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.data.recipes
 
 import com.gregtechceu.gtceu.api.GTValues.*
+import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper
 import com.gregtechceu.gtceu.api.data.chemical.material.Material
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix.*
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys
@@ -22,6 +23,7 @@ import com.gtladd.gtladditions.common.material.GTLAddMaterial.CREON
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.MELLION
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PHONON_MEDIUM
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_HALKONITE
+import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_MATTER
 import com.hepdd.gtmthings.data.CreativeMachines.CREATIVE_LASER_INPUT_HATCH
 import net.minecraft.data.recipes.FinishedRecipe
 import org.gtlcore.gtlcore.api.data.tag.GTLTagPrefix.nanoswarm
@@ -31,6 +33,7 @@ import org.gtlcore.gtlcore.common.data.GTLItems.EMITTER_MAX
 import org.gtlcore.gtlcore.common.data.GTLItems.FIELD_GENERATOR_MAX
 import org.gtlcore.gtlcore.common.data.GTLMachines.LAW_CLEANING_GRAVITY_CONFIGURATION_MAINTENANCE_HATCH
 import org.gtlcore.gtlcore.common.data.GTLMaterials.*
+import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.SUPRACHRONAL_ASSEMBLY_LINE_RECIPES
 import org.gtlcore.gtlcore.utils.Registries.getItemStack
 import java.util.*
 import java.util.function.Consumer
@@ -274,7 +277,34 @@ object AssemblyLine {
                     .EUt(VA[MAX]).CWUt(8192, 48000000)
             }
             .save(provider)
-        ASSEMBLY_LINE_RECIPES.recipeBuilder("god_forge_trim_casing_assembly_line")
+        ASSEMBLY_LINE_RECIPES.recipeBuilder(GTLAdditions.id("shielding_machine_casing"))
+            .inputItems(GTLAddBlocks.TEMPORAL_ANCHOR_FIELD_CASING)
+            .inputItems(GTLAddBlocks.EXTREME_DENSITY_CASING, 12)
+            .inputItems(frameGt, AstralTitanium, 32)
+            .inputItems(rodLong, WhiteDwarfMatter, 64)
+            .inputItems(plateDense, Hypogen, 6)
+            .inputItems(wireGtHex, Infinity, 32)
+            .inputItems(plateDense, AttunedTengam, 6)
+            .inputItems(ring, AttunedTengam, 64)
+            .inputItems(wireGtHex, Echoite, 16)
+            .inputItems(NEUTRON_REFLECTOR, 16)
+            .inputItems(getItemStack("kubejs:quantumchromodynamic_protective_plating", 32))
+            .inputItems(getItemStack("kubejs:force_field_glass", 4))
+            .inputItems(foil, Eternity, 32)
+            .inputItems(rodLong, SpaceTime, 8)
+            .inputFluids(PHONON_MEDIUM.getFluid(5760))
+            .inputFluids(BedrockGas.getFluid(FluidStorageKeys.GAS, 1179648000))
+            .inputFluids(SuperMutatedLivingSolder.getFluid(9216000))
+            .inputFluids(PROTO_MATTER.getFluid(2560000))
+            .outputItems(GTLAddItems.SHIELDING_MACHINE_CASING)
+            .EUt(VA[UXV].toLong()).duration(2400)
+            .stationResearch { b: StationRecipeBuilder? ->
+                b!!.researchStack(ChemicalHelper.get(frameGt, AstralTitanium))
+                    .dataStack(TOOL_DATA_MODULE.asStack())
+                    .EUt(VA[MAX]).CWUt(8192, 48000000)
+            }
+            .save(provider)
+        SUPRACHRONAL_ASSEMBLY_LINE_RECIPES.recipeBuilder("god_forge_trim_casing_assembly_line")
             .inputItems(frameGt, Hypogen, 32)
             .inputItems(plateDense, Infinity, 16)
             .inputItems(plateDouble, Quantum, 16)

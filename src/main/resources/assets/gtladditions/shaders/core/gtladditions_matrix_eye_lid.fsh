@@ -1,4 +1,5 @@
-#version 150
+#version 330 core
+#moj_import <gtladditions:direction.glsl>
 
 // Local coordinates are Z-up.
 out vec4 fragColor;
@@ -149,7 +150,7 @@ void main() {
     if (abs(det) > 1e-10)
         N = normalize(abs(det) * N - sign(det) * (hx * r1 + hy * r2));
     float lip = 1. - smoothstep(0., .08, lipS);
-    N = normalize(N + toEdge * lip * lip * 1.8);
+    N = unitOr(N + toEdge * lip * lip * 1.8, N);
     vec3 V = normalize(cameraPosition - vWorld);
     float NV = max(dot(N, V), 1e-3);
     float diff = .10 + .70 * max(dot(N, L1), 0.) + .20 * max(dot(N, L2), 0.);

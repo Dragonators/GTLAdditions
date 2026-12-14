@@ -320,7 +320,8 @@ object GTLAddMachines {
                 "gtladditions.machine.thread_modifier_hatch.tooltips.0".toComponent,
                 "gtladditions.machine.thread_modifier_hatch.tooltips.1".toComponent,
                 "gtladditions.machine.thread_modifier_hatch.tooltips.2".toComponent,
-                "gtladditions.machine.thread_modifier_hatch.tooltips.3".toComponent
+                "gtladditions.machine.thread_modifier_hatch.tooltips.3".toComponent,
+                "gtladditions.machine.thread_modifier_hatch.tooltips.4".toComponent
             )
             .tooltipBuilder(GTLAdd_ADD)
             .register()
@@ -377,7 +378,9 @@ object GTLAddMachines {
                 ),
                 Component.translatable(
                     "tooltip.gtladditions.cloud_data_machine.3",
-                    FormattingUtil.formatNumbers(GTValues.V[GTValues.UIV] * 64L)
+                    FormattingUtil.formatNumbers(GTValues.V[GTValues.UIV] * 64L),
+                    "3.2",
+                    GTValues.VNF[GTValues.UIV]
                 ),
                 "tooltip.gtladditions.cloud_systems".toComponent
             )
