@@ -1,6 +1,9 @@
 package com.gtladd.gtladditions.api.gui
 
+import appeng.api.stacks.AEKeyType
+import appeng.api.stacks.AmountFormat
 import appeng.client.gui.me.common.StackSizeRenderer
+import appeng.util.ReadableNumberConverter
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
@@ -26,6 +29,7 @@ import guideme.render.GuiSprite
 import guideme.render.RenderContext
 import guideme.siteexport.ResourceExporter
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.renderer.MultiBufferSource
@@ -33,34 +37,24 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Ingredient
 import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
-import org.gtlcore.gtlcore.utils.NumberUtils
 import java.util.Optional
 import java.util.concurrent.TimeUnit
-import kotlin.math.min
 
 class GTLytSlotGrid(private val width: Int, private val itemHeight: Int, fluidHeight: Int) : LytSlotGrid(0, 0) {
     private val height: Int = itemHeight + fluidHeight
     private val slots: Array<GTLytSlot?> = arrayOfNulls(width * height)
 
     private fun addSlot(x: Int, y: Int, content: Content) {
-        if (x !in 0..width) throw IndexOutOfBoundsException("x: $x")
-        if (y !in 0..height) throw IndexOutOfBoundsException("y: $y")
-        val index = getSlotIndex(x, y)
-        slots[index]?.let {
-            it.removeChild(it)
-            slots[index] = null
-        }
-        slots[index] = GTLytSlot(content)
-        append(slots[index])
+        val slot = GTLytSlot(content)
+        slots[getSlotIndex(x, y)] = slot
+        append(slot)
     }
 
     override fun computeBoxLayout(context: LayoutContext, x: Int, y: Int, availableWidth: Int): LytRect {
         for (row in 0..<height) {
             for (col in 0..<width) {
                 val index = getSlotIndex(col, row)
-                if (index < slots.size) {
-                    slots[index]?.layout(context, x + col * 18, y + row * 18, availableWidth)
-                }
+                slots[index]?.layout(context, x + col * 18, y + row * 18, availableWidth)
             }
         }
         return LytRect(x, y, 18 * width, 18 * height)
@@ -83,74 +77,32 @@ class GTLytSlotGrid(private val width: Int, private val itemHeight: Int, fluidHe
 
     class Builder(private val recipe: GTRecipe) {
         val recipeInput: GTLytSlotGrid
-            get() {
-                var width = 0
-                var itemHeight = 0
-                var fluidHeight = 0
-                for ((capability, size) in recipe.recipeType.maxInputs) {
-                    if (capability.doRenderSlot) {
-                        if (size > width) width = min(size, 3)
-                        if (capability === ItemRecipeCapability.CAP) {
-                            itemHeight = (size + 2) / 3
-                        } else if (capability === FluidRecipeCapability.CAP) {
-                            fluidHeight = (size + 2) / 3
-                        }
-                    }
-                }
-
-                var itemIndex = 0
-                var fluidIndex = 0
-                val slot = GTLytSlotGrid(width, itemHeight, fluidHeight)
-                for ((capability, contents) in recipe.inputs) {
-                    if (capability === ItemRecipeCapability.CAP) {
-                        for (content in contents) {
-                            slot.addSlot(itemIndex % 3, itemIndex / 3, content)
-                            itemIndex++
-                        }
-                    } else if (capability === FluidRecipeCapability.CAP) {
-                        for (content in contents) {
-                            slot.addSlot(fluidIndex % 3, fluidIndex / 3 + itemHeight, content)
-                            fluidIndex++
-                        }
-                    }
-                }
-                return slot
-            }
+            get() = grid(
+                recipe.getInputContents(ItemRecipeCapability.CAP),
+                recipe.getInputContents(FluidRecipeCapability.CAP),
+                recipe.recipeType.getMaxInputs(ItemRecipeCapability.CAP),
+                recipe.recipeType.getMaxInputs(FluidRecipeCapability.CAP)
+            )
 
         val recipeOutput: GTLytSlotGrid
-            get() {
-                var width = 0
-                var itemHeight = 0
-                var fluidHeight = 0
-                for ((capability, size) in recipe.recipeType.maxOutputs) {
-                    if (capability.doRenderSlot) {
-                        if (size > width) width = min(size, 3)
-                        if (capability === ItemRecipeCapability.CAP) {
-                            itemHeight = (size + 2) / 3
-                        } else if (capability === FluidRecipeCapability.CAP) {
-                            fluidHeight = (size + 2) / 3
-                        }
-                    }
-                }
+            get() = grid(
+                recipe.getOutputContents(ItemRecipeCapability.CAP),
+                recipe.getOutputContents(FluidRecipeCapability.CAP),
+                recipe.recipeType.getMaxOutputs(ItemRecipeCapability.CAP),
+                recipe.recipeType.getMaxOutputs(FluidRecipeCapability.CAP)
+            )
 
-                var itemIndex = 0
-                var fluidIndex = 0
-                val slot = GTLytSlotGrid(width, itemHeight, fluidHeight)
-                for ((capability, contents) in recipe.outputs) {
-                    if (capability === ItemRecipeCapability.CAP) {
-                        for (content in contents) {
-                            slot.addSlot(itemIndex % 3, itemIndex / 3, content)
-                            itemIndex++
-                        }
-                    } else if (capability === FluidRecipeCapability.CAP) {
-                        for (content in contents) {
-                            slot.addSlot(fluidIndex % 3, fluidIndex / 3 + itemHeight, content)
-                            fluidIndex++
-                        }
-                    }
-                }
-                return slot
-            }
+        private fun grid(items: List<Content>, fluids: List<Content>, maxItems: Int, maxFluids: Int): GTLytSlotGrid {
+            // Some recipes exceed the type's declared slot count. Keep item and fluid rows separate.
+            val itemSlots = maxOf(maxItems, items.size)
+            val fluidSlots = maxOf(maxFluids, fluids.size)
+            val width = minOf(3, maxOf(itemSlots, fluidSlots))
+            val itemRows = (itemSlots + 2) / 3
+            val grid = GTLytSlotGrid(width, itemRows, (fluidSlots + 2) / 3)
+            items.forEachIndexed { i, content -> grid.addSlot(i % width, i / width, content) }
+            fluids.forEachIndexed { i, content -> grid.addSlot(i % width, itemRows + i / width, content) }
+            return grid
+        }
     }
 
     private class GTLytSlot(private val content: Content) :
@@ -180,8 +132,10 @@ class GTLytSlotGrid(private val width: Int, private val itemHeight: Int, fluidHe
                         pose.translate(x + 1f, y + 1f, 2f)
                         graphics.renderItem(item, 0, 0)
                         pose.popPose()
-                        if (ingredient.guideAmount > 1) {
-                            StackSizeRenderer.renderSizeLabel(graphics, font, x + 1f, y + 1f, ingredient.guideAmount.toString(), true)
+                        val amount = ingredient.guideAmount
+                        if (amount > 1) {
+                            val label = AEKeyType.items().formatAmount(amount, AmountFormat.SLOT)
+                            StackSizeRenderer.renderSizeLabel(graphics, font, x + 1f, y + 1f, label, false)
                         }
                     }
                 }
@@ -190,18 +144,9 @@ class GTLytSlotGrid(private val width: Int, private val itemHeight: Int, fluidHe
                     context.fillIcon(bounds, FLUID_SLOT)
                     if (!fluid.isEmpty) {
                         DrawerHelper.drawFluidForGui(graphics, fluid, ingredient.amount, x + 1, y + 1, width - 2, height - 2)
-                        graphics.pose().pushPose()
-                        graphics.pose().translate(0f, 0f, 400f)
-                        graphics.pose().scale(.5f, .5f, 1f)
-                        var amount = fluid.amount
-                        val amountText = if (amount >= 1000) {
-                            amount /= 1000
-                            NumberUtils.formatLong(amount) + "B"
-                        } else {
-                            "${amount}mB"
-                        }
-                        graphics.drawString(font, amountText, ((x + (width / 3f)) * 2 - font.width(amountText) + 21).toInt(), ((y + (height / 3f) + 6) * 2).toInt(), 0xFFFFFF, true)
-                        graphics.pose().popPose()
+                        val amount = fluid.amount
+                        val label = if (amount >= 1000) ReadableNumberConverter.format(amount / 1000, 4) + "B" else "${amount}mB"
+                        StackSizeRenderer.renderSizeLabel(graphics, font, x + 1f, y + 1f, label, false)
                     }
                 }
             }
@@ -222,11 +167,16 @@ class GTLytSlotGrid(private val width: Int, private val itemHeight: Int, fluidHe
 
         override fun getTooltip(x: Float, y: Float): Optional<GuideTooltip> = when (val ingredient = content.content) {
             is Ingredient -> {
-                val stack = ingredient.items.firstOrNull() ?: ItemStack.EMPTY
-                if (stack.isEmpty) Optional.empty() else Optional.of(ItemTooltip(stack))
+                val stack = getDisplayedItemStack(ingredient.items)
+                val amount = ingredient.guideAmount
+                when {
+                    stack.isEmpty -> Optional.empty()
+                    amount > 1 -> Optional.of(CountedItemTooltip(stack, amount))
+                    else -> Optional.of(ItemTooltip(stack))
+                }
             }
             is FluidIngredient -> {
-                val stack = ingredient.firstStack
+                val stack = getDisplayedFluidStack(ingredient.getStacks())
                 if (stack.isEmpty) Optional.empty() else Optional.of(FluidTooltip(stack))
             }
             else -> Optional.empty()
@@ -242,6 +192,15 @@ class GTLytSlotGrid(private val width: Int, private val itemHeight: Int, fluidHe
             FluidStack.empty()
         } else {
             stacks[Math.floorMod(System.nanoTime() / TimeUnit.MILLISECONDS.toNanos(2000L), stacks.size.toLong()).toInt()]
+        }
+    }
+
+    private class CountedItemTooltip(stack: ItemStack, private val amount: Long) : ItemTooltip(stack) {
+        override fun getLines(): MutableList<ClientTooltipComponent> {
+            val lines = super.getLines().toMutableList()
+            val count = Component.literal("× ${FormattingUtil.formatNumbers(amount)}").withStyle(ChatFormatting.GRAY)
+            lines.add(1, ClientTooltipComponent.create(count.visualOrderText))
+            return lines
         }
     }
 
@@ -271,10 +230,4 @@ private val Ingredient.guideAmount: Long
         is LongIngredient -> actualAmount
         is SizedIngredient -> amount.toLong()
         else -> 1L
-    }
-
-private val FluidIngredient.firstStack: FluidStack
-    get() {
-        getStacks().forEach { if (it != null && !it.isEmpty) return it }
-        return FluidStack.empty()
     }

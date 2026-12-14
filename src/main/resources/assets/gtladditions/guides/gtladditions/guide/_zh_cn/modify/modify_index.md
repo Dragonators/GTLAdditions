@@ -22,3 +22,4 @@ categories:
 * [AE2 自动化](ae2_automation.md)
 * [建筑小帮手](building_gadgets.md)
 * [天气控制器](weather_control.md)
+* [凝聚态星门水晶浆液](condensed_stargate_crystal_slurry.md)

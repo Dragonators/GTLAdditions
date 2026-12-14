@@ -18,7 +18,9 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.GlassBlock
+import net.minecraft.world.level.block.SoundType
 import net.minecraft.world.level.block.state.BlockBehaviour
+import net.minecraft.world.level.material.MapColor
 import net.minecraft.world.level.material.PushReaction
 import org.gtlcore.gtlcore.GTLCore
 import org.gtlcore.gtlcore.common.block.BlockMap
@@ -42,6 +44,7 @@ object GTLAddBlocks {
     val EXTREME_DENSITY_CASING: BlockEntry<Block>
     val GRAVITY_STABILIZATION_CASING: BlockEntry<Block>
     val LIGHT_HUNTER_INTERIOR_LIGHT: BlockEntry<LightHunterInteriorLightBlock>
+    val CONDENSED_STARGATE_CRYSTAL_SLURRY: BlockEntry<CondensedStargateCrystalSlurryBlock>
     val POWER_MODULE_6: BlockEntry<ActiveBlock>
     val POWER_MODULE_7: BlockEntry<ActiveBlock>
 
@@ -125,6 +128,36 @@ object GTLAddBlocks {
                     .pushReaction(PushReaction.DESTROY)
                     .lightLevel(LightHunterInteriorLightBlock::lightLevel)
             }
+            .register()
+        CONDENSED_STARGATE_CRYSTAL_SLURRY = GTLAddRegistration.REGISTRATE
+            .block("condensed_stargate_crystal_slurry", ::CondensedStargateCrystalSlurryBlock)
+            .initialProperties { Blocks.SLIME_BLOCK }
+            .properties { p ->
+                p.mapColor(MapColor.ICE)
+                    .strength(0.5f, 1200.0f)
+                    .sound(SoundType.SLIME_BLOCK)
+                    .dynamicShape()
+                    .forceSolidOn()
+                    .noOcclusion()
+                    .lightLevel { 8 }
+                    .pushReaction(PushReaction.BLOCK)
+                    .isValidSpawn { _, _, _, _ -> false }
+                    .isRedstoneConductor { _, _, _ -> false }
+                    .isSuffocating { _, _, _ -> false }
+                    .isViewBlocking { _, _, _ -> false }
+            }
+            .blockstate { ctx, prov ->
+                prov.simpleBlock(
+                    ctx.entry,
+                    prov.models().getExistingFile(GTLAdditions.id("block/condensed_stargate_crystal_slurry"))
+                )
+            }
+            .item(
+                NonNullBiFunction { block: CondensedStargateCrystalSlurryBlock, properties: Item.Properties ->
+                    BlockItem(block, properties)
+                }
+            )
+            .build()
             .register()
         POWER_MODULE_6 = GTLBlocks.createActiveTierCasing(
             "power_module_6",

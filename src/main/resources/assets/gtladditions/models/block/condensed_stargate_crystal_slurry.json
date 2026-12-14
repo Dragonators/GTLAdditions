@@ -1,0 +1,67 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "forge:composite",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "gtladditions:block/condensed_stargate_crystal_slurry/surface"
+  },
+  "item_render_order": ["body", "surface"],
+  "children": {
+    "body": {
+      "render_type": "minecraft:solid",
+      "ambientocclusion": false,
+      "textures": {
+        "body": "gtladditions:block/condensed_stargate_crystal_slurry/body",
+        "particle": "#body"
+      },
+      "elements": [
+        {
+          "from": [2, 2, 2],
+          "to": [14, 14, 14],
+          "shade": true,
+          "forge_data": {
+            "block_light": 13,
+            "sky_light": 13,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "down": { "uv": [2, 2, 14, 14], "texture": "#body" },
+            "up": { "uv": [2, 2, 14, 14], "texture": "#body" },
+            "north": { "uv": [2, 2, 14, 14], "texture": "#body" },
+            "south": { "uv": [2, 2, 14, 14], "texture": "#body" },
+            "west": { "uv": [2, 2, 14, 14], "texture": "#body" },
+            "east": { "uv": [2, 2, 14, 14], "texture": "#body" }
+          }
+        }
+      ]
+    },
+    "surface": {
+      "render_type": "minecraft:translucent",
+      "ambientocclusion": false,
+      "textures": {
+        "surface": "gtladditions:block/condensed_stargate_crystal_slurry/surface",
+        "particle": "#surface"
+      },
+      "elements": [
+        {
+          "from": [0, 0, 0],
+          "to": [16, 16, 16],
+          "shade": true,
+          "forge_data": {
+            "block_light": 13,
+            "sky_light": 13,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "down": { "uv": [0, 0, 16, 16], "texture": "#surface", "cullface": "down" },
+            "up": { "uv": [0, 0, 16, 16], "texture": "#surface", "cullface": "up" },
+            "north": { "uv": [0, 0, 16, 16], "texture": "#surface", "cullface": "north" },
+            "south": { "uv": [0, 0, 16, 16], "texture": "#surface", "cullface": "south" },
+            "west": { "uv": [0, 0, 16, 16], "texture": "#surface", "cullface": "west" },
+            "east": { "uv": [0, 0, 16, 16], "texture": "#surface", "cullface": "east" }
+          }
+        }
+      ]
+    }
+  }
+}

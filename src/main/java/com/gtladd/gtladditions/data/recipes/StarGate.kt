@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.common.data.GTItems
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes.ASSEMBLY_LINE_RECIPES
 import com.gregtechceu.gtceu.data.recipe.CustomTags
 import com.gtladd.gtladditions.GTLAdditions.Companion.id
+import com.gtladd.gtladditions.common.blocks.GTLAddBlocks.CONDENSED_STARGATE_CRYSTAL_SLURRY
 import com.gtladd.gtladditions.common.blocks.GTLAddBlocks.GOD_FORGE_ENERGY_CASING
 import com.gtladd.gtladditions.common.blocks.GTLAddBlocks.GOD_FORGE_TRIM_CASING
 import com.gtladd.gtladditions.common.blocks.GTLAddBlocks.PHONON_CONDUIT
@@ -15,6 +16,7 @@ import com.gtladd.gtladditions.common.blocks.GTLAddBlocks.SPATIALLY_TRANSCENDENT
 import com.gtladd.gtladditions.common.items.GTLAddItems.BLACK_HOLE_SEED
 import com.gtladd.gtladditions.common.items.GTLAddItems.COMPRESSED_ASTRAL_ARRAY
 import com.gtladd.gtladditions.common.items.GTLAddItems.PRIMARY_SOC
+import com.gtladd.gtladditions.common.items.GTLAddItems.RELATIVISTIC_HEAT_CAPACITOR
 import com.gtladd.gtladditions.common.items.GTLAddItems.STARGATE_CHEVRON_UPGRADE
 import com.gtladd.gtladditions.common.items.GTLAddItems.STARGATE_FRAME_PART
 import com.gtladd.gtladditions.common.items.GTLAddItems.STARGATE_SHIELDING_FOIL
@@ -22,7 +24,6 @@ import com.gtladd.gtladditions.common.items.GTLAddItems.SUPER_DENSE_MAGMATTER_PL
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.ARCANIC_ARMILLARY
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.FORGE_OF_THE_ANTICHRIST
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.HELIOPHASE_LEYLINE_CRYSTALLIZER
-import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.MAGNETORHEOLOGICAL_CONVERGENCE_CORE
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.RECURSIVE_REVERSE_ARRAY
 import com.gtladd.gtladditions.common.machine.multiblock.MultiBlockMachine.TIME_SPACE_DISTORTER
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.CREON
@@ -30,6 +31,7 @@ import com.gtladd.gtladditions.common.material.GTLAddMaterial.MELLION
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PHONON_MEDIUM
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.PROTO_HALKONITE
 import com.gtladd.gtladditions.common.material.GTLAddMaterial.STAR_GATE_CRYSTAL_SLURRY
+import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.ANTIENTROPY_CONDENSATION
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes.NIGHTMARE_CRAFTING
 import net.minecraft.data.recipes.FinishedRecipe
 import net.povstalec.sgjourney.common.init.ItemInit
@@ -278,6 +280,16 @@ object StarGate {
             .cleanroom(GTLCleanroomType.LAW_CLEANROOM).addCondition(GravityCondition())
             .save(provider)
 
+        ANTIENTROPY_CONDENSATION.recipeBuilder(id("condensed_stargate_crystal_slurry"))
+            .inputItems(SUPER_GLUE, 65536)
+            .inputItems(RELATIVISTIC_HEAT_CAPACITOR, 65536)
+            .inputFluids(Miracle.getFluid(256000000000L))
+            .inputFluids(STAR_GATE_CRYSTAL_SLURRY.getFluid(4000000000L))
+            .outputItems(CONDENSED_STARGATE_CRYSTAL_SLURRY)
+            .EUt(VEX[22])
+            .duration(400000)
+            .save(provider)
+
         NIGHTMARE_CRAFTING.recipeBuilder(id("stargate_chevron_upgrade"))
             .inputItems(SUPER_DENSE_MAGMATTER_PLATE, 22)
             .inputItems(STARGATE_FRAME_PART, 15)
@@ -299,7 +311,7 @@ object StarGate {
             .inputItems(STARGATE_SHIELDING_FOIL, 11)
             .inputItems(RECURSIVE_REVERSE_ARRAY, 9)
             .inputItems(getItemStack("sgjourney:reaction_chamber", 11))
-            .inputItems(MAGNETORHEOLOGICAL_CONVERGENCE_CORE, 5)
+            .inputItems(CONDENSED_STARGATE_CRYSTAL_SLURRY, 5)
             .inputItems(TIME_SPACE_DISTORTER, 3)
             .outputItems(getItemStack("sgjourney:classic_stargate_ring_block"))
             .duration(4000000)
