@@ -182,6 +182,8 @@ class ExoticChemicalComplex(holder: IMachineBlockEntity) :
 
         if (isFormed) {
             structureTierTrait.onStructureFormed()
+            @Suppress("CAST_NEVER_SUCCEEDS")
+            (this as IRecipeCapabilityMachine).markDistinctConfigurator()
             reconnectTarget()
 
             // This host skips super.onStructureFormed(), so reapply Core's control covers synchronously here.

@@ -14,7 +14,7 @@ import com.gtladd.gtladditions.common.data.ParallelData
 import com.gtladd.gtladditions.utils.ComponentExtensions.literal
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
-import it.unimi.dsi.fastutil.longs.LongLongPair
+import it.unimi.dsi.fastutil.objects.ObjectLongPair
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
@@ -83,13 +83,17 @@ open class HeartOfTheUniverse(
             override fun calculateParallels(): ParallelData? = RecipeCalculationHelper.calculateParallelsWithGreedyAllocation(
                 lookupRecipeIterator(),
                 parallel.maxParallel.toLong() * getMultipleThreads(),
-                machine,
-                { recipe, remaining -> getMaxParallel(recipe, remaining).let { LongLongPair.of(it, it) } },
-                ::paralleledRecipe
+                ::prepareAndConsumeRecipe
             )
 
-            protected open fun paralleledRecipe(recipe: GTRecipe, parallel: Long): GTRecipe? =
-                RecipeCalculationHelper.matchInputsAndRollOutputs(machine, RecipeCalculationHelper.multipleRecipe(recipe, parallel))
+            protected open fun prepareAndConsumeRecipe(recipe: GTRecipe, remaining: Long): ObjectLongPair<GTRecipe>? {
+                val parallel = getMaxParallel(recipe, remaining)
+                if (parallel <= 0) return null
+
+                val multiplied = RecipeCalculationHelper.multipleRecipe(recipe, parallel)
+                val paid = RecipeCalculationHelper.prepareAndConsumeRecipe(machine, multiplied) ?: return null
+                return ObjectLongPair.of(paid, parallel)
+            }
 
             override fun getWirelessRecipeEut(recipe: GTRecipe): Long = RecipeHelper.getOutputEUt(recipe)
 

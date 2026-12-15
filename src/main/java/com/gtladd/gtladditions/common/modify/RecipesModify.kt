@@ -1,5 +1,6 @@
 package com.gtladd.gtladditions.common.modify
 
+import com.gregtechceu.gtceu.GTCEu
 import com.gregtechceu.gtceu.api.GTValues
 import com.gregtechceu.gtceu.api.GTValues.VA
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability
@@ -31,6 +32,7 @@ import org.gtlcore.gtlcore.common.data.GTLMaterials.EuvPhotoresist
 import org.gtlcore.gtlcore.common.data.GTLMaterials.Photoresist
 import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.*
 import org.gtlcore.gtlcore.config.ConfigHolder
+import org.gtlcore.gtlcore.utils.Registries
 import java.util.function.Consumer
 import kotlin.math.log10
 
@@ -47,6 +49,7 @@ object RecipesModify {
         initChaoticAlchemy()
         initSpaceOreProcessor()
         initLeylineCrystallize()
+        initDistort()
         initForgeOfTheAntichristSlotNames()
         if (ConfigHolder.INSTANCE.content.enableSkyBlokeMode) SkyTearsAndGregHeart.init()
     }
@@ -152,6 +155,23 @@ object RecipesModify {
             }
 
             leylineBuilder.save(provider)
+        }
+    }
+
+    private fun initDistort() {
+        val stemCells = GTCEu.id("stem_cells")
+        DISTORT_RECIPES.onRecipeBuild { builder: GTRecipeBuilder, _: Consumer<FinishedRecipe> ->
+            if (builder.id != stemCells) return@onRecipeBuild
+
+            val inputs = builder.input[ItemRecipeCapability.CAP] ?: return@onRecipeBuild
+            for (input in inputs) {
+                if (input.tierChanceBoost <= 0) continue
+
+                val stack = ItemRecipeCapability.CAP.of(input.content).items.firstOrNull() ?: continue
+                if (Registries.getItemId(stack) == "kubejs:glacio_spirit") {
+                    input.tierChanceBoost = -input.tierChanceBoost
+                }
+            }
         }
     }
 

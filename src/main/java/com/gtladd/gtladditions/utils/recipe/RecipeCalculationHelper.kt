@@ -19,6 +19,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.longs.LongBooleanPair
 import it.unimi.dsi.fastutil.longs.LongLongPair
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectLongPair
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceArrayMap
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.Item
@@ -56,9 +57,10 @@ object RecipeCalculationHelper {
         parallel: Long
     ): GTRecipe = multipleRecipe(recipe, parallel) { recipe -> recipe.copy(IAdvancedContentModifier.preciseMultiplier(parallel), false) }
 
-    fun matchInputsAndRollOutputs(machine: IRecipeLogicMachine, multiplied: GTRecipe): GTRecipe? {
-        if (!RecipeRunnerHelper.matchConsumedRecipeInput(machine, multiplied)) return null
-        return IParallelLogic.getRecipeOutputChance(machine, multiplied)
+    fun prepareAndConsumeRecipe(machine: IRecipeLogicMachine, multiplied: GTRecipe): GTRecipe? {
+        val input = RecipeRunnerHelper.prepareRecipeInput(machine, multiplied) ?: return null
+        val rolled = IParallelLogic.getRecipeOutputChance(machine, multiplied)
+        return if (input.consume(rolled)) rolled else null
     }
 
     inline fun processParallelDataNormal(
@@ -77,8 +79,8 @@ object RecipeCalculationHelper {
             val r = parallelData.originRecipeList[i]
             val p = parallelData.parallels[i]
             if (parallelData.shouldProcess) {
-                val processedRecipe = matchInputsAndRollOutputs(machine, multipleRecipe(r, p))
-                if (processedRecipe != null && RecipeRunnerHelper.handleRecipeInput(machine, processedRecipe)) {
+                val processedRecipe = prepareAndConsumeRecipe(machine, multipleRecipe(r, p))
+                if (processedRecipe != null) {
                     totalEu += getTotalRecipeEu(r) * p * euMultiplier
                     parallelData.addInputs(processedRecipe.inputs)
                     collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
@@ -133,13 +135,11 @@ object RecipeCalculationHelper {
                     break
                 }
 
-                val paralleledRecipe = matchInputsAndRollOutputs(machine, multipleRecipe(r, p)) ?: continue
-                if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
-                    accumulatedEu = tempAccumulatedEu
-                    parallelData.addInputs(paralleledRecipe.inputs)
-                    collectOutputs(paralleledRecipe, itemOutputs, fluidOutputs)
-                    onStarted(paralleledRecipe, p)
-                }
+                val paralleledRecipe = prepareAndConsumeRecipe(machine, multipleRecipe(r, p)) ?: continue
+                accumulatedEu = tempAccumulatedEu
+                parallelData.addInputs(paralleledRecipe.inputs)
+                collectOutputs(paralleledRecipe, itemOutputs, fluidOutputs)
+                onStarted(paralleledRecipe, p)
             } else {
                 val processedRecipe = parallelData.processedRecipeList!![i]
                 accumulatedEu = tempAccumulatedEu
@@ -286,8 +286,23 @@ object RecipeCalculationHelper {
         recipes: Collection<GTRecipe>,
         totalParallel: Long,
         machine: IRecipeLogicMachine,
-        crossinline getParallelAndConsumption: (GTRecipe, Long) -> LongLongPair,
-        crossinline createParalleledRecipe: (GTRecipe, Long) -> GTRecipe? = { r, p -> matchInputsAndRollOutputs(machine, multipleRecipe(r, p)) }
+        crossinline getParallelAndConsumption: (GTRecipe, Long) -> LongLongPair
+    ): ParallelData? = calculateParallelsWithGreedyAllocation(recipes, totalParallel) { recipe, remaining ->
+        val pair = getParallelAndConsumption(recipe, remaining)
+        val parallel = pair.firstLong()
+        if (parallel <= 0) {
+            null
+        } else {
+            prepareAndConsumeRecipe(machine, multipleRecipe(recipe, parallel))?.let {
+                ObjectLongPair.of(it, pair.secondLong())
+            }
+        }
+    }
+
+    inline fun calculateParallelsWithGreedyAllocation(
+        recipes: Collection<GTRecipe>,
+        totalParallel: Long,
+        crossinline prepareAndConsume: (GTRecipe, Long) -> ObjectLongPair<GTRecipe>?
     ): ParallelData? {
         var remain = totalParallel
 
@@ -297,17 +312,12 @@ object RecipeCalculationHelper {
 
         for (match in recipes) {
             if (remain <= 0) break
-            val pair = getParallelAndConsumption(match, remain)
-            val p = pair.firstLong()
-            if (p <= 0) continue
+            val paid = prepareAndConsume(match, remain) ?: continue
 
-            val paralleledRecipe = createParalleledRecipe(match, p) ?: continue
-            if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
-                remain -= pair.secondLong()
-                recipeList.add(match)
-                processedRecipeList.add(paralleledRecipe)
-                parallelsList.add(p)
-            }
+            remain -= paid.secondLong()
+            recipeList.add(match)
+            processedRecipeList.add(paid.first())
+            parallelsList.add(IGTRecipe.of(paid.first()).realParallels)
         }
 
         return if (recipeList.isEmpty) {
@@ -341,12 +351,10 @@ object RecipeCalculationHelper {
 
             if (parallel > 0) {
                 if (preProcessRecipes) {
-                    val paralleledRecipe = matchInputsAndRollOutputs(machine, createParalleledRecipe(modified, parallel)) ?: continue
-                    if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
-                        recipeList.add(if (useModifiedRecipe) modified else recipe)
-                        processedRecipeList!!.add(paralleledRecipe)
-                        parallelsList.add(parallel)
-                    }
+                    val paralleledRecipe = prepareAndConsumeRecipe(machine, createParalleledRecipe(modified, parallel)) ?: continue
+                    recipeList.add(if (useModifiedRecipe) modified else recipe)
+                    processedRecipeList!!.add(paralleledRecipe)
+                    parallelsList.add(parallel)
                 } else {
                     recipeList.add(if (useModifiedRecipe) modified else recipe)
                     parallelsList.add(parallel)
@@ -365,9 +373,10 @@ object RecipeCalculationHelper {
     // Recipe Copy Boost Fix ( > 10000 max chance)
     // ========================================
 
-    fun copyFixRecipe(origin: GTRecipe, modifier: ContentModifier): GTRecipe =
-        RecipeExtensionCopier.copy(
-            origin,
+    fun multiplyPreservingBoost(recipe: GTRecipe, parallel: Long): GTRecipe =
+        multipleRecipe(recipe, parallel) { origin ->
+            val modifier = IAdvancedContentModifier.preciseMultiplier(parallel)
+
             GTRecipe(
                 origin.recipeType,
                 origin.id,
@@ -385,24 +394,21 @@ object RecipeCalculationHelper {
                 origin.duration,
                 origin.isFuel
             )
-        )
+        }
 
     fun copyFixContents(
         contents: Map<RecipeCapability<*>, List<Content>>,
         modifier: ContentModifier
     ): Map<RecipeCapability<*>, List<Content>> =
         Reference2ReferenceArrayMap<RecipeCapability<*>, List<Content>>().apply {
-            contents.forEach { (cap, contentList) ->
-                if (contentList.isNotEmpty()) {
-                    put(
-                        cap,
-                        ObjectArrayList(
-                            contentList.map { content ->
-                                copyFixBoost(content, cap, modifier)
-                            }
-                        )
-                    )
+            for ((cap, entries) in contents) {
+                if (entries.isEmpty()) continue
+
+                val copies = ObjectArrayList<Content>(entries.size)
+                for (entry in entries) {
+                    copies.add(copyFixBoost(entry, cap, modifier))
                 }
+                put(cap, copies)
             }
         }
 

@@ -37,9 +37,6 @@ class ApocalypticMatrixRecipeLogic(parallel: ApocalypticWarpQuantumMatrix) : GTL
     override fun checkRecipe(recipe: GTRecipe): Boolean =
         matchRecipe(machine, recipe) && (recipeCheck == null || recipeCheck.test(recipe, machine))
 
-    override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long =
-        ChanceParallelLogic.getMaxParallel(getMachine(), recipe, limit)
-
     override fun calculateParallels(): ParallelData? {
         val matrix = getMachine()
         val warp = matrix.quantumWarpTrait
@@ -58,23 +55,15 @@ class ApocalypticMatrixRecipeLogic(parallel: ApocalypticWarpQuantumMatrix) : GTL
         for (match in lookupRecipeIterator()) {
             if (!infinite && !remain.isPositive) break
             val modified = modifyChance(match, chanceDivisor(warp.recipeSecs(match.id)))
-            val p = getMaxParallel(modified, if (infinite) Long.MAX_VALUE else remain.longValue())
-            if (p <= 0) continue
+            val limit = if (infinite) Long.MAX_VALUE else remain.longValue()
+            val paid = ChanceParallelLogic.prepareAndConsume(matrix, modified, limit) ?: continue
 
-            val paralleledRecipe = IParallelLogic.getRecipeOutputChance(
-                machine,
-                RecipeCalculationHelper.multipleRecipe(modified, p) { recipe ->
-                    RecipeCalculationHelper.copyFixRecipe(recipe, IAdvancedContentModifier.preciseMultiplier(p))
-                }
-            )
-
-            if (RecipeRunnerHelper.handleRecipeInput(matrix, paralleledRecipe)) {
-                consumedParallels.add(p)
-                if (!infinite) remain.add(-p)
-                recipeList.add(match)
-                processedRecipeList.add(paralleledRecipe)
-                parallelsList.add(p)
-            }
+            val p = IGTRecipe.of(paid).realParallels
+            consumedParallels.add(p)
+            if (!infinite) remain.add(-p)
+            recipeList.add(match)
+            processedRecipeList.add(IParallelLogic.getRecipeOutputChance(machine, paid))
+            parallelsList.add(p)
         }
 
         if (recipeList.isEmpty) return null

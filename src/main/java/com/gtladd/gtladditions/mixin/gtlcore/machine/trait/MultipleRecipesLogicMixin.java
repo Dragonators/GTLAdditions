@@ -5,7 +5,6 @@ import org.gtlcore.gtlcore.api.machine.trait.IRecipeStatus;
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic;
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier;
 import org.gtlcore.gtlcore.api.recipe.RecipeResult;
-import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper;
 import org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic;
 
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine;
@@ -173,9 +172,8 @@ public abstract class MultipleRecipesLogicMixin extends RecipeLogic implements I
                 break;
             }
 
-            if (!RecipeRunnerHelper.matchConsumedRecipeInput(machine, paralleledRecipe)) continue;
-            paralleledRecipe = IParallelLogic.getRecipeOutputChance(machine, paralleledRecipe);
-            if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
+            paralleledRecipe = RecipeCalculationHelper.INSTANCE.prepareAndConsumeRecipe(machine, paralleledRecipe);
+            if (paralleledRecipe != null) {
                 remain -= p;
                 totalEu = tempTotalEu;
                 monitorInputs.addInputs(paralleledRecipe.inputs);

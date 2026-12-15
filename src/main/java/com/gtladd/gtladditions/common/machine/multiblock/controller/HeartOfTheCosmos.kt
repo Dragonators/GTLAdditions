@@ -55,6 +55,7 @@ import it.unimi.dsi.fastutil.objects.Reference2IntMap
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
+import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
@@ -297,12 +298,12 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
                 return false
             }
 
-            override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long =
-                ChanceParallelLogic.getMaxParallel(heart, applyBlackHoleSeedChance(recipe, planeLevel(heart.annihilatedPlanes)), limit)
-
-            // Outputs are rolled in buildFinalWirelessRecipe, once the recovery fluid has set their chance.
-            override fun paralleledRecipe(recipe: GTRecipe, parallel: Long): GTRecipe =
-                RecipeCalculationHelper.multipleRecipe(applyBlackHoleSeedChance(recipe, planeLevel(heart.annihilatedPlanes)), parallel)
+            // Recovery fluid sets the output chance later in buildFinalWirelessRecipe.
+            override fun prepareAndConsumeRecipe(recipe: GTRecipe, remaining: Long): ObjectLongPair<GTRecipe>? {
+                val adjusted = applyBlackHoleSeedChance(recipe, planeLevel(heart.annihilatedPlanes))
+                val paid = ChanceParallelLogic.prepareAndConsume(heart, adjusted, remaining) ?: return null
+                return ObjectLongPair.of(paid, IGTRecipe.of(paid).realParallels)
+            }
 
             private fun applyBlackHoleSeedChance(recipe: GTRecipe, planeLevel: Int): GTRecipe =
                 if (heart.structureTier == 3 && recipe.id == ANNIHILATION_RECIPE) {
@@ -402,21 +403,14 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
                     val recipeWithSeedChance = applyBlackHoleSeedChance(recipe, planeLevel)
 
                     while (matchedRecipes.size < freeSlots) {
-                        val parallel = ChanceParallelLogic.getMaxParallel(heart, recipeWithSeedChance, threadParallel)
-                        if (parallel <= 0L) break
+                        val paid = ChanceParallelLogic.prepareAndConsume(heart, recipeWithSeedChance, threadParallel) { paralleled ->
+                            RecipeRunnerHelper.matchRecipeOutput(machine, paralleled) && machine.beforeWorking(paralleled)
+                        } ?: break
 
-                        // Simulated outputs count chanced contents in full: the most this process can produce.
-                        val paralleled = RecipeCalculationHelper.multipleRecipe(recipeWithSeedChance, parallel)
-                        if (!RecipeRunnerHelper.matchRecipeOutput(machine, paralleled) ||
-                            !machine.beforeWorking(paralleled) ||
-                            !RecipeRunnerHelper.handleRecipeInput(machine, paralleled)
-                        ) {
-                            break
-                        }
                         matchedRecipes.add(recipeWithSeedChance)
-                        matchedParallels.add(parallel)
+                        matchedParallels.add(IGTRecipe.of(paid).realParallels)
 
-                        // ChanceParallelLogic skips inventory checks when parallelAmount <= 1; recheck inputs before starting another process with 0 ordinary arrays.
+                        // At one parallel, estimation skips inventory. Recheck the original recipe before repeating.
                         if (matchedRecipes.size < freeSlots &&
                             threadParallel <= 1L &&
                             !RecipeRunnerHelper.matchRecipeInput(machine, recipe)

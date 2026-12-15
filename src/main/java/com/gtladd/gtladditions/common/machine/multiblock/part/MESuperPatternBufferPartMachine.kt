@@ -51,7 +51,6 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 import org.gtlcore.gtlcore.api.gui.MEPatternCatalystUIManager
 import org.gtlcore.gtlcore.common.data.GTLItems
-import org.gtlcore.gtlcore.common.item.manipulator.ManipulatorResources
 import org.gtlcore.gtlcore.common.machine.multiblock.part.PaginationUIManager
 import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPartMachine
 import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferRecipeHandlerTrait
@@ -207,23 +206,8 @@ class MESuperPatternBufferPartMachine(
     override fun captureManipulatorContents(cost: MutableMap<AEKey, Long>): CompoundTag {
         val contents = super.captureManipulatorContents(cost)
 
-        // Core serializes wideInput through the slot, but only bills its native long inventories.
-        for (index in internalInventory.indices) {
-            wideSlot(index).wideInputs().forEach { (key, amount) ->
-                ManipulatorResources.add(cost, key, amount.longValueExact())
-            }
-        }
-
-        val output = contents.getList("OutputBuffer", Tag.TAG_COMPOUND.toInt())
-        pending.forEach { (key, amount) ->
-            val count = amount.longValueExact()
-            ManipulatorResources.add(cost, key, count)
-            output.add(
-                CompoundTag().apply {
-                    put("Key", key.toTagGeneric())
-                    putLong("Amount", count)
-                }
-            )
+        if (pending.isNotEmpty()) {
+            contents.put(WIDE_OUTPUT_KEY, WideBufferTools.writeAmounts(pending, AEKey::toTagGeneric))
         }
 
         return contents
@@ -233,7 +217,12 @@ class MESuperPatternBufferPartMachine(
         super.restoreManipulatorContents(tag)
 
         pending.clear()
-        buffer.mapValuesTo(pending) { Int128(it.value) }
+        if (tag.contains(WIDE_OUTPUT_KEY)) {
+            val entries = tag.getList(WIDE_OUTPUT_KEY, Tag.TAG_COMPOUND.toInt())
+            pending.putAll(WideBufferTools.readAmounts(entries, AEKey::fromTagGeneric))
+        } else {
+            buffer.mapValuesTo(pending) { Int128(it.value) }
+        }
         buffer.clear()
     }
 
@@ -638,6 +627,7 @@ class MESuperPatternBufferPartMachine(
 
     companion object {
         private const val DEFAULT_MULTIPLIER = 15
+        private const val WIDE_OUTPUT_KEY = "wideOutput"
         const val MIN_MULTIPLIER = 1
         const val MAX_MULTIPLIER = 30
         const val SLOT_INPUT_KEY = "wideInput"
