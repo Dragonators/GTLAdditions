@@ -91,7 +91,7 @@ item_ids:
 * 压缩配方只在基础材料与启动氢氦条件匹配后启动，随后从已绑定的无线电网一次性抽取 9,223,372,036,854,775,807 EU 作为启动耗能。氢氦超量只会浪费多余气体。
 * 在 30 秒的压缩窗口内，投入宇宙渲染区域的普通 <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> 实体会被收束。
 * 每完整 1024 个星阵尝试产出 1 个 <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} />；若压缩配方连续接上下一轮，未凑整的星阵会继续保留。
-* 在本轮星阵压缩运行期间，所连 <ItemLink id="gtladditions:arcanic_armillary" /> 还可同步执行 10 秒一轮的奥法注入，通过常规输入总线高并行量产 <ItemLink id="gtladditions:compressed_astral_array" />。
+* 在本轮星阵压缩运行期间，所连 <ItemLink id="gtladditions:arcanic_armillary" /> 还可同步执行 10 秒一轮的奥法注入，通过常规输入总线高并行量产 <ItemLink id="gtladditions:compressed_astral_array" /> 与 <ItemLink id="gtladditions:create_data" />。
 * 若下一次检测未能继续运行压缩配方、机器被暂停，或输出条件无法继续接收压缩结果，暂存的星阵和未能输出的结果都会湮灭。
 * 产出概率基础为 30%，并在嵌入 42,432 个星阵时达到 100%。公式为：
 

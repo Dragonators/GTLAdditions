@@ -36,6 +36,7 @@ item_ids:
 
 <Row>
 <Recipe id="gtladditions:world_data_scanner/creative_data" />
+<Recipe id="gtladditions:arcanic_astral_injection/create_data" />
 </Row>
 
 </Column>

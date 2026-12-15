@@ -321,6 +321,7 @@
   "gtladditions.multiblock.apocalyptic_torsion_quantum_matrix.tooltip.3": "§9§oCapable of reverse-calculating the future to maximize parallel processing for probabilistic recipes",
   "gtladditions.multiblock.apocalyptic_torsion_quantum_matrix.tooltip.4": "§6§l100%§r probability output, while reducing probability input consumption to §6§l1/10§r",
   "gtladditions.multiblock.apocalyptic_torsion_quantum_matrix.tooltip.5": "Has §6§l%s§r threads",
+  "gtladditions.multiblock.arcanic_armillary.output_chance": "Current Arcanic Injection Output Chance: %s",
   "gtladditions.multiblock.arcanic_armillary.tooltip.0": "§7§oCalibrating the coordinates of a miniature cosmos",
   "gtladditions.multiblock.arcanic_armillary.tooltip.1": "Companion module installed around an §6Arcanic Astrograph§r",
   "gtladditions.multiblock.arcanic_armillary.tooltip.2": "Exact H/He injection requires §c16A MAX§r upkeep",

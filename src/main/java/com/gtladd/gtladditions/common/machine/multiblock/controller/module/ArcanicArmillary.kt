@@ -10,6 +10,7 @@ import com.gregtechceu.gtceu.api.machine.MetaMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
+import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient
 import com.gregtechceu.gtceu.common.data.GTMaterials
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder
 import com.gregtechceu.gtceu.utils.FormattingUtil
@@ -21,7 +22,6 @@ import com.gtladd.gtladditions.api.machine.wireless.GTLAddWirelessWorkableElectr
 import com.gtladd.gtladditions.api.recipe.WirelessGTRecipe
 import com.gtladd.gtladditions.common.data.ParallelData
 import com.gtladd.gtladditions.common.data.StructureRenderType
-import com.gtladd.gtladditions.common.items.GTLAddItems
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ArcanicAstrograph
 import com.gtladd.gtladditions.common.machine.trait.StructureModifyTrait
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes
@@ -30,10 +30,10 @@ import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
+import it.unimi.dsi.fastutil.longs.LongBooleanPair
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
-import net.minecraft.world.item.crafting.Ingredient
 import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
@@ -183,7 +183,7 @@ class ArcanicArmillary(holder: IMachineBlockEntity, vararg args: Any?) :
         )
         host?.let { connectedHost ->
             textList.add(
-                "tooltip.gtladditions.compressed_astral_array_output_chance".toComponent(
+                "gtladditions.multiblock.arcanic_armillary.output_chance".toComponent(
                     (
                         FormattingUtil.DECIMAL_FORMAT_2F.format(
                             connectedHost.astralArrayCompression.compressedAstralArrayOutputChance * 100
@@ -276,9 +276,10 @@ class ArcanicArmillary(holder: IMachineBlockEntity, vararg args: Any?) :
 
             override fun calculateParallels(): ParallelData? {
                 val limit = getMachine().host?.parallelAmount ?: return null
-                val recipe = findLockRecipe() ?: return null
-                val parallel = IParallelLogic.getParallel(machine, recipe, limit)
-                return if (parallel > 0L) ParallelData(listOf(recipe), longArrayOf(parallel)) else null
+                return RecipeCalculationHelper.calculateParallelsWithFairAllocation(
+                    lookupRecipeIterator(),
+                    limit
+                ) { recipe -> LongBooleanPair.of(IParallelLogic.getParallel(machine, recipe, limit), true) }
             }
 
             override fun getWirelessRecipeEut(recipe: GTRecipe): Long = Long.MAX_VALUE
@@ -287,15 +288,22 @@ class ArcanicArmillary(holder: IMachineBlockEntity, vararg args: Any?) :
                 parallelData: ParallelData,
                 wirelessTrait: IWirelessNetworkEnergyHandler
             ): WirelessGTRecipe? = super.buildFinalWirelessRecipe(parallelData, wirelessTrait)?.apply {
-                val count = getMachine().host?.astralArrayCompression?.calculateCompressionOutputs(parallelData.parallels[0]) ?: 0L
-                outputs[ItemRecipeCapability.CAP] = if (count > 0L) {
-                    listOf(
-                        RecipeCalculationHelper.guaranteedContent(
-                            LongIngredient.create(Ingredient.of(GTLAddItems.COMPRESSED_ASTRAL_ARRAY.asItem()), count)
-                        )
-                    )
-                } else {
-                    emptyList()
+                val compression = getMachine().host?.astralArrayCompression
+                val iterator = outputs[ItemRecipeCapability.CAP]?.listIterator() ?: return@apply
+                while (iterator.hasNext()) {
+                    val ingredient = ItemRecipeCapability.CAP.of(iterator.next().content)
+                    val batches = when (ingredient) {
+                        is LongIngredient -> ingredient.actualAmount
+                        is SizedIngredient -> ingredient.amount.toLong()
+                        else -> 1L
+                    }
+                    val count = compression?.calculateCompressionOutputs(batches) ?: 0L
+                    if (count > 0L) {
+                        val inner = if (ingredient is SizedIngredient) ingredient.inner else ingredient
+                        iterator.set(RecipeCalculationHelper.guaranteedContent(LongIngredient.create(inner, count)))
+                    } else {
+                        iterator.remove()
+                    }
                 }
             }
 
