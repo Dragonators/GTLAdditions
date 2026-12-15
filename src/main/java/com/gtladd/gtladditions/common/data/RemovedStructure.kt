@@ -24,6 +24,11 @@ class RemovedStructure private constructor(
 
     fun contains(pos: BlockPos): Boolean = blocks.containsKey(pos.asLong())
 
+    fun forEachPosition(action: (BlockPos) -> Unit) {
+        val it = blocks.keys.iterator()
+        while (it.hasNext()) action(BlockPos.of(it.nextLong()))
+    }
+
     fun erase(write: (BlockPos, BlockState, CompoundTag?) -> Unit) {
         val air = Blocks.AIR.defaultBlockState()
         blocks.keys.forEach { write(BlockPos.of(it), air, null) }

@@ -14,7 +14,6 @@ import com.gtladd.gtladditions.api.machine.wireless.GTLAddWirelessWorkableElectr
 import com.gtladd.gtladditions.api.recipe.ChanceParallelLogic
 import com.gtladd.gtladditions.common.data.ParallelData
 import com.gtladd.gtladditions.common.recipe.GTLAddRecipesTypes
-import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
 import it.unimi.dsi.fastutil.longs.LongArrayList
@@ -22,10 +21,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap
 import net.minecraft.core.BlockPos
 import net.minecraft.resources.ResourceLocation
-import org.gtlcore.gtlcore.api.recipe.IAdvancedContentModifier
+import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier
-import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper
 import org.gtlcore.gtlcore.common.data.GTLRecipeModifiers
 
 class ApocalypticTorsionQuantumMatrix(holder: IMachineBlockEntity, vararg args: Any?) :
@@ -109,9 +107,6 @@ class ApocalypticTorsionQuantumMatrix(holder: IMachineBlockEntity, vararg args: 
 
             override fun getMultipleThreads(): Int = Ints.saturatedCast(MAX_THREADS + getMachine().getAdditionalThread())
 
-            override fun getMaxParallel(recipe: GTRecipe, limit: Long): Long =
-                ChanceParallelLogic.getMaxParallel(getMachine(), recipe, limit)
-
             override fun calculateParallels(): ParallelData? {
                 val recipes = lookupRecipeIterator()
                 val totalParallel = getMachine().maxParallel.toLong() * getMultipleThreads()
@@ -125,26 +120,14 @@ class ApocalypticTorsionQuantumMatrix(holder: IMachineBlockEntity, vararg args: 
                 for (match in recipes) {
                     if (remain <= 0L) break
                     val modified = modifyChance(match)
-                    val p = getMaxParallel(modified, remain)
-                    if (p <= 0L) continue
+                    val paid = ChanceParallelLogic.prepareAndConsume(getMachine(), modified, remain) ?: continue
 
-                    val paralleledRecipe = IParallelLogic.getRecipeOutputChance(
-                        machine,
-                        RecipeCalculationHelper.multipleRecipe(modified, p) { recipe ->
-                            RecipeCalculationHelper.copyFixRecipe(
-                                recipe,
-                                IAdvancedContentModifier.preciseMultiplier(p)
-                            )
-                        }
-                    )
-
-                    if (RecipeRunnerHelper.handleRecipeInput(machine, paralleledRecipe)) {
-                        remain -= p
-                        consumedParallels += p
-                        recipeList.add(match)
-                        processedRecipeList.add(paralleledRecipe)
-                        parallelsList.add(p)
-                    }
+                    val p = IGTRecipe.of(paid).realParallels
+                    remain -= p
+                    consumedParallels += p
+                    recipeList.add(match)
+                    processedRecipeList.add(IParallelLogic.getRecipeOutputChance(machine, paid))
+                    parallelsList.add(p)
                 }
 
                 if (recipeList.isEmpty) return null
@@ -182,7 +165,7 @@ class ApocalypticTorsionQuantumMatrix(holder: IMachineBlockEntity, vararg args: 
                         val contentList = after.computeIfAbsent(cap) { ObjectArrayList() }
 
                         for (cont in value) {
-                            if (cont.chance >= cont.maxChance) {
+                            if (cont.chance >= cont.maxChance || isInput && cont.chance == 0) {
                                 contentList.add(cont)
                             } else if (cont.chance != 0) {
                                 val copy = cont.copy(cap, null)

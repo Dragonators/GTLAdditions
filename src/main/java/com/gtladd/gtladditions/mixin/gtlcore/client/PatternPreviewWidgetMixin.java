@@ -20,6 +20,7 @@ import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine;
 import com.gtladd.gtladditions.api.pattern.StructureTierLayout;
 import com.gtladd.gtladditions.client.gui.StructureTierPreview;
 import kotlin.ranges.IntRange;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -78,8 +79,14 @@ public abstract class PatternPreviewWidgetMixin {
         throw new AssertionError();
     }
 
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void gtladditions$addTierButtons(MultiblockMachineDefinition controllerDefinition, CallbackInfo ci) {
+    @Inject(method = "ensurePreview",
+            at = @At(value = "FIELD",
+                     target = "Lorg/gtlcore/gtlcore/api/gui/PatternPreviewWidget;previewControls:Lorg/gtlcore/gtlcore/client/preview/PreviewControls;",
+                     opcode = Opcodes.PUTFIELD,
+                     shift = At.Shift.AFTER),
+            require = 1,
+            allow = 1)
+    private void gtladditions$addTierButtons(CallbackInfo ci) {
         if (gtladditions$shown == null) return;
         var pattern = (PatternPreviewPatternAccessor) gtladditions$pattern;
         var layout = ((IStructureTierMachine) pattern.getControllerBase()).getStructureTierTrait().getLayout();

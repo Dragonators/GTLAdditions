@@ -7,11 +7,15 @@ import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
 import com.gregtechceu.gtceu.api.recipe.chance.boost.ChanceBoostFunction
+import com.gregtechceu.gtceu.api.recipe.content.Content
+import com.gregtechceu.gtceu.api.recipe.content.ContentModifier
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient
 import com.gregtechceu.gtceu.utils.FluidStackHashStrategy
 import com.gregtechceu.gtceu.utils.IngredientEquality
 import com.gregtechceu.gtceu.utils.ItemStackHashStrategy
+import com.gtladd.gtladditions.mixin.gtlcore.recipe.InputMatchAccessor
+import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.hepdd.gtmthings.common.block.machine.trait.CatalystFluidStackHandler
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack
 import it.unimi.dsi.fastutil.objects.*
@@ -20,7 +24,9 @@ import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
 import org.gtlcore.gtlcore.api.machine.trait.MEPatternRecipeHandlePart
 import org.gtlcore.gtlcore.api.machine.trait.RecipeHandlePart
+import org.gtlcore.gtlcore.api.recipe.IAdvancedContentModifier
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe
+import org.gtlcore.gtlcore.api.recipe.chance.LongChanceLogic
 import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
 import org.gtlcore.gtlcore.utils.NumberUtils
 import org.gtlcore.gtlcore.utils.datastructure.Int128
@@ -40,21 +46,110 @@ object ChanceParallelLogic {
         }
     }
 
-    fun <M> getMaxParallel(
+    /** Keeps the unscaled ingredient as Core's chance-cache key and scales by rolled hits to avoid `base * parallel` overflow. */
+    private class ParallelInput(
+        base: Content,
+        private val parallel: Long
+    ) : Content(base.content, base.chance, base.maxChance, 0, base.slotName, base.uiName) {
+        init {
+            tierChanceBoost = base.tierChanceBoost
+        }
+
+        override fun copy(capability: RecipeCapability<*>, modifier: ContentModifier?): Content {
+            val hits = (modifier as IAdvancedContentModifier).applyExact(parallel)
+            return super.copy(capability, IAdvancedContentModifier.preciseMultiplier(hits))
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun <M> prepareAndConsume(
         machine: M,
         recipe: GTRecipe,
-        parallelAmount: Long
-    ): Long where M : ParallelMachine, M : IRecipeLogicMachine = getMaxParallel(
-        machine,
-        recipe,
-        parallelAmount,
-        machine.recipeLogic.chanceCaches,
-        recipe.type.chanceFunction,
-        IGTRecipe.of(recipe).euTier,
-        machine.chanceTier
-    )
+        limit: Long,
+        beforeConsume: (GTRecipe) -> Boolean = { true }
+    ): GTRecipe? where M : ParallelMachine, M : IRecipeLogicMachine {
+        val live = machine.recipeLogic.chanceCaches
+        val pending = Reference2ObjectArrayMap<RecipeCapability<*>, Object2IntMap<Any>>()
+        for ((cap, inputs) in recipe.inputs) {
+            if (!cap.doMatchInRecipe()) continue
+            for (input in inputs) {
+                if (input.chance == 0 || input.chance >= input.maxChance) continue
 
-    fun getMaxParallel(
+                val cache = pending.computeIfAbsent(cap) { cap.makeChanceCache() as Object2IntMap<Any> }
+                val existing = live[cap]
+                if (existing != null && existing.containsKey(input.content)) {
+                    cache.put(input.content, existing.getInt(input.content))
+                }
+            }
+        }
+
+        val function = recipe.type.chanceFunction
+        val baseTier = IGTRecipe.of(recipe).euTier
+        val machineTier = machine.chanceTier
+        val parallel = getMaxParallel(machine, recipe, limit, pending, function, baseTier, machineTier)
+        if (parallel <= 0) return null
+        val multiplied = RecipeCalculationHelper.multiplyPreservingBoost(recipe, parallel)
+
+        val simulatedContents = Reference2ObjectOpenHashMap<RecipeCapability<*>, MutableList<Any>>()
+        val consumeContents = Reference2ObjectOpenHashMap<RecipeCapability<*>, MutableList<Any>>()
+        for ((cap, inputs) in recipe.inputs) {
+            if (!cap.doMatchInRecipe() || inputs.isEmpty()) continue
+
+            val simulated = ObjectArrayList<Any>(inputs.size)
+            val consumed = ObjectArrayList<Any>(inputs.size)
+            val scaled = multiplied.getInputContents(cap)
+            for (i in inputs.indices) {
+                val input = inputs[i]
+                when {
+                    input.chance == 0 -> simulated.add(input.content)
+                    input.chance >= input.maxChance -> {
+                        simulated.add(scaled[i].content)
+                        consumed.add(scaled[i].content)
+                    }
+                    else -> {
+                        val rolled = LongChanceLogic.OR.roll(
+                            listOf(ParallelInput(input, parallel)),
+                            function,
+                            baseTier,
+                            machineTier,
+                            pending[cap],
+                            parallel,
+                            cap
+                        )
+                        if (rolled == null) {
+                            // A free roll still requires one real recipe portion, never a catalyst substitute.
+                            simulated.add(input.content)
+                        } else {
+                            for (hit in rolled) {
+                                simulated.add(hit.content)
+                                consumed.add(hit.content)
+                            }
+                        }
+                    }
+                }
+            }
+
+            simulatedContents[cap] = simulated
+            if (consumed.isNotEmpty()) consumeContents[cap] = consumed
+        }
+
+        @Suppress("CAST_NEVER_SUCCEEDS")
+        val match = InputMatchAccessor.create(machine, multiplied) as IChanceInputMatch
+        if (!match.handleChanceInputs(multiplied, simulatedContents, true) ||
+            !beforeConsume(multiplied) ||
+            !match.handleChanceInputs(multiplied, consumeContents, false)
+        ) {
+            return null
+        }
+
+        for ((cap, updates) in pending) {
+            val cache = live.computeIfAbsent(cap) { cap.makeChanceCache() } as Object2IntMap<Any>
+            cache.putAll(updates)
+        }
+        return multiplied
+    }
+
+    private fun getMaxParallel(
         holder: ParallelMachine,
         recipe: GTRecipe,
         parallelAmount: Long,
@@ -99,7 +194,7 @@ object ChanceParallelLogic {
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun getInputItemParallel(
+    private fun getInputItemParallel(
         holder: ParallelMachine,
         recipe: GTRecipe,
         parallelAmount: Long,
@@ -184,7 +279,7 @@ object ChanceParallelLogic {
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun getInputFluidParallel(
+    private fun getInputFluidParallel(
         holder: ParallelMachine,
         recipe: GTRecipe,
         parallelAmount: Long,

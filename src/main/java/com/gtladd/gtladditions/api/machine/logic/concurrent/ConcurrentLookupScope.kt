@@ -53,12 +53,12 @@ class ConcurrentLookupScope internal constructor(
         val noEnergy = eut.signum() <= 0
         val machine = engine.logic.machine
         val multiplied = engine.prepareRecipe(prepared, parallel, duration, if (wireless || noEnergy) null else eut.toLong())
-        if (!RecipeRunnerHelper.matchConsumedRecipeInput(machine, multiplied)) return null
+        val input = RecipeRunnerHelper.prepareRecipeInput(machine, multiplied) ?: return null
 
         val builtRecipe = engine.rollRecipeOutputs(multiplied)
         if (!RecipeRunnerHelper.matchRecipeOutput(machine, builtRecipe) ||
             !machine.beforeWorking(builtRecipe) ||
-            !RecipeRunnerHelper.handleRecipeInput(machine, builtRecipe)
+            !input.consume(builtRecipe)
         ) {
             return null
         }

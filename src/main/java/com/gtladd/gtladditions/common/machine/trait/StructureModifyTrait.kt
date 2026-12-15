@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
+import java.util.function.Consumer
 import kotlin.concurrent.withLock
 
 class StructureModifyTrait(
@@ -122,6 +123,29 @@ class StructureModifyTrait(
                 restoring = false
             }
         }
+    }
+
+    fun restore(onPosition: Consumer<BlockPos>) {
+        val level = machine.level as? ServerLevel ?: return
+        val controller = machine as MultiblockControllerMachine
+        val restored: RemovedStructure
+
+        controller.patternLock.withLock {
+            if (removedStructure.isEmpty || restoring) return
+
+            restoring = true
+            try {
+                restored = removedStructure
+                restored.restore { pos, state, data -> replace(level, pos, state, data) }
+                removedStructure = RemovedStructure.EMPTY
+                onChanged()
+                onRestored()
+            } finally {
+                restoring = false
+            }
+        }
+
+        restored.forEachPosition(onPosition::accept)
     }
 
     fun restore(positions: Collection<BlockPos>) {
