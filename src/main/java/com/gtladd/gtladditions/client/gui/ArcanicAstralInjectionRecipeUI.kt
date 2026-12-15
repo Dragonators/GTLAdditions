@@ -21,8 +21,6 @@ class ArcanicAstralInjectionRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTy
 
     override fun addRecipeSlots(template: WidgetGroup) {
         template.groupFrame(10, 7, 62, 48)
-        template.groupFrame(92, 35, 24, 24)
-        template.groupFrame(136, 19, 24, 24)
         for (i in 0 until 3) template.recipeSlot(ItemRecipeCapability.CAP, IO.IN, i, 14 + i * 18, 11)
         for (i in 0 until 2) template.recipeSlot(FluidRecipeCapability.CAP, IO.IN, i, 23 + i * 18, 33)
         template.progress(94, 9)
@@ -39,7 +37,7 @@ class ArcanicAstralInjectionRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTy
             virtualSlot(
                 listOf(MultiBlockMachine.ARCANIC_ASTROGRAPH.asStack()),
                 95,
-                38,
+                35,
                 IngredientIO.CATALYST,
                 listOf(
                     "gtladditions.recipe.arcanic_astral_injection.host".toComponent.withStyle(ChatFormatting.AQUA),
@@ -68,8 +66,7 @@ class ArcanicAstralInjectionRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTy
             listOf("gtladditions.recipe.arcanic_astral_injection.startup_gas".toComponent.withStyle(ChatFormatting.GRAY))
         )
         addWidget(ImageWidget(96, 31, 20, 20, GuiTextures.PROGRESS_BAR_ARROW.getSubTexture(0.0, 0.0, 1.0, 0.5)))
-        groupFrame(124, 29, 24, 24)
-        virtualSlot(listOf(MultiBlockMachine.ARCANIC_ASTROGRAPH.asStack()), 127, 32, IngredientIO.RENDER_ONLY, emptyList())
+        virtualSlot(listOf(MultiBlockMachine.ARCANIC_ASTROGRAPH.asStack()), 124, 32, IngredientIO.RENDER_ONLY, emptyList())
         infoLine(1, "gtladditions.recipe.arcanic_astral_injection.armillary".toComponent)
         infoLine(
             2,

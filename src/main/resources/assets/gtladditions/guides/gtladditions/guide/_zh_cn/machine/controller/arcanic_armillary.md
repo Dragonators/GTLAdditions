@@ -42,9 +42,12 @@ item_ids:
 
 * 仅在所连 <ItemLink id="gtladditions:arcanic_astrograph" /> 正在执行星阵压缩配方期间，<ItemLink id="gtladditions:arcanic_armillary" /> 可运行固定耗时 10 秒（200 tick）的奥法注入配方。
 * 单并行每 tick 消耗 9,223,372,036,854,775,807 EU/t（Long.MAX_VALUE EU/t）；继承所连 <ItemLink id="gtladditions:arcanic_astrograph" /> 的当前最大并行数。
-* 每并行完成时尝试产出 1 个 <ItemLink id="gtladditions:compressed_astral_array" />，产出概率直接继承所连 <ItemLink id="gtladditions:arcanic_astrograph" /> 的嵌入星阵加成（30% ~ 100%，嵌入 42,432 个星阵时达到 100%）。
+* 每并行完成时尝试产出 1 个 <ItemLink id="gtladditions:compressed_astral_array" /> 或 <ItemLink id="gtladditions:create_data" />，产出概率直接继承所连 <ItemLink id="gtladditions:arcanic_astrograph" /> 的嵌入星阵加成（30% ~ 100%，嵌入 42,432 个星阵时达到 100%）。
 
+<Row>
 <Recipe id="gtladditions:arcanic_astral_injection/arcanic_astral_injection" />
+<Recipe id="gtladditions:arcanic_astral_injection/create_data" />
+</Row>
 
 </Column>
 

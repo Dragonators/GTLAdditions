@@ -91,7 +91,7 @@ item_ids:
 * The compression recipe starts only once the base materials and startup Hydrogen/Helium conditions are met, drawing a one-time 9,223,372,036,854,775,807 EU startup cost from the bound wireless energy network. Excess Hydrogen and Helium simply go to waste.
 * During the 30-second compression window, ordinary <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> item entities thrown into the cosmic render area are absorbed.
 * Every complete 1024 arrays attempts to produce 1 <ItemLink id="gtladditions:compressed_astral_array" link={false} linkColor={true} />; if the compression recipe continues immediately into the next cycle, leftover arrays carry over.
-* During an Astral Array Compression cycle, a connected <ItemLink id="gtladditions:arcanic_armillary" /> can simultaneously run 10-second Arcanic Injection cycles to mass-produce <ItemLink id="gtladditions:compressed_astral_array" /> in high parallel through regular input buses.
+* During an Astral Array Compression cycle, a connected <ItemLink id="gtladditions:arcanic_armillary" /> can simultaneously run 10-second Arcanic Injection cycles to mass-produce <ItemLink id="gtladditions:compressed_astral_array" /> and <ItemLink id="gtladditions:create_data" /> in high parallel through regular input buses.
 * If the next recipe check cannot continue compression, the machine is paused, or the output can no longer accept compressed results, stored arrays and failed outputs are annihilated.
 * The output chance starts at 30% and reaches 100% at 42,432 embedded arrays. Formula:
 

@@ -20,7 +20,6 @@ class CompressedAstralArrayRecipeUI(recipeType: GTRecipeType) : HarmonyRecipeTyp
     override fun addRecipeSlots(template: WidgetGroup) {
         template.groupFrame(8, 1, 44, 64)
         template.groupFrame(67, 1, 24, 42)
-        template.groupFrame(139, 10, 24, 24)
         template.groupFrame(97, 41, 60, 24)
         for (i in 0 until 4) template.recipeSlot(ItemRecipeCapability.CAP, IO.IN, i, 12 + i % 2 * 18, 4 + i / 2 * 18)
         template.recipeSlot(FluidRecipeCapability.CAP, IO.IN, 0, 21, 44)

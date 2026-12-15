@@ -42,9 +42,12 @@ item_ids:
 
 * Only while the connected <ItemLink id="gtladditions:arcanic_astrograph" /> is running Astral Array Compression can <ItemLink id="gtladditions:arcanic_armillary" /> run the fixed 10-second (200-tick) Arcanic Injection recipe.
 * Consumes 9,223,372,036,854,775,807 EU/t (`Long.MAX_VALUE` EU/t) per parallel; inherits the connected <ItemLink id="gtladditions:arcanic_astrograph" />'s current maximum parallel.
-* Attempts to output 1 <ItemLink id="gtladditions:compressed_astral_array" /> per parallel on completion, inheriting the connected <ItemLink id="gtladditions:arcanic_astrograph" />'s embedded array bonus (`30% ~ 100%`, reaching `100%` at `42,432` embedded arrays).
+* Attempts to output 1 <ItemLink id="gtladditions:compressed_astral_array" /> or <ItemLink id="gtladditions:create_data" /> per parallel on completion, inheriting the connected <ItemLink id="gtladditions:arcanic_astrograph" />'s embedded array bonus (`30% ~ 100%`, reaching `100%` at `42,432` embedded arrays).
 
+<Row>
 <Recipe id="gtladditions:arcanic_astral_injection/arcanic_astral_injection" />
+<Recipe id="gtladditions:arcanic_astral_injection/create_data" />
+</Row>
 
 </Column>
 
