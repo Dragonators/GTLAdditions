@@ -1,20 +1,14 @@
 package com.gtladd.gtladditions.common.machine.multiblock.controller.mutable
 
-import com.gregtechceu.gtceu.api.GTValues
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
-import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
-import com.gregtechceu.gtceu.api.recipe.GTRecipe
-import com.gregtechceu.gtceu.api.recipe.RecipeHelper
 import com.gtladd.gtladditions.api.machine.IConcurrentMachine
 import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
 import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic
-import it.unimi.dsi.fastutil.longs.LongLongPair
 import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
-import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.common.machine.multiblock.electric.PCBFactoryMachine
 
 class MutablePCBFactoryMachine(holder: IMachineBlockEntity) :
@@ -38,19 +32,8 @@ class MutablePCBFactoryMachine(holder: IMachineBlockEntity) :
     override fun createRecipeLogic(vararg args: Any): RecipeLogic {
         val machine = this
         return object : MutableRecipesLogic<MutablePCBFactoryMachine>(machine) {
-
             override val energyReductionMultiplier: Double
                 get() = super.energyReductionMultiplier * getMachine().nanoSwarmMultiplier
-
-            override fun calculateParallel(
-                machine: IRecipeLogicMachine,
-                match: GTRecipe,
-                remain: Long
-            ): LongLongPair = if (RecipeHelper.getInputEUt(match) <= GTValues.V[GTValues.LuV]) {
-                LongLongPair.of(IParallelLogic.getMaxParallel(machine, match, Long.MAX_VALUE), 0)
-            } else {
-                super.calculateParallel(machine, match, remain)
-            }
         }
     }
 

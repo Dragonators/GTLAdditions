@@ -32,6 +32,8 @@ import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineHost
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule
 import org.gtlcore.gtlcore.integration.monitor.IMonitorRecipeType
@@ -125,6 +127,7 @@ class BiosphereIIIController(holder: IMachineBlockEntity) :
     override fun isValidModule(machine: MetaMachine?): Boolean =
         machine is BiosphereIIIModule && machine.isRecipeLogicAvailable
 
+    @OnlyIn(Dist.CLIENT)
     override fun getModulesForRendering(): List<ModuleRenderInfo> = listOf(
         ModuleRenderInfo(
             BlockPos(6, 0, -7),

@@ -16,6 +16,8 @@ import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.TooltipFlag
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.client.gui.widget.MEOutListGridWidget
 import org.gtlcore.gtlcore.utils.datastructure.Int128
 import java.math.BigDecimal
@@ -105,6 +107,7 @@ class WideBufferOutputWidget(
         private val grid: WideBufferOutputWidget,
         private val index: Int
     ) : DisplaySlot(x, y, grid, index) {
+        @OnlyIn(Dist.CLIENT)
         override fun drawInBackground(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTicks: Float) {
             val key = grid.getAt(index)?.what()
             val x = positionX
@@ -133,6 +136,7 @@ class WideBufferOutputWidget(
             }
         }
 
+        @OnlyIn(Dist.CLIENT)
         override fun drawInForeground(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTicks: Float) {
             if (!isMouseOverElement(mouseX.toDouble(), mouseY.toDouble())) return
             val key = grid.getAt(index)?.what() ?: return

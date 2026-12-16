@@ -1,8 +1,11 @@
 package com.gtladd.gtladditions.common.machine.multiblock.controller
 
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
+import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineA.ASSEMBLER_MODULE
 import org.gtlcore.gtlcore.common.data.machines.AdvancedMultiBlockMachineA.RESOURCE_COLLECTION
 import org.gtlcore.gtlcore.common.machine.multiblock.electric.SpaceElevatorMachine
@@ -24,7 +27,32 @@ class SpaceElevatorMKII(holder: IMachineBlockEntity) : SpaceElevatorMachine(hold
         }
     }
 
-    override fun getModulesForRendering(): List<ModuleRenderInfo> = listOf(
+    @OnlyIn(Dist.CLIENT)
+    override fun getModulesForRendering(): List<ModuleRenderInfo> = SpaceElevatorModulePreview.modules()
+
+    companion object {
+        private val MODULE_OFFSETS = arrayOf(
+            intArrayOf(4, 2, 11), intArrayOf(4, 2, -11), intArrayOf(-4, 2, 11), intArrayOf(-4, 2, -11),
+            intArrayOf(11, 2, 4), intArrayOf(-11, 2, 4), intArrayOf(11, 2, -4), intArrayOf(-11, 2, -4),
+            intArrayOf(18, 2, 8), intArrayOf(18, 2, -8), intArrayOf(-18, 2, 8), intArrayOf(-18, 2, -8),
+            intArrayOf(8, 2, 18), intArrayOf(8, 2, -18), intArrayOf(-8, 2, 18), intArrayOf(-8, 2, -18),
+            intArrayOf(1, 2, 21), intArrayOf(1, 2, -21), intArrayOf(-1, 2, 21), intArrayOf(-1, 2, -21),
+            intArrayOf(21, 2, 1), intArrayOf(21, 2, -1), intArrayOf(-21, 2, 1), intArrayOf(-21, 2, -1),
+            intArrayOf(7, 2, 22), intArrayOf(7, 2, -22), intArrayOf(-7, 2, 22), intArrayOf(-7, 2, -22),
+            intArrayOf(22, 2, 7), intArrayOf(22, 2, -7), intArrayOf(-22, 2, 7), intArrayOf(-22, 2, -7),
+            intArrayOf(26, 2, 6), intArrayOf(26, 2, -6), intArrayOf(-26, 2, 6), intArrayOf(-26, 2, -6),
+            intArrayOf(6, 2, 26), intArrayOf(6, 2, -26), intArrayOf(-6, 2, 26), intArrayOf(-6, 2, -26),
+            intArrayOf(16, 2, 19), intArrayOf(16, 2, -19), intArrayOf(-16, 2, 19), intArrayOf(-16, 2, -19),
+            intArrayOf(19, 2, 16), intArrayOf(19, 2, -16), intArrayOf(-19, 2, 16), intArrayOf(-19, 2, -16),
+            intArrayOf(16, 2, 23), intArrayOf(16, 2, -23), intArrayOf(-16, 2, 23), intArrayOf(-16, 2, -23),
+            intArrayOf(23, 2, 16), intArrayOf(23, 2, -16), intArrayOf(-23, 2, 16), intArrayOf(-23, 2, -16)
+        )
+    }
+}
+
+@OnlyIn(Dist.CLIENT)
+private object SpaceElevatorModulePreview {
+    fun modules(): List<ModuleRenderInfo> = listOf(
         module(4, 14, Direction.NORTH, RESOURCE_COLLECTION),
         module(4, -8, Direction.SOUTH, ASSEMBLER_MODULE),
         module(-4, 14, Direction.NORTH, RESOURCE_COLLECTION),
@@ -83,36 +111,17 @@ class SpaceElevatorMKII(holder: IMachineBlockEntity) : SpaceElevatorMachine(hold
         module(-23, -13, Direction.NORTH, ASSEMBLER_MODULE)
     )
 
-    companion object {
-        private val MODULE_OFFSETS = arrayOf(
-            intArrayOf(4, 2, 11), intArrayOf(4, 2, -11), intArrayOf(-4, 2, 11), intArrayOf(-4, 2, -11),
-            intArrayOf(11, 2, 4), intArrayOf(-11, 2, 4), intArrayOf(11, 2, -4), intArrayOf(-11, 2, -4),
-            intArrayOf(18, 2, 8), intArrayOf(18, 2, -8), intArrayOf(-18, 2, 8), intArrayOf(-18, 2, -8),
-            intArrayOf(8, 2, 18), intArrayOf(8, 2, -18), intArrayOf(-8, 2, 18), intArrayOf(-8, 2, -18),
-            intArrayOf(1, 2, 21), intArrayOf(1, 2, -21), intArrayOf(-1, 2, 21), intArrayOf(-1, 2, -21),
-            intArrayOf(21, 2, 1), intArrayOf(21, 2, -1), intArrayOf(-21, 2, 1), intArrayOf(-21, 2, -1),
-            intArrayOf(7, 2, 22), intArrayOf(7, 2, -22), intArrayOf(-7, 2, 22), intArrayOf(-7, 2, -22),
-            intArrayOf(22, 2, 7), intArrayOf(22, 2, -7), intArrayOf(-22, 2, 7), intArrayOf(-22, 2, -7),
-            intArrayOf(26, 2, 6), intArrayOf(26, 2, -6), intArrayOf(-26, 2, 6), intArrayOf(-26, 2, -6),
-            intArrayOf(6, 2, 26), intArrayOf(6, 2, -26), intArrayOf(-6, 2, 26), intArrayOf(-6, 2, -26),
-            intArrayOf(16, 2, 19), intArrayOf(16, 2, -19), intArrayOf(-16, 2, 19), intArrayOf(-16, 2, -19),
-            intArrayOf(19, 2, 16), intArrayOf(19, 2, -16), intArrayOf(-19, 2, 16), intArrayOf(-19, 2, -16),
-            intArrayOf(16, 2, 23), intArrayOf(16, 2, -23), intArrayOf(-16, 2, 23), intArrayOf(-16, 2, -23),
-            intArrayOf(23, 2, 16), intArrayOf(23, 2, -16), intArrayOf(-23, 2, 16), intArrayOf(-23, 2, -16)
-        )
-
-        private fun module(
-            x: Int,
-            z: Int,
-            moduleFront: Direction,
-            definition: com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition
-        ) = ModuleRenderInfo(
-            BlockPos(x, 0, z),
-            Direction.NORTH,
-            Direction.UP,
-            moduleFront,
-            Direction.UP,
-            definition
-        )
-    }
+    private fun module(
+        x: Int,
+        z: Int,
+        moduleFront: Direction,
+        definition: MultiblockMachineDefinition
+    ) = ModuleRenderInfo(
+        BlockPos(x, 0, z),
+        Direction.NORTH,
+        Direction.UP,
+        moduleFront,
+        Direction.UP,
+        definition
+    )
 }

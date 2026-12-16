@@ -30,7 +30,7 @@ import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
 import org.gtlcore.gtlcore.utils.Registries
 import java.math.BigDecimal
 import java.math.BigInteger
-import kotlin.math.roundToInt
+import kotlin.math.ceil
 
 object RecipeCalculationHelper {
 
@@ -170,13 +170,15 @@ object RecipeCalculationHelper {
         recipe.outputs[ItemRecipeCapability.CAP] = itemOutputs
         recipe.outputs[FluidRecipeCapability.CAP] = fluidOutputs
 
-        val d = totalEu / maxEUt
-        val eut = if (d > minDuration) maxEUt else (totalEu / minDuration).toLong()
+        recipe.duration = maxOf(1, minDuration, ceil(totalEu / maxEUt.toDouble()).toInt())
+        val eut = normalBatchEUt(totalEu, maxEUt, recipe.duration)
         recipe.tickInputs[EURecipeCapability.CAP] = listOf(guaranteedContent(eut))
-        recipe.duration = maxOf(d, minDuration.toDouble()).roundToInt()
         IGTRecipe.of(recipe).setHasTick(true)
         return recipe
     }
+
+    fun normalBatchEUt(totalEu: Double, maxEUt: Long, duration: Int): Long =
+        if (totalEu <= 0.0) 0L else minOf(maxEUt, maxOf(1L, (totalEu / duration).toLong()))
 
     fun buildWirelessRecipe(
         itemOutputs: List<Content>,
