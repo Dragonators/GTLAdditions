@@ -14,10 +14,13 @@ import net.minecraft.client.renderer.RenderType
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.lwjgl.opengl.GL11C
 import org.lwjgl.system.MemoryStack
 import java.awt.Color
 
+@OnlyIn(Dist.CLIENT)
 object ClientCloudHighlighter {
 
     private data class Entry(val pos: BlockPos, val dimensionId: String, val expireTick: Long)

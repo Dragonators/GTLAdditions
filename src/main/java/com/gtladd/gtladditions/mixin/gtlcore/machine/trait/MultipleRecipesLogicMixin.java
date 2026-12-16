@@ -137,8 +137,12 @@ public abstract class MultipleRecipesLogicMixin extends RecipeLogic implements I
                            at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(DD)D"),
                            remap = false,
                            require = 1)
-    private double gtladditions$finishBatch(double duration) {
-        return Math.round(duration);
+    private double gtladditions$finishBatch(double duration, @Local(name = "output") GTRecipe output,
+                                            @Local(name = "totalEu") double totalEu, @Local(name = "maxEUt") long maxEUt) {
+        // Core has already written the EU input when it applies the minimum duration.
+        int ticks = (int) Math.ceil(duration);
+        RecipeHelper.setInputEUt(output, RecipeCalculationHelper.INSTANCE.normalBatchEUt(totalEu, maxEUt, ticks));
+        return ticks;
     }
 
     @Unique

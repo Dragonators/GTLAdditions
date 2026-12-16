@@ -26,6 +26,8 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineHost
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule
@@ -139,6 +141,7 @@ open class SubspaceCorridorHubIndustrialArray(holder: IMachineBlockEntity, varar
         safeClearModules()
     }
 
+    @OnlyIn(Dist.CLIENT)
     override fun getModulesForRendering(): List<ModuleRenderInfo?> = listOf(
         ModuleRenderInfo(
             BlockPos(-1, -100, -29),

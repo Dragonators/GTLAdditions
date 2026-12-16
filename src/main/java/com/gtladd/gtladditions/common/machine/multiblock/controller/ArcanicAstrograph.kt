@@ -136,6 +136,7 @@ class ArcanicAstrograph(holder: IMachineBlockEntity, vararg args: Any?) :
         recipeLogic.updateTickSubscription()
     }
 
+    @OnlyIn(Dist.CLIENT)
     override fun getModulesForRendering(): List<ModuleRenderInfo> = listOf(
         ModuleRenderInfo(
             BlockPos(0, 0, 22),

@@ -60,13 +60,12 @@ import kotlin.math.max
 
 class MESuperPatternBufferPartMachine(
     holder: IMachineBlockEntity?,
-    patternsPerRow: Int,
-    rowsPerPage: Int,
-    maxPages: Int
+    private val patternsPerRow: Int,
+    private val rowsPerPage: Int,
+    private val maxPages: Int
 ) : MEPatternBufferPartMachine(holder, patternsPerRow * rowsPerPage * maxPages, IO.BOTH),
     IWidePatternBuffer {
 
-    private val paginationUIManager: PaginationUIManager
     private val pending = Object2ObjectOpenHashMap<AEKey, Int128>()
 
     @field:Persisted
@@ -81,19 +80,6 @@ class MESuperPatternBufferPartMachine(
     init {
         // The node is not live yet; AE2 replaces Core's ticker service with this buffer's implementation.
         mainNode.addService(IGridTickable::class.java, SuperPatternBufferTicker())
-
-        val uiWidth = max(patternsPerRow * 18 + 16, 106)
-        val uiHeight = rowsPerPage * 18 + 28
-        paginationUIManager = PaginationUIManager(
-            patternsPerRow,
-            rowsPerPage,
-            maxPages,
-            uiWidth,
-            uiHeight,
-            { index: Int -> this.onPatternChange(index) },
-            { i: Int? -> cacheRecipe[i!!] },
-            patternInventory
-        )
     }
 
     override fun createInternalSlot(slotIndex: Int): InternalSlot = SuperPatternBufferInternalSlot(slotIndex)
@@ -308,7 +294,19 @@ class MESuperPatternBufferPartMachine(
     }
 
     override fun createUIWidget(): Widget {
-        val group = WidgetGroup(0, 0, paginationUIManager.uiWidth, paginationUIManager.uiHeight)
+        val uiWidth = max(patternsPerRow * 18 + 16, 106)
+        val uiHeight = rowsPerPage * 18 + 28
+        val paginationUIManager = PaginationUIManager(
+            patternsPerRow,
+            rowsPerPage,
+            maxPages,
+            uiWidth,
+            uiHeight,
+            ::onPatternChange,
+            { cacheRecipe[it] },
+            patternInventory
+        )
+        val group = WidgetGroup(0, 0, uiWidth, uiHeight)
 
         // ME Network status indicator
         group.addWidget(
@@ -320,7 +318,7 @@ class MESuperPatternBufferPartMachine(
 
         // Custom name input widget
         group.addWidget(
-            AETextInputButtonWidget(paginationUIManager.uiWidth - 78, 2, 70, 10)
+            AETextInputButtonWidget(uiWidth - 78, 2, 70, 10)
                 .setText(customName)
                 .setOnConfirm { customName: String? -> this.setCustomName(customName) }
                 .setButtonTooltips("gui.gtceu.rename.desc".toComponent)
@@ -334,14 +332,7 @@ class MESuperPatternBufferPartMachine(
         ) { slot: Int -> this.removeSlotFromGTRecipeCache(slot) }
         group.waitToAdded(catalystUIManager)
 
-        // Create pagination UI using the manager
-        group.addWidget(
-            paginationUIManager.createPaginationUI { index: Int ->
-                catalystUIManager.toggleFor(
-                    index
-                )
-            }
-        )
+        group.addWidget(paginationUIManager.createPaginationUI(catalystUIManager::toggleFor))
 
         return group
     }

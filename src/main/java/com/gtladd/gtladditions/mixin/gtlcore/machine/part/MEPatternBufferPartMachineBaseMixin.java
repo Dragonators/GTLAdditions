@@ -2,6 +2,9 @@ package com.gtladd.gtladditions.mixin.gtlcore.machine.part;
 
 import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferPartMachineBase;
 
+import com.gregtechceu.gtceu.api.gui.fancy.TabsWidget;
+import com.gregtechceu.gtceu.api.machine.feature.IFancyUIMachine;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
@@ -11,7 +14,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(MEPatternBufferPartMachineBase.class)
-public abstract class MEPatternBufferPartMachineBaseMixin {
+public abstract class MEPatternBufferPartMachineBaseMixin implements IFancyUIMachine {
+
+    @Override
+    public void attachSideTabs(TabsWidget sideTabs) {
+        sideTabs.setMainTab(this);
+    }
 
     @WrapOperation(method = "onUse",
                    at = @At(value = "INVOKE",

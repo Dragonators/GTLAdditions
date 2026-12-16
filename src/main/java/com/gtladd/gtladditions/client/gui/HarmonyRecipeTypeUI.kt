@@ -32,6 +32,8 @@ import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.world.item.ItemStack
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.utils.TextUtil
 
 abstract class HarmonyRecipeTypeUI(recipeType: GTRecipeType, private val width: Int, private val height: Int) : GTRecipeTypeUI(recipeType) {
@@ -123,6 +125,7 @@ abstract class HarmonyRecipeTypeUI(recipeType: GTRecipeType, private val width: 
 
         /** Translucent black/white bevel so the inset follows any resource pack's panel colour. */
         private val GROUP_FRAME = object : ResourceBorderTexture("gtladditions:textures/gui/harmony/group_frame.png", 3, 3, 1, 1) {
+            @OnlyIn(Dist.CLIENT)
             override fun drawSubAreaInternal(
                 graphics: GuiGraphics,
                 x: Float,

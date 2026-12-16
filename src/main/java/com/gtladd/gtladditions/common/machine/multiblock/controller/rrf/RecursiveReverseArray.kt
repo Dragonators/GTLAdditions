@@ -31,6 +31,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.RandomSource
 import net.minecraft.world.entity.player.Player
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineHost
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule
@@ -102,6 +104,7 @@ class RecursiveReverseArray(holder: IMachineBlockEntity) :
 
     override fun getModuleScanPositions(): Array<out BlockPos> = MODULE_OFFSETS.map { pos!!.offset(it) }.toTypedArray()
 
+    @OnlyIn(Dist.CLIENT)
     override fun getModulesForRendering(): List<ModuleRenderInfo> = listOf(
         ModuleRenderInfo(
             BlockPos(33, 0, 7),

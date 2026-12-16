@@ -5,6 +5,8 @@ import com.gregtechceu.gtceu.common.data.GTItems
 import com.gregtechceu.gtceu.utils.ResearchManager
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import net.minecraft.core.BlockPos
+import net.minecraft.nbt.Tag
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
@@ -14,6 +16,10 @@ import net.minecraft.world.phys.BlockHitResult
 import org.gtlcore.gtlcore.common.machine.multiblock.part.ae.MEPatternBufferProxyPartMachine
 
 class MESuperPatternBufferProxyPartMachine(holder: IMachineBlockEntity) : MEPatternBufferProxyPartMachine(holder) {
+    // Deferred loading can run after unload or during shutdown. Preserve the saved link in either case.
+    private val bindingLevel: Level?
+        get() = level?.takeUnless { isInValid || it is ServerLevel && it.server.isStopped }
+
     override fun onUse(
         state: BlockState?,
         world: Level,
@@ -35,12 +41,14 @@ class MESuperPatternBufferProxyPartMachine(holder: IMachineBlockEntity) : MEPatt
 
                 // Read pattern buffer position from the data stick
                 val tag = stack.tag
-                if (tag != null && tag.contains("superPos")) {
+                if (tag != null && tag.contains("superPos", Tag.TAG_INT_ARRAY.toInt())) {
                     val posArray = tag.getIntArray("superPos")
                     if (posArray.size == 3) {
-                        val bufferPos = BlockPos(posArray[0], posArray[1], posArray[2])
-                        player.sendSystemMessage("gtceu.machine.me.import_paste_settings".toComponent)
-                        setBuffer(bufferPos)
+                        val targetPos = BlockPos(posArray[0], posArray[1], posArray[2])
+                        setBuffer(targetPos)
+                        if (bindingLevel != null && buffer != null) {
+                            player.sendSystemMessage("gtceu.machine.me.import_paste_settings".toComponent)
+                        }
                     }
                 }
             }
@@ -51,10 +59,10 @@ class MESuperPatternBufferProxyPartMachine(holder: IMachineBlockEntity) : MEPatt
     }
 
     override fun setBuffer(pos: BlockPos?) {
-        if (pos != null && level != null) {
-            val machine = getMachine(level!!, pos)
-            if (machine !is MESuperPatternBufferPartMachine) return
-        }
-        super.setBuffer(pos)
+        if (pos == null) return super.setBuffer(null)
+
+        val level = bindingLevel ?: return
+        val machine = getMachine(level, pos)
+        super.setBuffer(if (machine is MESuperPatternBufferPartMachine && !machine.isInValid) pos else null)
     }
 }

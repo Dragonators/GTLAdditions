@@ -27,6 +27,7 @@ import org.joml.Matrix3f
 import org.joml.Matrix4f
 import kotlin.math.roundToInt
 
+@OnlyIn(Dist.CLIENT)
 class TimeSpaceDistorterRenderer :
     WorkableCasingMachineRenderer(
         GTLCore.id("block/casings/dimension_injection_casing"),

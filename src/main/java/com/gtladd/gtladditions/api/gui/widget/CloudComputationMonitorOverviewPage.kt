@@ -15,7 +15,6 @@ import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture
 import com.lowdragmc.lowdraglib.gui.texture.ItemStackTexture
 import com.lowdragmc.lowdraglib.gui.texture.ResourceTexture
 import com.lowdragmc.lowdraglib.gui.texture.TextTexture
-import com.lowdragmc.lowdraglib.gui.util.ClickData
 import com.lowdragmc.lowdraglib.gui.widget.ButtonWidget
 import com.lowdragmc.lowdraglib.gui.widget.ComponentPanelWidget
 import com.lowdragmc.lowdraglib.gui.widget.DraggableScrollableWidgetGroup
@@ -416,19 +415,17 @@ private class CloudMonitorRowWidget(
             Component.translatable("gui.gtladditions.cloud_monitor.highlight").string,
             16777045
         ),
-        {
-            for (location in locations) {
-                if (location.dimensionId.isNotEmpty()) {
-                    ClientCloudHighlighter.highlight(location.pos, location.dimensionId)
-                }
-            }
-        }
+        null
     ) {
 
         @OnlyIn(Dist.CLIENT)
         override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
             if (!isMouseOverElement(mouseX, mouseY)) return false
-            onPressCallback?.accept(ClickData())
+            for (location in locations) {
+                if (location.dimensionId.isNotEmpty()) {
+                    ClientCloudHighlighter.highlight(location.pos, location.dimensionId)
+                }
+            }
             val minecraft = Minecraft.getInstance()
             val level = minecraft.level
             val player = gui.entityPlayer

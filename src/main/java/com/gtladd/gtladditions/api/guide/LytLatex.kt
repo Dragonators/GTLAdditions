@@ -31,6 +31,8 @@ class LytLatex(
 ) : LytBlock(),
     InteractiveElement {
     private var texture = GuidePageTexture.missing()
+
+    @field:OnlyIn(Dist.CLIENT)
     private var mipmappedTexture: AbstractTexture? = null
 
     init {
@@ -90,8 +92,10 @@ class LytLatex(
 
     override fun onLayoutMoved(i: Int, i1: Int) = Unit
 
+    @OnlyIn(Dist.CLIENT)
     override fun renderBatch(renderContext: RenderContext, multiBufferSource: MultiBufferSource) = Unit
 
+    @OnlyIn(Dist.CLIENT)
     override fun render(context: RenderContext) {
         enableMipmaps(texture.use())
         context.fillTexturedRect(bounds, texture)

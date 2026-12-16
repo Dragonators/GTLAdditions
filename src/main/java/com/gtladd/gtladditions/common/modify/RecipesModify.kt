@@ -12,10 +12,14 @@ import com.gregtechceu.gtceu.api.gui.GuiTextures
 import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gregtechceu.gtceu.api.recipe.content.ContentModifier
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient
+import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderIngredient
+import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient
 import com.gregtechceu.gtceu.common.data.GCyMRecipeTypes.ALLOY_BLAST_RECIPES
 import com.gregtechceu.gtceu.common.data.GTMaterials.Helium
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes.LASER_ENGRAVER_RECIPES
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes.VACUUM_RECIPES
+import com.gregtechceu.gtceu.core.mixins.IngredientAccessor
+import com.gregtechceu.gtceu.core.mixins.ItemValueAccessor
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder
 import com.gtladd.gtladditions.GTLAdditions.Companion.id
 import com.gtladd.gtladditions.client.gui.CosmosSimulationRecipeUI
@@ -28,6 +32,8 @@ import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.gtladd.gtladditions.utils.recipe.TempChemicalHelper
 import com.lowdragmc.lowdraglib.gui.texture.ProgressTexture.FillDirection
 import net.minecraft.data.recipes.FinishedRecipe
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.crafting.Ingredient
 import org.gtlcore.gtlcore.common.data.GTLMaterials.EuvPhotoresist
 import org.gtlcore.gtlcore.common.data.GTLMaterials.Photoresist
 import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.*
@@ -167,8 +173,8 @@ object RecipesModify {
             for (input in inputs) {
                 if (input.tierChanceBoost <= 0) continue
 
-                val stack = ItemRecipeCapability.CAP.of(input.content).items.firstOrNull() ?: continue
-                if (Registries.getItemId(stack) == "kubejs:glacio_spirit") {
+                val item = fixedItem(input) ?: continue
+                if (Registries.getItemId(item) == "kubejs:glacio_spirit") {
                     input.tierChanceBoost = -input.tierChanceBoost
                 }
             }
@@ -191,8 +197,24 @@ object RecipesModify {
 
     private fun markCycleItemContents(contents: MutableList<Content>?) {
         contents?.forEach { content ->
-            val item = ItemRecipeCapability.CAP.of(content.content).items.firstOrNull()?.item ?: return@forEach
+            val item = fixedItem(content) ?: return@forEach
             if (RecipeCalculationHelper.isRecipeCycleContainerItem(item)) content.slotName = RecipeCalculationHelper.RECIPE_CYCLE_CONTAINER
+        }
+    }
+
+    private fun fixedItem(content: Content): Item? {
+        var ingredient = ItemRecipeCapability.CAP.of(content.content)
+        while (ingredient.javaClass != Ingredient::class.java) {
+            ingredient = when (ingredient) {
+                is SizedIngredient -> ingredient.inner
+                is IntProviderIngredient -> ingredient.inner
+                else -> return null
+            }
+        }
+
+        // Recipe builders can run before this world's tags are bound.
+        return (ingredient as IngredientAccessor).values.firstNotNullOfOrNull { value ->
+            if (value is ItemValueAccessor) value.item.item else null
         }
     }
 }

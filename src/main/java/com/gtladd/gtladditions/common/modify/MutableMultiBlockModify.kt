@@ -178,8 +178,6 @@ object MutableMultiBlockModify {
                         "gtladditions.multiblock.thread.below.tooltip.0".toComponent("IV")
                     MultiBlockMachineA.ATOMIC_ENERGY_EXCITATION_PLANT ->
                         "gtladditions.multiblock.thread.atomic_energy_excitation_plant.tooltip.0".toComponent
-                    AdvancedMultiBlockMachineA.PCB_FACTORY ->
-                        "gtladditions.multiblock.thread.below.tooltip.0".toComponent("LuV")
                     else -> null
                 }
             )

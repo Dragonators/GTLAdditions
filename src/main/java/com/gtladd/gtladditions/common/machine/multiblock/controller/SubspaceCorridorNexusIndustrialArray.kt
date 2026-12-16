@@ -14,6 +14,8 @@ import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
+import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.utils.datastructure.ModuleRenderInfo
 
 class SubspaceCorridorNexusIndustrialArray(
@@ -85,6 +87,7 @@ class SubspaceCorridorNexusIndustrialArray(
         nexusEffects.wake()
     }
 
+    @OnlyIn(Dist.CLIENT)
     override fun getModulesForRendering(): List<ModuleRenderInfo> {
         val definitions = listOf(
             NEXUS_SATELLITE_FACTORY_MKI,
