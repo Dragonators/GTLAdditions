@@ -20,7 +20,6 @@ import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask
 import com.gtladd.gtladditions.common.machine.multiblock.controller.module.ArcanicArmillary
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.ArmillaryBladeBlockLayout
 import com.mojang.blaze3d.systems.RenderSystem
-import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraftforge.api.distmarker.Dist
@@ -93,7 +92,7 @@ object ArmillaryPolarRenderer {
             // World -1.25x is -2.25x relative to the ring; the south pole's X-flip reverses its local sense.
             Array(2) { pole -> Matrix4f(ring).mul(poleFrame(pole)).rotateY(RenderUtils.rotationRadians(-2.25 * rawSpin)) },
             ((ticks / 20.0) % TIME_PERIOD).toFloat(),
-            daylight(blockEntity.level as ClientLevel, frame.partialTick)
+            RenderUtils.daylight(frame.partialTick)
         )
 
         frame.submit(
@@ -138,10 +137,6 @@ object ArmillaryPolarRenderer {
     } else {
         Matrix4f().translation(0f, -POLE_HEIGHT, 0f).rotateX(PI.toFloat())
     }
-
-    // ClientLevel.getSkyDarken spans 0.2..1.0.
-    private fun daylight(level: ClientLevel, partialTick: Float): Float =
-        if (level.dimensionType().hasSkyLight()) ((level.getSkyDarken(partialTick) - 0.2f) / 0.8f).coerceIn(0f, 1f) else 0f
 
     private class Pose(
         val x: Double,

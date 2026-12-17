@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine
 import com.gregtechceu.gtceu.client.renderer.machine.WorkableCasingMachineRenderer
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.machine.rrf.RrfEffectKind
 import com.gtladd.gtladditions.client.render.machine.rrf.RrfEffectRenderer
 import com.mojang.blaze3d.vertex.PoseStack
@@ -29,9 +30,10 @@ class RecursiveReverseRenderer(private val kind: RrfEffectKind) :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? MultiblockControllerMachine ?: return
         if (IGTLRenderDisabled.isRenderDisabled(machine) || !RrfEffectRenderer.isActive(machine)) return
-        RrfEffectRenderer.submit(blockEntity, machine, kind, partialTicks)
+        RrfEffectRenderer.submit(frame, blockEntity, machine, kind, partialTicks)
     }
 
     override fun hasTESR(blockEntity: BlockEntity): Boolean = true

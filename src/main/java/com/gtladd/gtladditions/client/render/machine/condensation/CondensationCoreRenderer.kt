@@ -8,6 +8,7 @@ import com.gtladd.gtladditions.api.client.scene.PartKey
 import com.gtladd.gtladditions.api.client.scene.PartOutcome
 import com.gtladd.gtladditions.api.client.scene.PartPass
 import com.gtladd.gtladditions.api.client.scene.PartRenderer
+import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
@@ -42,8 +43,7 @@ object CondensationCoreRenderer : PartRenderer<CondensationCoreRenderer.Core> {
         shell = null
     }
 
-    fun submit(blockEntity: BlockEntity, machine: AntientropyCondensationCenter, rotationTicks: Double, flowPhase: Float) {
-        val frame = SceneRendering.frame() ?: return
+    fun submit(frame: SceneFrame, blockEntity: BlockEntity, machine: AntientropyCondensationCenter, rotationTicks: Double, flowPhase: Float) {
         val center = CondensationCoreGeometry.center(machine.pos, machine.frontFacing)
         val up = RelativeDirection.UP.getRelativeFacing(machine.frontFacing, machine.upwardsFacing, machine.isFlipped)
         frame.submit(

@@ -46,8 +46,10 @@ object DimensionFocusOrbitRenderer {
 
     fun releaseBuffers() {
         releaseGeometry()
-        entries.clear()
+        clearEntries()
     }
+
+    internal fun clearEntries() = entries.clear()
 
     private fun releaseGeometry() {
         buffers?.forEach(GroupedTerrainLayer::close)
@@ -76,7 +78,7 @@ object DimensionFocusOrbitRenderer {
 
                 for (entry in entries.values) {
                     val machine = entry.machine
-                    if (entry.blockEntity.isRemoved || !machine.isFormed || entry.blockEntity.level !== Minecraft.getInstance().level) continue
+                    if (!machine.isFormed) continue
                     if (!event.frustum.isVisible(DimensionFocusOrbitGeometry.bounds(machine.pos, machine.frontFacing))) continue
                     event.poseStack.withPose {
                         translate(machine.pos.x - camera.x, machine.pos.y - camera.y, machine.pos.z - camera.z)
@@ -84,7 +86,7 @@ object DimensionFocusOrbitRenderer {
                     }
                 }
             } finally {
-                entries.clear()
+                clearEntries()
             }
         }
     }

@@ -1,7 +1,7 @@
 package com.gtladd.gtladditions.client.render.machine.lighthunter
 
 import com.gtladd.gtladditions.GTLAdditions
-import com.gtladd.gtladditions.api.client.scene.SceneRendering
+import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.gl.InactiveSamplers
 import com.gtladd.gtladditions.client.render.gl.TextureOperations
@@ -63,8 +63,7 @@ object LightHunterVfxRenderer {
         LightHunterFusionRenderer.meshes.beginFrame()
     }
 
-    fun enqueue(blockEntity: BlockEntity, machine: LightHunterSpaceStation, tick: Double) {
-        val frame = SceneRendering.frame() ?: return
+    fun enqueue(frame: SceneFrame, blockEntity: BlockEntity, machine: LightHunterSpaceStation, tick: Double) {
         val entry = Entry(
             blockEntity,
             machine,

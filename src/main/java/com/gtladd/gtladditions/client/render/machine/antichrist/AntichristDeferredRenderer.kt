@@ -15,6 +15,7 @@ import com.gtladd.gtladditions.client.render.withPose
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap
 import net.minecraft.client.renderer.culling.Frustum
+import net.minecraft.core.BlockPos
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -39,11 +40,11 @@ object AntichristDeferredRenderer {
     private val translucentDraws = ArrayList<RingTransparency.Instance>()
 
     fun enqueue(blockEntity: BlockEntity, profile: AntichristRenderProfile, renderRings: Boolean, renderEffects: Boolean) {
-        val entry = Entry(blockEntity, profile)
-        if (renderRings) ringEntries.put(blockEntity.blockPos.asLong(), entry)
+        val pos = blockEntity.blockPos
+        val entry = Entry(pos, profile)
+        if (renderRings) ringEntries.put(pos.asLong(), entry)
         if (!renderEffects) return
         val frame = SceneRendering.frame() ?: return
-        val pos = blockEntity.blockPos
         val star = profile.starPos
         frame.submit(
             ScenePart.builder(PartKey.block(provider, pos, 0), StarSurface, entry)
@@ -67,11 +68,16 @@ object AntichristDeferredRenderer {
         }
     }
 
+    internal fun clearEntries() {
+        ringEntries.clear()
+        translucentDraws.clear()
+    }
+
     @SubscribeEvent
     @JvmStatic
     fun onRenderLevelStage(event: RenderLevelStageEvent) {
         if (event.stage == RenderLevelStageEvent.Stage.AFTER_SKY || event.stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            ringEntries.clear()
+            clearEntries()
             return
         }
 
@@ -92,10 +98,7 @@ object AntichristDeferredRenderer {
                 // Clearing RenderType.translucent binds main even when Fabulous entered on its translucent target.
                 if (translucent) RenderUtils.withTargetBindings { RingTransparency.render(translucentDraws) }
             } finally {
-                if (translucent) {
-                    ringEntries.clear()
-                    translucentDraws.clear()
-                }
+                if (translucent) clearEntries()
             }
         }
     }
@@ -107,9 +110,7 @@ object AntichristDeferredRenderer {
         frustum: Frustum,
         translucent: Boolean
     ) {
-        val blockEntity = entry.blockEntity
-        if (blockEntity.isRemoved) return
-        val pos = blockEntity.blockPos
+        val pos = entry.pos
         val star = entry.profile.starPos
         if (!frustum.isVisible(ringBounds.move(pos.x + star.x, pos.y + star.y, pos.z + star.z))) return
         poseStack.withPose {
@@ -128,7 +129,7 @@ object AntichristDeferredRenderer {
         val camera = Vec3(frame.cameraX, frame.cameraY, frame.cameraZ)
 
         for (part in parts) {
-            val pos = part.payload.blockEntity.blockPos
+            val pos = part.payload.pos
             context.poseStack.withPose {
                 translate(pos.x - frame.cameraX, pos.y - frame.cameraY, pos.z - frame.cameraZ)
                 if (!draw(part.payload, this, camera)) context.report(part, PartOutcome.RESOURCE_UNAVAILABLE)
@@ -149,9 +150,9 @@ object AntichristDeferredRenderer {
     private object Beam : PartRenderer<Entry> {
         override fun draw(context: PartDrawContext, parts: List<ScenePart<Entry>>) =
             drawEach(context, parts) { entry, pose, camera ->
-                AntichristBeamRenderer.draw(entry.profile, pose, entry.blockEntity.blockPos, camera)
+                AntichristBeamRenderer.draw(entry.profile, pose, entry.pos, camera)
             }
     }
 
-    private data class Entry(val blockEntity: BlockEntity, val profile: AntichristRenderProfile)
+    private data class Entry(val pos: BlockPos, val profile: AntichristRenderProfile)
 }

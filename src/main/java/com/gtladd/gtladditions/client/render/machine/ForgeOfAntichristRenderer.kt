@@ -33,6 +33,7 @@ class ForgeOfAntichristRenderer(
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        if (!RenderUtils.isLiveMainLevel(blockEntity)) return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? ForgeOfTheAntichrist ?: return
         if (IGTLRenderDisabled.isRenderDisabled(machine)) {
             if (!machine.isFormed) return

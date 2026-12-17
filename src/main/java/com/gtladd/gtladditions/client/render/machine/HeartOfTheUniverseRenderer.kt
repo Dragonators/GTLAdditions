@@ -4,7 +4,6 @@ import com.gregtechceu.gtceu.GTCEu
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.client.renderer.machine.WorkableCasingMachineRenderer
 import com.gtladd.gtladditions.GTLAdditions
-import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHoleRenderProfile
 import com.gtladd.gtladditions.client.render.scene.SceneVolumes
@@ -34,9 +33,9 @@ class HeartOfTheUniverseRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? HeartOfTheUniverse ?: return
         if (IGTLRenderDisabled.isRenderDisabled(machine) || !machine.recipeLogic.isWorking) return
-        val frame = SceneRendering.frame() ?: return
 
         val tick = RenderUtils.getContinuousRenderTick(machine, partialTicks)
         val profile = HeartBlackHoleRenderProfile.create(tick, machine.frontFacing, starOffset(machine.frontFacing))

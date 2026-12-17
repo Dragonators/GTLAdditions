@@ -43,6 +43,7 @@ class TimeSpaceDistorterRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        if (!RenderUtils.isLiveMainLevel(blockEntity)) return
         if (blockEntity !is IMachineBlockEntity) return
 
         val machine = blockEntity.metaMachine as? TimeSpaceDistorter ?: return

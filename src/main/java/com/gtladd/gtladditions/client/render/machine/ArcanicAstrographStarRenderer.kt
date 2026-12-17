@@ -16,17 +16,12 @@ import com.gtladd.gtladditions.client.GTLAddRenderTypes
 import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.machine.heart.HeartHandDepthMask
 import com.gtladd.gtladditions.client.render.withPose
-import com.gtladd.gtladditions.mixin.minecraft.client.BufferSourceAccessor
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexBuffer
-import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.blaze3d.vertex.VertexFormat
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.core.Direction
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener
@@ -77,7 +72,6 @@ object ArcanicAstrographStarRenderer {
         val axis: Vector3f
     )
 
-    // Match the byte-quantized vertex colors used by the buffered renderer.
     private val starLayers = arrayOf(
         StarLayer(
             Material("textures/effect/star/star_layer_0.png", false, 0xFFFF660C.toInt()),
@@ -213,10 +207,6 @@ object ArcanicAstrographStarRenderer {
         RenderUtils.uploadStaticBuffer(builder).also { sphereBuffer = it }
     }
 
-    /**
-     * [handMask] holds only for this draw: the reset to 0 means a later flush of vertices queued through the same program, as
-     * the wrapped consumers do, never discards.
-     */
     private fun drawCachedSurface(buffer: VertexBuffer, pose: PoseStack, material: Material, handMask: Int) {
         val shader = material.shader() ?: return
         val color = RenderSystem.getShaderColor()
@@ -234,7 +224,6 @@ object ArcanicAstrographStarRenderer {
             RenderUtils.withRenderType(material.renderType) {
                 // After the render type's setup, whose texture filter call binds on the active unit; unit 0 is active again.
                 HeartHandDepthMask.bind(shader, handMask)
-                // Buffered vertices already contain PoseStack; BufferUploader applies this global matrix afterward.
                 modelView.set(RenderSystem.getModelViewMatrix()).mul(pose.last().pose())
                 buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), shader)
             }
@@ -245,52 +234,10 @@ object ArcanicAstrographStarRenderer {
         }
     }
 
-    /** Resolve each layer separately: breaking overlays forward stellar layers without modifying their vertices. */
-    fun render(poseStack: PoseStack, buffer: MultiBufferSource, tick: Double) {
-        if (surfaceShader == null || glowShader == null) return
-        forEachStarLayer(poseStack, tick) { pose, material ->
-            renderSurface(pose, buffer, material)
-        }
-    }
-
-    fun renderSpaceShell(poseStack: PoseStack, buffer: MultiBufferSource) {
-        if (surfaceShader == null) return
-        poseStack.withPose {
-            scale(-SPACE_RADIUS, SPACE_RADIUS, SPACE_RADIUS)
-            renderSurface(this, buffer, spaceMaterial)
-        }
-    }
-
-    private fun renderSurface(pose: PoseStack, source: MultiBufferSource, material: Material) {
-        // Ask the caller once, preserving custom consumers and render-type substitutions.
-        val consumer = source.getBuffer(material.renderType)
-        val mainBuffers = cachedBufferSource(consumer, material.renderType)
-        if (mainBuffers == null) {
-            emitSphere(pose, consumer, material)
-            return
-        }
-
-        // Finish pending opaque models and this layer before switching to an immediate VBO draw.
-        mainBuffers.endBatch(RenderType.solid())
-        mainBuffers.endBatch(material.renderType)
-        val mesh = getSphereBuffer()
-        RenderUtils.withSavedRenderState {
-            RenderUtils.withBoundBuffer(mesh) {
-                drawCachedSurface(mesh, pose, material, 0)
-            }
-        }
-    }
-
-    private fun cachedBufferSource(consumer: VertexConsumer, type: RenderType): MultiBufferSource.BufferSource? {
-        val source = Minecraft.getInstance().renderBuffers().bufferSource()
-        val access = source as? BufferSourceAccessor ?: return null
-        return source.takeIf { access.lastState.orElse(null) === type && access.invokeGetBuilderRaw(type) === consumer }
-    }
-
     private inline fun forEachStarLayer(
         poseStack: PoseStack,
         tick: Double,
-        layers: IntRange = starLayers.indices,
+        layers: IntRange,
         draw: (PoseStack, Material) -> Unit
     ) {
         poseStack.withPose {
@@ -305,19 +252,6 @@ object ArcanicAstrographStarRenderer {
                     draw(this, material)
                 }
             }
-        }
-    }
-
-    private fun emitSphere(poseStack: PoseStack, consumer: VertexConsumer, material: Material) {
-        val pose = poseStack.last().pose()
-        var vertex = 0
-
-        while (vertex < sphere.size) {
-            consumer.vertex(pose, sphere[vertex], sphere[vertex + 1], sphere[vertex + 2])
-                .color(material.red, material.green, material.blue, material.alpha)
-                .uv(sphere[vertex + 3], sphere[vertex + 4])
-                .endVertex()
-            vertex += VERTEX_STRIDE
         }
     }
 

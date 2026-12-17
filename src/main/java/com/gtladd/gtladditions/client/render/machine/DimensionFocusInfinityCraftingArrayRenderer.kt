@@ -34,6 +34,7 @@ class DimensionFocusInfinityCraftingArrayRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        if (!RenderUtils.isLiveMainLevel(blockEntity)) return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? DimensionFocusInfinityCraftingArray ?: return
         if (!machine.isFormed) return
         if (IGTLRenderDisabled.isRenderDisabled(machine)) {

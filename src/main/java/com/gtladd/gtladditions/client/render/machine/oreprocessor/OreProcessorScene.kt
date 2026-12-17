@@ -7,11 +7,11 @@ import com.gtladd.gtladditions.api.client.scene.PartKey
 import com.gtladd.gtladditions.api.client.scene.PartPass
 import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
+import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.machine.oreprocessor.OreProcessorEffects.Layer
 import com.gtladd.gtladditions.common.machine.multiblock.controller.SpaceInfinityIntegratedOreProcessor
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.OreProcessorDishLayout
 import com.gtladd.gtladditions.common.machine.multiblock.structure.rotateStructureOffset
-import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -75,8 +75,8 @@ internal class OreProcessorScene(machine: SpaceInfinityIntegratedOreProcessor) {
         dish.set(axes).rotateY(angle)
     }
 
-    fun submit(frame: SceneFrame, level: ClientLevel) {
-        day = if (level.dimensionType().hasSkyLight()) ((level.getSkyDarken(frame.partialTick) - 0.2f) / 0.8f).coerceIn(0f, 1f) else 0f
+    fun submit(frame: SceneFrame) {
+        day = RenderUtils.daylight(frame.partialTick)
         for (part in if (day > 0.5f) parts else nightParts) frame.submit(part)
     }
 

@@ -39,6 +39,7 @@ class SpaceElevatorRenderer(
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        if (!RenderUtils.isLiveMainLevel(blockEntity)) return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? SpaceElevatorMachine ?: return
         if (IGTLRenderDisabled.isRenderDisabled(machine) || !machine.isFormed) return
 

@@ -2,14 +2,11 @@ package com.gtladd.gtladditions.client.render.machine
 
 import com.gregtechceu.gtceu.GTCEu
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
-import com.gtladd.gtladditions.api.client.scene.SceneRendering
-import com.gtladd.gtladditions.client.render.BlockEntityDispatch
+import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.machine.oreprocessor.OreProcessorScene
 import com.gtladd.gtladditions.client.render.machine.oreprocessor.OreProcessorTerrainRenderer
 import com.gtladd.gtladditions.common.machine.multiblock.controller.SpaceInfinityIntegratedOreProcessor
 import com.mojang.blaze3d.vertex.PoseStack
-import net.irisshaders.iris.shadows.ShadowRenderingState
-import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.phys.AABB
@@ -48,8 +45,9 @@ class SpaceOreProcessorRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? SpaceInfinityIntegratedOreProcessor ?: return
-        if (!machine.isFormed || ShadowRenderingState.areShadowsCurrentlyBeingRendered() || !BlockEntityDispatch.isMainView(blockEntity)) return
+        if (!machine.isFormed) return
 
         val scene = scene(blockEntity)
         val disabled = IGTLRenderDisabled.isRenderDisabled(machine)
@@ -57,7 +55,7 @@ class SpaceOreProcessorRenderer :
         scene.rotate(ticks)
         OreProcessorTerrainRenderer.enqueue(blockEntity, scene)
         if (!disabled && machine.oreProcessorEffects.isRunning()) {
-            SceneRendering.frame()?.let { scene.submit(it, blockEntity.level as ClientLevel) }
+            scene.submit(frame)
         }
     }
 

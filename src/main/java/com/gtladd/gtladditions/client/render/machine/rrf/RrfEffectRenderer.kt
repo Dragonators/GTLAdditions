@@ -8,6 +8,7 @@ import com.gtladd.gtladditions.api.client.scene.PartDrawContext
 import com.gtladd.gtladditions.api.client.scene.PartKey
 import com.gtladd.gtladditions.api.client.scene.PartOutcome
 import com.gtladd.gtladditions.api.client.scene.PartRenderer
+import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
@@ -56,8 +57,7 @@ internal object RrfEffectRenderer {
             else -> false
         }
 
-    fun submit(blockEntity: BlockEntity, machine: MultiblockControllerMachine, kind: RrfEffectKind, partialTicks: Float) {
-        val frame = SceneRendering.frame() ?: return
+    fun submit(frame: SceneFrame, blockEntity: BlockEntity, machine: MultiblockControllerMachine, kind: RrfEffectKind, partialTicks: Float) {
         val array = kind == RrfEffectKind.ARRAY
         val smooth = ConfigHolder.INSTANCE.graphics.enableSmoothAnimations
         val source = if (smooth) frame.renderTicks else machine.offsetTimer.toDouble() + partialTicks

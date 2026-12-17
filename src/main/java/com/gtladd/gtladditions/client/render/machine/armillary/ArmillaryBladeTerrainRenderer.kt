@@ -91,12 +91,7 @@ object ArmillaryBladeTerrainRenderer {
 
                 for (entry in entries.values) {
                     val machine = entry.machine
-                    if (entry.blockEntity.isRemoved ||
-                        !machine.isFormed ||
-                        entry.blockEntity.level !== Minecraft.getInstance().level
-                    ) {
-                        continue
-                    }
+                    if (!machine.isFormed) continue
 
                     val center = ArmillaryBladeBlockLayout.center(machine.pos, machine.frontFacing)
                     if (!event.frustum.isVisible(AABB(center).inflate(BLADE_BOUND_RADIUS))) continue

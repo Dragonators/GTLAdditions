@@ -8,7 +8,6 @@ import com.gtladd.gtladditions.client.render.machine.lighthunter.LightHunterVfxG
 import com.gtladd.gtladditions.client.render.machine.lighthunter.LightHunterVfxRenderer
 import com.gtladd.gtladditions.common.machine.multiblock.controller.LightHunterSpaceStation
 import com.mojang.blaze3d.vertex.PoseStack
-import net.irisshaders.iris.shadows.ShadowRenderingState
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.phys.AABB
@@ -34,13 +33,9 @@ class LightHunterSpaceStationRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? LightHunterSpaceStation ?: return
-        if (IGTLRenderDisabled.isRenderDisabled(machine) ||
-            (!machine.isFormed && !machine.recipeLogic.isWorking) ||
-            ShadowRenderingState.areShadowsCurrentlyBeingRendered()
-        ) {
-            return
-        }
+        if (IGTLRenderDisabled.isRenderDisabled(machine) || (!machine.isFormed && !machine.recipeLogic.isWorking)) return
 
         val smooth = ConfigHolder.INSTANCE.graphics.enableSmoothAnimations
         val tick = LightHunterVfxRenderer.sampleAnimationTick(smooth) {
@@ -48,7 +43,7 @@ class LightHunterSpaceStationRenderer :
             if (smooth) source else source - blockEntity.offset
         }
 
-        LightHunterVfxRenderer.enqueue(blockEntity, machine, tick)
+        LightHunterVfxRenderer.enqueue(frame, blockEntity, machine, tick)
     }
 
     @OnlyIn(Dist.CLIENT)
