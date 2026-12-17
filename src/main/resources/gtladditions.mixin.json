@@ -125,8 +125,6 @@
     "ae2.client.EncodePatternTransferHandlerMixin",
     "ae2.client.EmiEncodePatternHandlerMixin",
     "minecraft.client.BlendModeAccessor",
-    "minecraft.client.BlockEntityRenderDispatcherMixin",
-    "minecraft.client.BufferSourceAccessor",
     "minecraft.client.EditBoxAccessor",
     "minecraft.client.VertexBufferMixin",
     "forge.BakedModelWrapperAccessor",

@@ -187,12 +187,7 @@ object NexusCabins {
         try {
             RenderUtils.withTerrainState {
                 for (entry in entries.values) {
-                    if (entry.blockEntity.isRemoved ||
-                        !entry.machine.isFormed ||
-                        entry.blockEntity.level !== Minecraft.getInstance().level
-                    ) {
-                        continue
-                    }
+                    if (!entry.machine.isFormed) continue
 
                     val pos = entry.blockEntity.blockPos
                     val center = SubspaceNexusLayout.point(0.0, 0.0, 0.0, entry.machine.frontFacing)

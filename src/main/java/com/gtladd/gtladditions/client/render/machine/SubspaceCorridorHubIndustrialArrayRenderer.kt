@@ -11,7 +11,6 @@ import com.gtladd.gtladditions.common.data.RotationParams
 import com.gtladd.gtladditions.common.machine.multiblock.controller.SubspaceCorridorHubIndustrialArray
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import net.irisshaders.iris.shadows.ShadowRenderingState
 import net.minecraft.client.renderer.LightTexture
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.RenderType
@@ -54,19 +53,16 @@ class SubspaceCorridorHubIndustrialArrayRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? SubspaceCorridorHubIndustrialArray ?: return
-        if (IGTLRenderDisabled.isRenderDisabled(machine) || !machine.recipeLogic.isWorking ||
-            ShadowRenderingState.areShadowsCurrentlyBeingRendered()
-        ) {
-            return
-        }
+        if (IGTLRenderDisabled.isRenderDisabled(machine) || !machine.recipeLogic.isWorking) return
 
         val tick = RenderUtils.getContinuousRenderTick(machine, partialTicks)
         val facing = machine.frontFacing
         val center = center(facing)
         val cache = getOrCreateCache(blockEntity.blockPos.asLong(), facing, center)
         renderBeamCylinders(poseStack, buffer, facing, tick)
-        SubspaceCorridorHubBeamRenderer.enqueue(blockEntity, tick, center, center.add(0.0, -36.0, 0.0))
+        SubspaceCorridorHubBeamRenderer.enqueue(frame, blockEntity.blockPos, tick, center, center.add(0.0, -36.0, 0.0))
         renderOrbit(poseStack, buffer, cache, tick)
     }
 

@@ -2,6 +2,7 @@ package com.gtladd.gtladditions.client.render.machine.nexus
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.common.machine.multiblock.controller.SubspaceCorridorNexusIndustrialArray
 import com.gtladd.gtladditions.utils.SubspaceNexusLayout
 import net.minecraft.client.Minecraft
@@ -42,8 +43,7 @@ object NexusClientTracker {
         while (iterator.hasNext()) {
             val machine = iterator.next()
             val blockEntity = machine.holder.self()
-            if (blockEntity.isRemoved ||
-                blockEntity.level !== level ||
+            if (!RenderUtils.isLiveMainLevel(blockEntity) ||
                 !level.isLoaded(machine.pos) ||
                 MetaMachine.getMachine(level, machine.pos) !== machine
             ) {

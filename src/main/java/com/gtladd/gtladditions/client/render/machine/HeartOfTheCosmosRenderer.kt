@@ -4,7 +4,6 @@ import com.gregtechceu.gtceu.GTCEu
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.MetaMachine
 import com.gtladd.gtladditions.GTLAdditions
-import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
 import com.gtladd.gtladditions.client.render.machine.heart.HeartBlackHoleRenderProfile
 import com.gtladd.gtladditions.client.render.machine.heart.HeartFleetRenderer
@@ -44,9 +43,9 @@ class HeartOfTheCosmosRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? HeartOfTheCosmos ?: return
         if (!machine.isFormed) return
-        val frame = SceneRendering.frame() ?: return
         if (IGTLRenderDisabled.isRenderDisabled(machine)) {
             HeartShellRenderer.submitStatic(blockEntity, machine)
             return

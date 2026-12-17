@@ -29,6 +29,11 @@ class ApocalypticMatrixRenderer(
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        if (!RenderUtils.isLiveMainLevel(blockEntity)) {
+            MatrixEyeRenderer.forget(blockEntity)
+            return
+        }
+
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? ApocalypticWarpQuantumMatrix ?: return
         if (!machine.isFormed) {
             MatrixEyeRenderer.forget(blockEntity)

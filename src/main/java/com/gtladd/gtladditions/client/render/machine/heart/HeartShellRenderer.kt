@@ -484,7 +484,7 @@ object HeartShellRenderer : PartRenderer<HeartShellRenderer.Overlay> {
 
                 for (entry in entries.values) {
                     val machine = entry.machine
-                    if (entry.blockEntity.isRemoved || !machine.isFormed || entry.blockEntity.level !== Minecraft.getInstance().level) continue
+                    if (!machine.isFormed) continue
                     val center = HeartBlockLayout.center(machine.pos, machine.frontFacing)
                     if (!event.frustum.isVisible(AABB(center).inflate(RADIUS))) continue
                     val level = checkNotNull(entry.blockEntity.level)

@@ -39,15 +39,16 @@ class AntientropyCondensationRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? AntientropyCondensationCenter ?: return
         if (!machine.isFormed) return
         if (IGTLRenderDisabled.isRenderDisabled(machine)) {
-            CondensationCoreRenderer.submit(blockEntity, machine, 0.0, 0f)
+            CondensationCoreRenderer.submit(frame, blockEntity, machine, 0.0, 0f)
             return
         }
 
         val flowPhase = ((RenderUtils.getContinuousRenderTick(machine, partialTicks) % 80.0) / 20.0).toFloat()
-        CondensationCoreRenderer.submit(blockEntity, machine, machine.condensationEffects.animationTicks(partialTicks), flowPhase)
+        CondensationCoreRenderer.submit(frame, blockEntity, machine, machine.condensationEffects.animationTicks(partialTicks), flowPhase)
     }
 
     override fun hasTESR(blockEntity: BlockEntity): Boolean = true

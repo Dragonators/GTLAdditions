@@ -8,6 +8,7 @@ import com.gtladd.gtladditions.api.client.scene.PartKey
 import com.gtladd.gtladditions.api.client.scene.PartOutcome
 import com.gtladd.gtladditions.api.client.scene.PartPass
 import com.gtladd.gtladditions.api.client.scene.PartRenderer
+import com.gtladd.gtladditions.api.client.scene.SceneFrame
 import com.gtladd.gtladditions.api.client.scene.ScenePart
 import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderMode
@@ -15,8 +16,8 @@ import com.gtladd.gtladditions.client.render.machine.antichrist.AntichristBeamRe
 import com.gtladd.gtladditions.client.render.machine.antichrist.AntichristRenderProfile
 import com.gtladd.gtladditions.client.render.machine.antichrist.AntichristStarRenderer
 import com.gtladd.gtladditions.client.render.withPose
+import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.phys.Vec3
 import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.api.distmarker.OnlyIn
@@ -35,10 +36,9 @@ object SubspaceCorridorHubBeamRenderer {
     private val BASE_STELLAR_COLOR_B = (BASE_STELLAR_COLOR and 0xFF) / 255.0f
     private val provider = SceneRendering.register(GTLAdditions.id("subspace_hub_star"))
 
-    fun enqueue(blockEntity: BlockEntity, tick: Double, starPos: Vec3, beamBasePos: Vec3) {
-        val frame = SceneRendering.frame() ?: return
+    fun enqueue(frame: SceneFrame, pos: BlockPos, tick: Double, starPos: Vec3, beamBasePos: Vec3) {
         val entry = Entry(
-            blockEntity,
+            pos,
             AntichristRenderProfile(
                 tick = tick,
                 isWorking = true,
@@ -64,7 +64,6 @@ object SubspaceCorridorHubBeamRenderer {
                 beamAlpha = BEAM_ALPHA
             )
         )
-        val pos = blockEntity.blockPos
         frame.submit(
             ScenePart.builder(PartKey.block(provider, pos, 0), Star, entry)
                 .pass(PartPass.OPAQUE)
@@ -80,7 +79,7 @@ object SubspaceCorridorHubBeamRenderer {
     }
 
     private class Entry(
-        val blockEntity: BlockEntity,
+        val pos: BlockPos,
         val starProfile: AntichristRenderProfile,
         val beamProfile: AntichristBeamRenderer.VerticalTaperBeamProfile
     )
@@ -90,7 +89,7 @@ object SubspaceCorridorHubBeamRenderer {
             val frame = context.frame
 
             for (part in parts) {
-                val pos = part.payload.blockEntity.blockPos
+                val pos = part.payload.pos
                 context.poseStack.withPose {
                     translate(pos.x - frame.cameraX, pos.y - frame.cameraY, pos.z - frame.cameraZ)
                     if (!AntichristStarRenderer.drawOriginalColor(part.payload.starProfile, this, STAR_TEXTURE)) {
@@ -107,7 +106,7 @@ object SubspaceCorridorHubBeamRenderer {
             val camera = Vec3(frame.cameraX, frame.cameraY, frame.cameraZ)
 
             for (part in parts) {
-                val pos = part.payload.blockEntity.blockPos
+                val pos = part.payload.pos
                 context.poseStack.withPose {
                     translate(pos.x - frame.cameraX, pos.y - frame.cameraY, pos.z - frame.cameraZ)
                     if (!AntichristBeamRenderer.drawVerticalTaper(part.payload.beamProfile, this, pos, camera)) {

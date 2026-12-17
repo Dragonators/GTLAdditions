@@ -167,10 +167,7 @@ object HeartBlackHoleRenderer {
     private fun prepareDrawCommands(entries: List<HeartBlackHoleRenderEntry>, cameraPosition: Vec3): Boolean {
         releaseDrawCommands()
         entries.forEach { entry ->
-            val blockEntity = entry.blockEntity
-            if (blockEntity.isRemoved) return@forEach
-
-            val blockPos = blockEntity.blockPos
+            val blockPos = entry.blockEntity.blockPos
             val profile = entry.profile
             val center = profile.center
             val centerX = blockPos.x + center.x

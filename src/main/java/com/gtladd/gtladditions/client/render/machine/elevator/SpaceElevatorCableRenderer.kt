@@ -49,14 +49,16 @@ object SpaceElevatorCableRenderer {
     private val shades = FloatArray(Facing.entries.size)
 
     fun enqueue(blockEntity: BlockEntity, axisX: Double, bottomY: Double, axisZ: Double, length: Int, ticks: Double) {
-        entries.put(blockEntity.blockPos.asLong(), Entry(blockEntity, axisX, bottomY, axisZ, length, ticks))
+        entries.put(blockEntity.blockPos.asLong(), Entry(axisX, bottomY, axisZ, length, ticks))
     }
 
     fun releaseBuffers() {
         for (mesh in meshes.values) RenderUtils.releaseBuffers(mesh)
         meshes.clear()
-        entries.clear()
+        clearEntries()
     }
+
+    internal fun clearEntries() = entries.clear()
 
     @JvmStatic
     fun useShaderCompatibleTerrainUploadMode() {
@@ -77,16 +79,14 @@ object SpaceElevatorCableRenderer {
         RenderUtils.withTerrainState {
             try {
                 val level = Minecraft.getInstance().level ?: return
-                val visible = entries.values.filter {
-                    !it.blockEntity.isRemoved && it.blockEntity.level === level && event.frustum.isVisible(it.bounds())
-                }
+                val visible = entries.values.filter { event.frustum.isVisible(it.bounds()) }
                 if (visible.isEmpty()) return
                 val camera = event.camera.position
                 for (entry in visible) meshes.getOrPut(entry.length) { buildMesh(entry.length) }
                 drawCables(event.poseStack, camera, visible, level)
                 if (!ShadowRenderingState.areShadowsCurrentlyBeingRendered()) drawGlow(event.poseStack, camera, visible)
             } finally {
-                entries.clear()
+                clearEntries()
             }
         }
     }
@@ -198,7 +198,6 @@ object SpaceElevatorCableRenderer {
     }
 
     private data class Entry(
-        val blockEntity: BlockEntity,
         val axisX: Double,
         val bottomY: Double,
         val axisZ: Double,

@@ -3,6 +3,8 @@
 import com.gregtechceu.gtceu.api.machine.MetaMachine
 import com.gregtechceu.gtceu.client.renderer.GTRenderTypes
 import com.gtladd.gtladditions.GTLAdditions
+import com.gtladd.gtladditions.api.client.scene.SceneFrame
+import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.render.withPose
 import com.gtladd.gtladditions.common.data.CircularMotionParams
 import com.gtladd.gtladditions.common.data.RotationParams
@@ -20,6 +22,7 @@ import com.mojang.blaze3d.vertex.VertexFormat
 import net.irisshaders.iris.api.v0.IrisApi
 import net.irisshaders.iris.gl.IrisRenderSystem
 import net.irisshaders.iris.gl.sampler.SamplerLimits
+import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.LightTexture
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.RenderType
@@ -30,6 +33,7 @@ import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.FastColor
 import net.minecraft.util.Mth
 import net.minecraft.util.RandomSource
+import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.api.distmarker.OnlyIn
 import net.minecraftforge.client.event.RegisterShadersEvent
@@ -54,6 +58,21 @@ import kotlin.math.*
 @Suppress("DuplicatedCode", "SameParameterValue")
 @OnlyIn(Dist.CLIENT)
 object RenderUtils {
+
+    /** GTCEu renders previews during the world frame. A chunk can still dispatch removed entities until rebuilt. */
+    internal fun isLiveMainLevel(blockEntity: BlockEntity): Boolean {
+        val level = Minecraft.getInstance().level ?: return false
+        return !blockEntity.isRemoved && blockEntity.level === level
+    }
+
+    internal fun mainWorldFrame(blockEntity: BlockEntity): SceneFrame? =
+        if (isLiveMainLevel(blockEntity)) SceneRendering.frame() else null
+
+    /** ClientLevel.getSkyDarken spans 0.2..1.0. */
+    internal fun daylight(partialTick: Float): Float {
+        val level = checkNotNull(Minecraft.getInstance().level)
+        return if (level.dimensionType().hasSkyLight()) ((level.getSkyDarken(partialTick) - 0.2f) / 0.8f).coerceIn(0f, 1f) else 0f
+    }
 
     /** Uses Core's pause-aware nanosecond clock. */
     fun getSmoothTickDouble(): Double = GlobalRenderClockAccessor.invokeGetElapsedNanos() / 50_000_000.0

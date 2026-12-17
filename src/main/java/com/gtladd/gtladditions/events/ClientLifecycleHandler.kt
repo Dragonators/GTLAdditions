@@ -6,9 +6,13 @@ import com.gtladd.gtladditions.client.gui.StructureTierRenderer
 import com.gtladd.gtladditions.client.render.machine.ArcanicAstrographOrbits
 import com.gtladd.gtladditions.client.render.machine.ArcanicAstrographStarRenderer
 import com.gtladd.gtladditions.client.render.machine.SubspaceCorridorHubIndustrialArrayRenderer
+import com.gtladd.gtladditions.client.render.machine.antichrist.AntichristDeferredRenderer
 import com.gtladd.gtladditions.client.render.machine.armillary.ArmillaryBladeTerrainRenderer
+import com.gtladd.gtladditions.client.render.machine.dimensionfocus.DimensionFocusOrbitRenderer
+import com.gtladd.gtladditions.client.render.machine.elevator.SpaceElevatorCableRenderer
 import com.gtladd.gtladditions.client.render.machine.heart.HeartShellRenderer
 import com.gtladd.gtladditions.client.render.machine.matrix.MatrixEyeRenderer
+import com.gtladd.gtladditions.client.render.machine.matrix.MatrixFrameTerrainRenderer
 import com.gtladd.gtladditions.client.render.machine.matrix.MatrixIrisStarRenderer
 import com.gtladd.gtladditions.client.render.machine.nexus.NexusScene
 import com.gtladd.gtladditions.client.render.machine.oreprocessor.OreProcessorTerrainRenderer
@@ -33,6 +37,11 @@ object ClientLifecycleHandler {
         MatrixEyeRenderer.clearAnimations()
 
         val release = {
+            AntichristDeferredRenderer.clearEntries()
+            DimensionFocusOrbitRenderer.clearEntries()
+            MatrixFrameTerrainRenderer.clearEntries()
+            SpaceElevatorCableRenderer.clearEntries()
+
             ArcanicAstrographOrbits.clearCache()
             ArcanicAstrographStarRenderer.releaseBuffers()
             ArmillaryBladeTerrainRenderer.releaseBuffers()

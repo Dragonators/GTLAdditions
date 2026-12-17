@@ -51,6 +51,10 @@ object MatrixFrameTerrainRenderer {
 
     fun releaseBuffers() {
         releaseGeometry()
+        clearEntries()
+    }
+
+    internal fun clearEntries() {
         entries.clear()
         staticEntries.clear()
     }
@@ -83,12 +87,7 @@ object MatrixFrameTerrainRenderer {
                 val camera = event.camera.position
 
                 for (entry in entries.values) {
-                    if (entry.blockEntity.isRemoved ||
-                        !entry.machine.isFormed ||
-                        entry.blockEntity.level !== Minecraft.getInstance().level
-                    ) {
-                        continue
-                    }
+                    if (!entry.machine.isFormed) continue
 
                     val pos = entry.blockEntity.blockPos
                     event.poseStack.withPose {
@@ -99,13 +98,7 @@ object MatrixFrameTerrainRenderer {
 
                 if (staticEntries.isNotEmpty()) {
                     for (entry in staticEntries.values) {
-                        val machine = entry.machine
-                        if (entry.blockEntity.isRemoved ||
-                            !machine.isFormed ||
-                            entry.blockEntity.level !== Minecraft.getInstance().level
-                        ) {
-                            continue
-                        }
+                        if (!entry.machine.isFormed) continue
 
                         val pos = entry.blockEntity.blockPos
                         event.poseStack.withPose {
@@ -115,8 +108,7 @@ object MatrixFrameTerrainRenderer {
                     }
                 }
             } finally {
-                entries.clear()
-                staticEntries.clear()
+                clearEntries()
             }
         }
     }

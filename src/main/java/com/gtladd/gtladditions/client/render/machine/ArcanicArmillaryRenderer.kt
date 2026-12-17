@@ -5,15 +5,12 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.client.renderer.machine.IControllerRenderer
 import com.gregtechceu.gtceu.common.data.GTBlocks.HIGH_POWER_CASING
 import com.gtladd.gtladditions.GTLAdditions
-import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
-import com.gtladd.gtladditions.client.render.BlockEntityDispatch
 import com.gtladd.gtladditions.client.render.machine.armillary.ArmillaryBladeTerrainRenderer
 import com.gtladd.gtladditions.client.render.machine.armillary.ArmillaryPolarRenderer
 import com.gtladd.gtladditions.common.machine.multiblock.controller.module.ArcanicArmillary
 import com.gtladd.gtladditions.common.machine.multiblock.structure.layout.ArmillaryBladeBlockLayout
 import com.mojang.blaze3d.vertex.PoseStack
-import net.irisshaders.iris.shadows.ShadowRenderingState
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -44,11 +41,9 @@ class ArcanicArmillaryRenderer :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? ArcanicArmillary ?: return
         if (!machine.isFormed) return
-        if (ShadowRenderingState.areShadowsCurrentlyBeingRendered() || !BlockEntityDispatch.isMainView(blockEntity)) {
-            return
-        }
 
         // The ring always stands in for the hidden structure blocks; idle, it rests at its starting phase.
         if (IGTLRenderDisabled.isRenderDisabled(machine) || !machine.upkeepActive) {
@@ -58,7 +53,7 @@ class ArcanicArmillaryRenderer :
 
         val ticks = RenderUtils.getContinuousRenderTick(machine, partialTicks)
         ArmillaryBladeTerrainRenderer.enqueue(blockEntity, machine, ticks)
-        SceneRendering.frame()?.let { ArmillaryPolarRenderer.submit(it, blockEntity, machine, ticks) }
+        ArmillaryPolarRenderer.submit(frame, blockEntity, machine, ticks)
     }
 
     @OnlyIn(Dist.CLIENT)

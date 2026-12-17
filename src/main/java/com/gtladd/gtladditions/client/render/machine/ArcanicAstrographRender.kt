@@ -5,13 +5,10 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.client.renderer.machine.IControllerRenderer
 import com.gregtechceu.gtceu.common.data.GTBlocks.HIGH_POWER_CASING
 import com.gtladd.gtladditions.GTLAdditions
-import com.gtladd.gtladditions.api.client.scene.SceneRendering
 import com.gtladd.gtladditions.client.RenderUtils
-import com.gtladd.gtladditions.client.render.BlockEntityDispatch
 import com.gtladd.gtladditions.client.render.withPose
 import com.gtladd.gtladditions.common.machine.multiblock.controller.ArcanicAstrograph
 import com.mojang.blaze3d.vertex.PoseStack
-import net.irisshaders.iris.shadows.ShadowRenderingState
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.RenderType
 import net.minecraft.core.Direction
@@ -41,25 +38,18 @@ class ArcanicAstrographRender :
         combinedLight: Int,
         combinedOverlay: Int
     ) {
+        val frame = RenderUtils.mainWorldFrame(blockEntity) ?: return
         val machine = (blockEntity as? IMachineBlockEntity)?.metaMachine as? ArcanicAstrograph ?: return
         if (IGTLRenderDisabled.isRenderDisabled(machine) || !machine.isActive) return
 
         val tick = RenderUtils.getContinuousRenderTick(machine, partialTicks)
         val facing = machine.frontFacing
-        // The level's own source, wrapped by Iris under a shaderpack; shadows, breaking overlays and custom sources are not.
-        val mainView = !ShadowRenderingState.areShadowsCurrentlyBeingRendered() && BlockEntityDispatch.isMainView(blockEntity)
         val center = center(facing)
         poseStack.withPose {
             translate(center.x, center.y, center.z)
-            if (mainView) {
-                renderOrbitObjects(tick, buffer, machine.astralArrayCount, blockEntity.blockPos.asLong())
-                SceneRendering.frame()?.let { ArcanicAstrographStarRenderer.submit(it, blockEntity, facing, tick) }
-            } else {
-                ArcanicAstrographStarRenderer.renderSpaceShell(this, buffer)
-                renderOrbitObjects(tick, buffer, machine.astralArrayCount, blockEntity.blockPos.asLong())
-                ArcanicAstrographStarRenderer.render(this, buffer, tick)
-            }
+            renderOrbitObjects(tick, buffer, machine.astralArrayCount, blockEntity.blockPos.asLong())
         }
+        ArcanicAstrographStarRenderer.submit(frame, blockEntity, facing, tick)
     }
 
     @OnlyIn(Dist.CLIENT)
