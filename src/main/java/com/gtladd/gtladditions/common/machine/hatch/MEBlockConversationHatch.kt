@@ -8,9 +8,10 @@ import appeng.api.stacks.AEItemKey
 import appeng.api.stacks.AEKeyType
 import appeng.api.stacks.GenericStack
 import appeng.api.storage.MEStorage
+import appeng.api.storage.StorageCells
+import appeng.api.storage.cells.ISaveProvider
 import appeng.api.storage.cells.StorageCell
 import appeng.items.storage.BasicStorageCell
-import appeng.me.cells.BasicCellHandler
 import com.gregtechceu.gtceu.api.capability.IControllable
 import com.gregtechceu.gtceu.api.capability.recipe.IO
 import com.gregtechceu.gtceu.api.gui.GuiTextures
@@ -42,8 +43,6 @@ import net.minecraft.world.item.ItemStack
 import org.gtlcore.gtlcore.api.machine.trait.MEStock.IMETransfer
 import org.gtlcore.gtlcore.integration.ae2.FastInfinityCell
 import org.gtlcore.gtlcore.integration.ae2.InfinityCell
-import org.gtlcore.gtlcore.integration.ae2.storage.FastInfinityCellHandler
-import org.gtlcore.gtlcore.integration.ae2.storage.InfinityCellHandler
 import java.util.*
 
 class MEBlockConversationHatch(holder: IMachineBlockEntity) :
@@ -80,29 +79,12 @@ class MEBlockConversationHatch(holder: IMachineBlockEntity) :
     private fun filter(stack: ItemStack) = (stack.item is InfinityCell && (stack.item as InfinityCell).keyType == AEKeyType.items()) ||
         (stack.item is BasicStorageCell && (stack.item as BasicStorageCell).keyType == AEKeyType.items() || (stack.item is FastInfinityCell))
 
-    fun getCellInventory(): StorageCell? {
-        val i = machineStorage.getStackInSlot(0)
-        return when (i.item) {
-            is FastInfinityCell -> FastInfinityCellHandler.INSTANCE.getCellInventory(i, null)
-            is InfinityCell -> InfinityCellHandler.INSTANCE.getCellInventory(i, null)
-            is BasicStorageCell -> BasicCellHandler.INSTANCE.getCellInventory(i, null)
-            else -> null
-        }
-    }
+    fun getCellInventory(host: ISaveProvider? = null): StorageCell? = StorageCells.getCellInventory(machineStorage.getStackInSlot(0), host)
 
-    fun insertCell(what: AEItemKey, amount: Long, mode: Actionable) = this.getCellInventory()!!.insert(what, amount, mode, actionSource)
+    fun insertCell(cell: StorageCell, what: AEItemKey, amount: Long, mode: Actionable): Long = cell.insert(what, amount, mode, actionSource)
 
-    fun canInsertCell(what: AEItemKey, amount: Long): Boolean =
-        amount > 0 && (getCellInventory()?.insert(what, amount, Actionable.SIMULATE, actionSource) ?: 0) > 0
-
-    fun addConversionChangedListener(listener: Runnable): ISubscription {
-        val cellSubscription = machineStorage.addChangedListener(listener)
-        val inputSubscription = aeItemHandler.addChangedListener(listener)
-        return ISubscription {
-            cellSubscription.unsubscribe()
-            inputSubscription.unsubscribe()
-        }
-    }
+    /** The disk's NBT changes in place, and LDLib marks the chunk for saving only through the transfer's own callback. */
+    fun notifyCellChanged() = machineStorage.storage.onContentsChanged()
 
     override fun createUIWidget(): Widget {
         val group = WidgetGroup(0, 0, 152, 80)
@@ -186,7 +168,7 @@ class MEBlockConversationHatch(holder: IMachineBlockEntity) :
                 changed = true
             }
         }
-        if (changed) machineStorage.onContentsChanged()
+        if (changed) notifyCellChanged()
     }
 
     private fun shouldSubscribe() = this.isWorkingEnabled() && this.isOnline()

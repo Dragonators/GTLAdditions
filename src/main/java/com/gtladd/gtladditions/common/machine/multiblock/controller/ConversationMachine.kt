@@ -7,6 +7,7 @@ import appeng.me.cells.BasicCellInventory
 import com.gregtechceu.gtceu.api.GTValues.UHV
 import com.gregtechceu.gtceu.api.GTValues.VA
 import com.gregtechceu.gtceu.api.capability.recipe.IO
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper.getBlock
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix.block
 import com.gregtechceu.gtceu.api.gui.GuiTextures
@@ -19,41 +20,49 @@ import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMa
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
+import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gregtechceu.gtceu.common.data.GTMaterials
-import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder
+import com.gregtechceu.gtceu.integration.ae2.slot.ExportOnlyAESlot
 import com.gtladd.gtladditions.api.machine.gui.MultiblockDisplayText
 import com.gtladd.gtladditions.common.items.GTLAddItems
 import com.gtladd.gtladditions.common.machine.hatch.MEBlockConversationHatch
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
+import com.gtladd.gtladditions.utils.recipe.RecipeCalculationHelper
 import com.lowdragmc.lowdraglib.gui.widget.SlotWidget
 import com.lowdragmc.lowdraglib.gui.widget.Widget
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup
 import com.lowdragmc.lowdraglib.misc.ItemStackTransfer
-import com.lowdragmc.lowdraglib.syncdata.ISubscription
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
-import it.unimi.dsi.fastutil.Hash
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.Ingredient
+import net.minecraft.world.level.ItemLike
 import net.minecraft.world.level.block.Blocks.*
+import org.gtlcore.gtlcore.api.machine.ISuspendableMachine
+import org.gtlcore.gtlcore.api.machine.multiblock.IParallelInfo
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeStatus
-import org.gtlcore.gtlcore.api.machine.trait.MEStock.IMETransfer
+import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
 import org.gtlcore.gtlcore.api.recipe.RecipeResult.fail
+import org.gtlcore.gtlcore.api.recipe.ingredient.LongIngredient
 import org.gtlcore.gtlcore.common.data.GTLItems.CONVERSION_SIMULATE_CARD
 import org.gtlcore.gtlcore.common.data.GTLItems.FAST_CONVERSION_SIMULATE_CARD
+import org.gtlcore.gtlcore.utils.NumberUtils
 import org.gtlcore.gtlcore.utils.Registries.getBlock
+import org.gtlcore.gtlcore.utils.datastructure.Int128
 import kotlin.math.min
 import kotlin.math.pow
 
 class ConversationMachine(holder: IMachineBlockEntity) :
     CoilWorkableElectricMultiblockMachine(holder),
+    IParallelInfo,
     IMachineModifyDrops {
 
     private var bcHatch: MEBlockConversationHatch? = null
-    private var hatchSubscription: ISubscription? = null
 
     @Persisted
     private val machineStorage: NotifiableItemStackHandler = NotifiableItemStackHandler(this, 1, IO.NONE, IO.BOTH) {
@@ -96,66 +105,114 @@ class ConversationMachine(holder: IMachineBlockEntity) :
         }
     }
 
+    override fun getTheoreticalParallel(): Long = if (isFormed) parallel else 0L
+
+    override fun getActualParallel(): Long =
+        recipeLogic.lastRecipe?.takeIf { recipeLogic.isWorking }?.let { IGTRecipe.of(it).realParallels } ?: 0L
+
+    fun exactActualParallel(): Int128 {
+        val total = Int128()
+        if (!recipeLogic.isWorking) return total
+
+        recipeLogic.lastRecipe?.outputs?.get(ItemRecipeCapability.CAP)?.forEach {
+            total.add((it.content as LongIngredient).actualAmount)
+        }
+        return total
+    }
+
+    fun getConversionSlots(): Int = if (cardId >= 3) bcHatch?.aeItemHandler?.slots ?: 1 else 1
+
     private fun tickConsume(): Boolean {
-        if (this.maxVoltage > EUT && EUT <= energyContainer.energyStored) {
-            energyContainer.changeEnergy((-EUT))
+        if (EUT <= energyContainer.energyStored) {
+            energyContainer.changeEnergy(-EUT)
             return true
         }
         return false
     }
 
-    private fun beforeWork(): Boolean {
-        if (cardId == 0 || parallel <= 0) {
-            RecipeResult.ofWorking(this, fail("gtceu.machine.block_conversation.fail.2".toComponent))
-            return false
+    private fun prepareConversionRecipe(): GTRecipe? {
+        if (cardId == 0 || parallel <= 0L) {
+            RecipeResult.of(this, fail("gtceu.machine.block_conversation.fail.2".toComponent))
+            return null
         }
 
         val hatch = bcHatch
-        val cell = hatch?.getCellInventory()
-
+        // This view of the disk is never saved, so the slots of one cycle can share its bytes and types.
+        val cell = hatch?.getCellInventory {}
         if (cell == null) {
-            RecipeResult.ofWorking(this, fail("gtceu.machine.block_conversation.fail.0".toComponent))
-            return false
-        }
-        if (cell.status == CellState.FULL || cell.status == CellState.TYPES_FULL) {
-            RecipeResult.ofWorking(this, fail("gtceu.machine.block_conversation.fail.1".toComponent))
-            return false
+            RecipeResult.of(this, fail("gtceu.machine.block_conversation.fail.0".toComponent))
+            return null
         }
 
-        val amount = min(parallel, (cell as? BasicCellInventory)?.remainingItemCount ?: Long.MAX_VALUE)
+        // Only another energy hatch raises the voltage, and fitting it breaks the structure and loses the inputs already taken.
+        if (maxVoltage <= EUT) {
+            RecipeResult.of(this, RecipeResult.FAIL_VOLTAGE_TIER)
+            return null
+        }
+
+        val multiSlot = cardId >= 3
+        // Infinity cells accept everything, while MODULATE would first parse their whole disk.
+        val planMode = if (cell is BasicCellInventory) Actionable.MODULATE else Actionable.SIMULATE
+        val outputs = ObjectArrayList<Content>()
+        var actualParallel = 0L
         var hasInput = false
 
         for (slot in hatch.aeItemHandler.inventory) {
-            val stack = slot.getStackInSlot(0)
-            if (stack.isEmpty) continue
-            val output = blockMap[stack.item] ?: continue
+            val stock = slot.stock ?: continue
+            val output = (stock.what() as? AEItemKey)?.let { blockMap[it.item] } ?: continue
 
             hasInput = true
-            val available = (slot as IMETransfer).extractGenericStack(amount, true, false)?.amount ?: 0
-            if (hatch.canInsertCell(AEItemKey.of(output), available)) {
-                RecipeResult.ofWorking(this, null)
-                return true
+            val accepted = hatch.insertCell(cell, output.key, min(parallel, stock.amount()), planMode)
+            if (accepted > 0L) {
+                slot.stock = if (stock.amount() > accepted) ExportOnlyAESlot.copy(stock, stock.amount() - accepted) else null
+                outputs.add(RecipeCalculationHelper.guaranteedContent(LongIngredient.create(output.ingredient, accepted)))
+                actualParallel = NumberUtils.saturatedAdd(actualParallel, accepted)
             }
-            // These cards finish after the first matching input slot.
-            if (cardId < 3) break
+            // Single-type cards finish after the first matching input slot.
+            if (!multiSlot) break
         }
 
-        RecipeResult.ofWorking(
-            this,
-            if (hasInput) fail("gtceu.machine.block_conversation.fail.3".toComponent) else RecipeResult.FAIL_FIND
-        )
-        return false
-    }
-
-    private fun onConversionInputsChanged() {
-        if (!isRemote && isFormed() && recipeLogic.isIdle) {
-            recipeLogic.updateTickSubscription()
+        if (outputs.isEmpty) {
+            val status = cell.status
+            RecipeResult.of(
+                this,
+                when {
+                    status == CellState.FULL || (hasInput && status == CellState.TYPES_FULL) ->
+                        fail("gtceu.machine.block_conversation.fail.1".toComponent)
+                    hasInput -> fail("gtceu.machine.block_conversation.fail.3".toComponent)
+                    else -> RecipeResult.FAIL_FIND
+                }
+            )
+            return null
         }
+
+        val duration = when (cardId) {
+            4 -> 20
+            3 -> 30
+            2 -> 40
+            else -> 60
+        }
+        RecipeResult.of(this, null)
+
+        return RecipeCalculationHelper.buildNormalRecipe(
+            outputs,
+            emptyList(),
+            EUT.toDouble() * duration,
+            EUT,
+            duration
+        ).also { IGTRecipe.of(it).realParallels = actualParallel }
     }
 
-    private fun unsubscribeHatch() {
-        hatchSubscription?.unsubscribe()
-        hatchSubscription = null
+    private fun flushPendingOutputs() {
+        val contents = recipeLogic.lastRecipe?.outputs?.get(ItemRecipeCapability.CAP) ?: return
+        val hatch = bcHatch ?: return
+        val cell = hatch.getCellInventory() ?: return
+
+        for (content in contents) {
+            val ingredient = content.content as LongIngredient
+            hatch.insertCell(cell, AEItemKey.of(ingredient.inner.items[0].item), ingredient.actualAmount, Actionable.MODULATE)
+        }
+        hatch.notifyCellChanged()
     }
 
     override fun getRecipeLogic() = super.getRecipeLogic() as ConversationRecipeLogic
@@ -170,56 +227,21 @@ class ConversationMachine(holder: IMachineBlockEntity) :
 
     override fun onStructureFormed() {
         super.onStructureFormed()
-        unsubscribeHatch()
-        bcHatch = null
         refreshParallel()
         parts.forEach {
             if (it is MEBlockConversationHatch) {
                 bcHatch = it
-                hatchSubscription = it.addConversionChangedListener(::onConversionInputsChanged)
                 return
             }
         }
     }
 
     override fun onStructureInvalid() {
-        unsubscribeHatch()
         super.onStructureInvalid()
         bcHatch = null
     }
 
     override fun onDrops(drops: MutableList<ItemStack>) = this.clearInventory(this.machineStorage.storage)
-
-    override fun afterWorking() {
-        super.afterWorking()
-        bcHatch?.let {
-            val c = it.getCellInventory()
-            if (c == null) {
-                RecipeResult.ofWorking(this, fail("gtceu.machine.block_conversation.fail.0".toComponent))
-                return
-            }
-            if (c.status == CellState.FULL || c.status == CellState.TYPES_FULL) {
-                RecipeResult.ofWorking(this, fail("gtceu.machine.block_conversation.fail.1".toComponent))
-                return
-            }
-            if (cardId == 0) {
-                RecipeResult.ofWorking(this, fail("gtceu.machine.block_conversation.fail.2".toComponent))
-                return
-            }
-            RecipeResult.ofWorking(this, null)
-            for (s in it.aeItemHandler.inventory) {
-                val i = s.getStackInSlot(0)
-                if (!i.isEmpty) {
-                    blockMap[i.item]?.let { b ->
-                        val p = min(this.parallel, ((c as? BasicCellInventory)?.remainingItemCount ?: Long.MAX_VALUE))
-                        val g = (s as IMETransfer).extractGenericStack(p, false, true)
-                        it.insertCell(AEItemKey.of(b), g!!.amount, Actionable.MODULATE)
-                        if (cardId < 3) return
-                    }
-                }
-            }
-        }
-    }
 
     override fun addDisplayText(textList: MutableList<Component>) {
         MultiblockDisplayText.builder(textList, isFormed())
@@ -263,25 +285,24 @@ class ConversationMachine(holder: IMachineBlockEntity) :
         val CARD_2: Item by lazy { FAST_CONVERSION_SIMULATE_CARD.asItem() }
         val CARD_3: Item by lazy { GTLAddItems.ULTIMATE_CONVERSATION_CARD.asItem() }
         val CARD_4: Item by lazy { GTLAddItems.ASTRAL_ARRAY.asItem() }
-        val RAW_RECIPE: GTRecipe by lazy { GTRecipeBuilder.ofRaw().EUt(EUT).buildRawRecipe() }
         val EUT: Long = VA[UHV].toLong()
         val MANAGED_FIELD_HOLDER = ManagedFieldHolder(ConversationMachine::class.java, WorkableElectricMultiblockMachine.MANAGED_FIELD_HOLDER)
 
-        val HASH_STRATEGY = object : Hash.Strategy<Item> {
-            override fun hashCode(o: Item?) = o.hashCode()
-            override fun equals(a: Item?, b: Item?) = a?.hashCode() == b?.hashCode()
+        class ConversionOutput(output: ItemLike) {
+            val key: AEItemKey = AEItemKey.of(output)
+            val ingredient: Ingredient = Ingredient.of(output)
         }
 
-        val blockMap: Map<Item, Item> by lazy {
-            val map = Object2ObjectOpenCustomHashMap<Item, Item>(HASH_STRATEGY)
-            map[BONE_BLOCK.asItem()] = getBlock("kubejs:essence_block").asItem()
-            map[OAK_LOG.asItem()] = CRIMSON_STEM.asItem()
-            map[BIRCH_LOG.asItem()] = WARPED_STEM.asItem()
-            map[getBlock(block, GTMaterials.Calcium).asItem()] = BONE_BLOCK.asItem()
-            map[MOSS_BLOCK.asItem()] = SCULK.asItem()
-            map[GRASS_BLOCK.asItem()] = MOSS_BLOCK.asItem()
-            map[getBlock("kubejs:infused_obsidian").asItem()] = getBlock("kubejs:draconium_block_charged").asItem()
-            return@lazy map
+        val blockMap: Map<Item, ConversionOutput> by lazy {
+            Reference2ObjectOpenHashMap<Item, ConversionOutput>().apply {
+                put(BONE_BLOCK.asItem(), ConversionOutput(getBlock("kubejs:essence_block")))
+                put(OAK_LOG.asItem(), ConversionOutput(CRIMSON_STEM))
+                put(BIRCH_LOG.asItem(), ConversionOutput(WARPED_STEM))
+                put(getBlock(block, GTMaterials.Calcium).asItem(), ConversionOutput(BONE_BLOCK))
+                put(MOSS_BLOCK.asItem(), ConversionOutput(SCULK))
+                put(GRASS_BLOCK.asItem(), ConversionOutput(MOSS_BLOCK))
+                put(getBlock("kubejs:infused_obsidian").asItem(), ConversionOutput(getBlock("kubejs:draconium_block_charged")))
+            }
         }
 
         class ConversationRecipeLogic(val cMachine: ConversationMachine) :
@@ -291,28 +312,21 @@ class ConversationMachine(holder: IMachineBlockEntity) :
             override fun findAndHandleRecipe() {
                 lastRecipe = null
                 recipeDirty = false
-                if (!cMachine.beforeWork()) {
+                val recipe = cMachine.prepareConversionRecipe()
+                if (recipe == null) {
                     status = Status.IDLE
                     progress = 0
                     duration = 0
                     return
                 }
-                setupRecipe(RAW_RECIPE)
+                setupRecipe(recipe)
             }
 
             override fun setupRecipe(recipe: GTRecipe) {
-                if (recipe.checkConditions(this).isSuccess) {
-                    this.lastRecipe = recipe
-                    this.status = Status.WORKING
-                    this.progress = 0
-                    this.duration = when (cMachine.cardId) {
-                        4 -> 20
-                        3 -> 30
-                        2 -> 40
-                        1 -> 60
-                        else -> 60
-                    }
-                }
+                this.lastRecipe = recipe
+                this.status = Status.WORKING
+                this.progress = 0
+                this.duration = recipe.duration
             }
 
             override fun handleRecipeWorking() {
@@ -328,6 +342,18 @@ class ConversationMachine(holder: IMachineBlockEntity) :
 
             override fun onRecipeFinish() {
                 cMachine.afterWorking()
+                cMachine.flushPendingOutputs()
+
+                val suspendable = machine as? ISuspendableMachine
+                if (suspendable?.`gtlcore$isSuspendAfterFinish`() == true) {
+                    lastRecipe = null
+                    status = Status.SUSPEND
+                    progress = 0
+                    duration = 0
+                    suspendable.`gtlcore$setSuspendAfterFinish`(false)
+                    return
+                }
+
                 findAndHandleRecipe()
             }
         }
