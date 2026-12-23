@@ -12,6 +12,7 @@ import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
 import com.gtladd.gtladditions.common.machine.hatch.OreProcessorHatch
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
+import com.gtladd.gtladditions.utils.wideBuffer.longValue
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -25,7 +26,7 @@ import org.gtlcore.gtlcore.common.machine.multiblock.part.TemperatureSensorPartM
 import org.gtlcore.gtlcore.common.machine.trait.AdvancedInfiniteDrillLogic
 import org.gtlcore.gtlcore.integration.monitor.IMonitorRecipeType
 import org.gtlcore.gtlcore.utils.NumberUtils
-import java.math.BigInteger
+import org.gtlcore.gtlcore.utils.datastructure.Int128
 
 class AdvancedInfiniteDrillMachine(holder: IMachineBlockEntity) :
     org.gtlcore.gtlcore.common.machine.multiblock.electric.AdvancedInfiniteDrillMachine(holder),
@@ -165,11 +166,7 @@ class AdvancedInfiniteDrillMachine(holder: IMachineBlockEntity) :
     }
 
     private fun scale(value: Long, numerator: Long, denominator: Long): Long =
-        BigInteger.valueOf(value)
-            .multiply(BigInteger.valueOf(numerator))
-            .divide(BigInteger.valueOf(denominator))
-            .min(BigInteger.valueOf(Long.MAX_VALUE))
-            .toLong()
+        Int128(value).multiply(numerator).divide(denominator).longValue()
 
     override fun monitorRecipeTypeName(): Component = "monitor.gtladditions.recipe_type.fluid_drilling".toComponent
 

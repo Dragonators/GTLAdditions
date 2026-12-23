@@ -16,7 +16,7 @@ import com.gtladd.gtladditions.common.machine.trait.StructureModifyTrait
 import com.gtladd.gtladditions.common.machine.trait.WorkingClockEffectsTrait
 import com.gtladd.gtladditions.utils.ComponentExtensions.literal
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
-import com.gtladd.gtladditions.utils.Constants.INT_MAX_BIG
+import com.gtladd.gtladditions.utils.wideBuffer.compareTo
 import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced
 import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder
@@ -34,7 +34,7 @@ import net.minecraft.world.phys.BlockHitResult
 import org.gtlcore.gtlcore.api.machine.IGTLRenderDisabled
 import org.gtlcore.gtlcore.utils.MachineIO
 import org.gtlcore.gtlcore.utils.Registries
-import java.math.BigInteger
+import org.gtlcore.gtlcore.utils.datastructure.Int128
 import kotlin.math.ln
 import kotlin.math.max
 
@@ -162,11 +162,11 @@ class AntientropyCondensationCenter(holder: IMachineBlockEntity, vararg args: An
         return true
     }
 
-    private fun calculateCryotheumDustCost(totalParallel: BigInteger): Int {
-        if (totalParallel.signum() <= 0) return 0
+    private fun calculateCryotheumDustCost(totalParallel: Int128): Int {
+        if (!totalParallel.isPositive) return 0
 
         if (relativisticHeatCapacitorInstalled) {
-            return if (totalParallel <= INT_MAX_BIG) 0 else 1
+            return if (totalParallel <= Int.MAX_VALUE) 0 else 1
         }
 
         val parallel = totalParallel.toDouble()
@@ -183,8 +183,8 @@ class AntientropyCondensationCenter(holder: IMachineBlockEntity, vararg args: An
     companion object {
         private const val HEAT_CAPACITOR_STACK_SIZE = 64
 
-        private fun totalParallels(parallelData: ParallelData): BigInteger = parallelData.parallels.fold(BigInteger.ZERO) { total, parallel ->
-            total.add(BigInteger.valueOf(parallel.coerceAtLeast(0L)))
+        private fun totalParallels(parallelData: ParallelData): Int128 = parallelData.parallels.fold(Int128()) { total, parallel ->
+            total.add(parallel.coerceAtLeast(0L))
         }
 
         val MANAGED_FIELD_HOLDER: ManagedFieldHolder = ManagedFieldHolder(
