@@ -54,7 +54,7 @@ These existing multiblocks can gain or enhance cross-recipe parallel processing 
 * <ItemLink id="gtceu:a_mass_fabricator" />: base multiplier 16.
 * <ItemLink id="gtceu:huge_incubator" />: base multiplier 256.
 * <ItemLink id="gtceu:dimensionally_transcendent_mixer" />: base multiplier 1.
-* <ItemLink id="gtceu:suprachronal_assembly_line" />: base multiplier 1.
+* <ItemLink id="gtceu:suprachronal_assembly_line" />: base multiplier 1; connected <ItemLink id="gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module" /> instances share the host's Spheres Divergence Engine (ordinary <ItemLink id="gtceu:suprachronal_assembly_line_module" /> does not).
 * <ItemLink id="gtceu:nano_core" />: base multiplier 1.
 * <ItemLink id="gtceu:uev_compressed_fusion_reactor" />: base multiplier 2.
 * <ItemLink id="gtceu:advanced_sps_crafting" />: base multiplier 1.

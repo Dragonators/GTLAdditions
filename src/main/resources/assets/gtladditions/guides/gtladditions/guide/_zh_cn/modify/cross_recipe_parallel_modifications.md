@@ -54,7 +54,7 @@ item_ids:
 * <ItemLink id="gtceu:a_mass_fabricator" />：基础倍率 16。
 * <ItemLink id="gtceu:huge_incubator" />：基础倍率 256。
 * <ItemLink id="gtceu:dimensionally_transcendent_mixer" />：基础倍率 1。
-* <ItemLink id="gtceu:suprachronal_assembly_line" />：基础倍率 1。
+* <ItemLink id="gtceu:suprachronal_assembly_line" />：基础倍率 1；其连接的 <ItemLink id="gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module" /> 会共享主机的天球分歧引擎（普通 <ItemLink id="gtceu:suprachronal_assembly_line_module" /> 不共享）。
 * <ItemLink id="gtceu:nano_core" />：基础倍率 1。
 * <ItemLink id="gtceu:uev_compressed_fusion_reactor" />：基础倍率 2。
 * <ItemLink id="gtceu:advanced_sps_crafting" />：基础倍率 1。

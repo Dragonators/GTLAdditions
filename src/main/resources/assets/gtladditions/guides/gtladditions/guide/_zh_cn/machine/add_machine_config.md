@@ -96,6 +96,10 @@ GTLAdditions 自有机器：
     <BlockImage id="gtladditions:heart_of_the_cosmos" scale="3" />
 </Row>
 
+<Row>
+    <BlockImage id="gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module" scale="3" />
+</Row>
+
 本 mod 改造为贪婪设定的外部机器：
 
 <Row>
@@ -151,6 +155,7 @@ GTLCore 本体多配方逻辑机器，由本 mod 补充结构或线程舱支持�
 
 * <ItemLink id="gtladditions:heart_of_the_cosmos" /> 在普通跨配方阶段按贪婪分配，固定 20t；3 级开启并发模式时允许同一配方占据最多 64 个时空共振进程。
 * <ItemLink id="gtladditions:apocalyptic_quantum_warp_matrix" /> 在有限阶段按贪婪分配；满足 4 小时预热、满星阵并绑定运行中的 <ItemLink id="gtladditions:time_space_distorter" /> 后进入无限模式，转为每条配方独立无限并行。
+* <ItemLink id="gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module" /> 共享主机 <ItemLink id="gtceu:suprachronal_assembly_line" /> 的 <ItemLink id="gtladditions:thread_modifier_hatch" />：主机安装该引擎时按贪婪分配（最短耗时 20t），放入 <ItemLink id="gtladditions:compressed_astral_array" /> 时同步切入并发模式。
 
 </Column>
 
