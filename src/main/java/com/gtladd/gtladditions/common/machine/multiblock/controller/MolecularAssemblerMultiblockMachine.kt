@@ -82,6 +82,8 @@ class MolecularAssemblerMultiblockMachine(holder: IMachineBlockEntity) :
         }
     }
 
+    override fun getTheoreticalParallel(): Long = if (isInfinityMode) Long.MAX_VALUE else maxParallel.toLong()
+
     // ========================================
     // Module connection
     // ========================================

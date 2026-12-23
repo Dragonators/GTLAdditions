@@ -14,6 +14,7 @@
     "gtceu.api.gui.FancyMachineUIWidgetMixin",
     "gtceu.api.machine.IFancyUIMachineMixin",
     "gtceu.api.machine.WorkableMultiblockMachineAccessor",
+    "gtceu.api.machine.WorkableMultiblockMachineMixin",
     "gtceu.api.machine.trait.RecipeLogicAccessor",
     "gtceu.api.pattern.BlockPatternAccessor",
     "gtceu.api.pattern.MultiblockStateAccessor",

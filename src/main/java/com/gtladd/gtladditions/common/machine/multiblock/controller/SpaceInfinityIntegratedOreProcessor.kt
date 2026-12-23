@@ -77,6 +77,8 @@ class SpaceInfinityIntegratedOreProcessor(holder: IMachineBlockEntity, vararg ar
 
     override fun needConfirmMEStock(): Boolean = true
 
+    override fun getTheoreticalParallel(): Long = if (isFormed) Long.MAX_VALUE else 0L
+
     override fun addParallelDisplay(textList: MutableList<Component?>) {
         textList.add(
             "gtceu.multiblock.parallel".toComponent(

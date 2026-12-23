@@ -221,7 +221,7 @@ open class MutableRecipesLogic<T> :
             buildFinalNormalRecipe(parallelData)
         }
 
-        return recipe?.also { batchMonitorInputs = parallelData.monitorInputs.bind(it) }
+        return recipe?.also { batchMonitorInputs = parallelData.bind(it) }
     }
 
     protected open fun calculateParallels(): ParallelData? {

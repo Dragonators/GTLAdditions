@@ -1,11 +1,11 @@
 package com.gtladd.gtladditions.common.data
 
-import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
-import com.gregtechceu.gtceu.api.recipe.content.Content
 import com.gtladd.gtladditions.integration.gtlcore.monitor.BatchMonitorInputs
 import com.lowdragmc.lowdraglib.side.fluid.FluidStack
 import net.minecraft.world.item.ItemStack
+import org.gtlcore.gtlcore.common.machine.trait.MultipleRecipesLogic
+import org.gtlcore.gtlcore.utils.NumberUtils
 
 /**
  * Data structure for parallel recipe processing.
@@ -21,11 +21,20 @@ data class ParallelData(
     val shouldProcess: Boolean = true,
     val processedRecipeList: List<GTRecipe>? = null
 ) {
-    val monitorInputs = BatchMonitorInputs()
+    private val monitorInputs = BatchMonitorInputs()
+    private var actualParallel = 0L
 
-    fun addInputs(inputs: Map<RecipeCapability<*>, List<Content>>) = monitorInputs.addInputs(inputs)
+    fun addProcessed(recipe: GTRecipe, parallel: Long) {
+        monitorInputs.addInputs(recipe.inputs)
+        actualParallel = NumberUtils.saturatedAdd(actualParallel, parallel)
+    }
 
     fun addInput(item: ItemStack) = monitorInputs.addInput(item)
 
     fun addInput(fluid: FluidStack) = monitorInputs.addInput(fluid)
+
+    fun bind(recipe: GTRecipe): BatchMonitorInputs {
+        recipe.data.putLong(MultipleRecipesLogic.ACTUAL_PARALLELS_KEY, actualParallel)
+        return monitorInputs.bind(recipe)
+    }
 }

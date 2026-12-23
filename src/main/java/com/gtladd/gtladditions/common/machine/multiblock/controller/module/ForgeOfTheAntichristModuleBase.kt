@@ -124,6 +124,8 @@ abstract class ForgeOfTheAntichristModuleBase(holder: IMachineBlockEntity, varar
 
     override fun needConfirmMEStock(): Boolean = true
 
+    override fun getTheoreticalParallel(): Long = if (isFormed) Long.MAX_VALUE else 0L
+
     override fun getFieldHolder(): ManagedFieldHolder = MANAGED_FIELD_HOLDER
 
     companion object {

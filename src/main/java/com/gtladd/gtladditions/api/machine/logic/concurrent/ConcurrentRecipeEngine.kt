@@ -23,6 +23,7 @@ import org.gtlcore.gtlcore.api.recipe.IParallelLogic
 import org.gtlcore.gtlcore.api.recipe.RecipeExtensionCopier
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
 import org.gtlcore.gtlcore.api.recipe.RecipeRunnerHelper
+import org.gtlcore.gtlcore.utils.datastructure.Int128
 import java.math.BigInteger
 
 class ConcurrentRecipeEngine(val logic: RecipeLogic, private val host: IConcurrentRecipeLogic) {
@@ -61,6 +62,16 @@ class ConcurrentRecipeEngine(val logic: RecipeLogic, private val host: IConcurre
         for (process in processes) {
             if (process == null || process.state != ConcurrentProcess.State.WORKING) continue
             total = if (process.wirelessEut != null) total + process.wirelessEut else total - BigInteger.valueOf(process.wiredEut)
+        }
+        return total
+    }
+
+    fun actualParallel(): Int128 {
+        val total = Int128()
+        if (!logic.isWorking) return total
+
+        for (process in processes) {
+            if (process?.state == ConcurrentProcess.State.WORKING) total.add(process.parallel)
         }
         return total
     }

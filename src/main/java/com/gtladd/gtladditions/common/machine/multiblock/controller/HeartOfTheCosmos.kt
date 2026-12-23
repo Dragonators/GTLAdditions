@@ -325,7 +325,7 @@ class HeartOfTheCosmos(holder: IMachineBlockEntity) :
 
                 for ((i, recipe) in parallelData.originRecipeList.withIndex()) {
                     val parallel = parallelData.parallels[i]
-                    parallelData.addInputs(parallelData.processedRecipeList!![i].inputs)
+                    parallelData.addProcessed(parallelData.processedRecipeList!![i], parallel)
                     val auxiliary = applyAuxiliaryFluids(
                         recipe,
                         AUXILIARY_PER_PLANE * parallel,

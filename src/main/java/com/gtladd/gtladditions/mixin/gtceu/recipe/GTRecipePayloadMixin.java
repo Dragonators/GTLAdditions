@@ -35,6 +35,7 @@ public abstract class GTRecipePayloadMixin extends ObjectTypedPayload<GTRecipe> 
         tag.putString("id", payload.id.toString());
         tag.put("recipe", GTRecipeSerializer.CODEC.encodeStart(NbtOps.INSTANCE, payload).result().orElse(new CompoundTag()));
         tag.putLong("realParallels", IGTRecipe.of(payload).getRealParallels());
+        tag.putLong("theoreticalParallels", IGTRecipe.of(payload).getTheoreticalParallels());
         tag.putInt("batchSize", IGTRecipe.of(payload).getBatchSize());
         tag.putInt("ocTier", payload.ocTier);
         if (payload instanceof WirelessGTRecipe wirelessGTRecipe) {
@@ -58,6 +59,7 @@ public abstract class GTRecipePayloadMixin extends ObjectTypedPayload<GTRecipe> 
                 }
                 recipe.id = new ResourceLocation(compoundTag.getString("id"));
                 IGTRecipe.of(recipe).setRealParallels(compoundTag.contains("realParallels") ? compoundTag.getLong("realParallels") : 1);
+                IGTRecipe.of(recipe).setTheoreticalParallels(compoundTag.getLong("theoreticalParallels"));
                 IGTRecipe.of(recipe).setBatchSize(compoundTag.contains("batchSize") ? compoundTag.getInt("batchSize") : 1);
                 recipe.ocTier = compoundTag.getInt("ocTier");
                 if (wirelessEut == null) {
@@ -92,6 +94,7 @@ public abstract class GTRecipePayloadMixin extends ObjectTypedPayload<GTRecipe> 
         buf.writeLong(IGTRecipe.of(payload).getRealParallels());
         buf.writeInt(IGTRecipe.of(payload).getBatchSize());
         buf.writeInt(payload.ocTier);
+        buf.writeLong(IGTRecipe.of(payload).getTheoreticalParallels());
         if (payload instanceof WirelessGTRecipe wirelessGTRecipe) {
             BigInteger wirelessEut = wirelessGTRecipe.getWirelessEuTickInputs();
             if (wirelessEut != null) {
@@ -110,6 +113,7 @@ public abstract class GTRecipePayloadMixin extends ObjectTypedPayload<GTRecipe> 
                 if (buf.isReadable()) {
                     IGTRecipe.of(recipe).setBatchSize(buf.readInt());
                     recipe.ocTier = buf.readInt();
+                    IGTRecipe.of(recipe).setTheoreticalParallels(buf.readLong());
                 }
             }
             if (buf.isReadable()) {
@@ -128,6 +132,7 @@ public abstract class GTRecipePayloadMixin extends ObjectTypedPayload<GTRecipe> 
         IGTRecipe sourceExtension = IGTRecipe.of(source);
         IGTRecipe targetExtension = IGTRecipe.of(target);
         targetExtension.setRealParallels(sourceExtension.getRealParallels());
+        targetExtension.setTheoreticalParallels(sourceExtension.getTheoreticalParallels());
         targetExtension.setBatchSize(sourceExtension.getBatchSize());
         targetExtension.setBatchProcessed(sourceExtension.isBatchProcessed());
         targetExtension.setSubTickParallelized(sourceExtension.isSubTickParallelized());

@@ -157,7 +157,8 @@ public abstract class MultipleRecipesLogicMixin extends RecipeLogic implements I
         final var fluidOutputs = new ObjectArrayList<Content>();
         final var monitorInputs = new BatchMonitorInputs();
 
-        long remain = (long) parallel.getMaxParallel() * gtladditions$threadCount(MAX_THREADS);
+        final long limit = (long) parallel.getMaxParallel() * gtladditions$threadCount(MAX_THREADS);
+        long remain = limit;
         BigInteger totalEu = BigInteger.ZERO;
 
         while (remain > 0 && iterator.hasNext()) {
@@ -196,6 +197,7 @@ public abstract class MultipleRecipesLogicMixin extends RecipeLogic implements I
                 20,
                 totalEu,
                 GTRecipeTypes.DUMMY_RECIPES);
+        recipe.data.putLong(MultipleRecipesLogic.ACTUAL_PARALLELS_KEY, limit - remain);
         gtladditions$batchInputs = monitorInputs.bind(recipe);
         return recipe;
     }

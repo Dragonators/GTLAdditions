@@ -137,6 +137,8 @@ class BiologicalSimulationLaboratory(holder: IMachineBlockEntity) :
 
         override fun getGTRecipe(): GTRecipe? = if (isNanCertificate) super.getGTRecipe() else oneRecipe
 
+        override fun getMultipleThreads(): Int = if (isNanCertificate) super.getMultipleThreads() else 1
+
         val isNanCertificate: Boolean
             get() = getMachine().hasNanCertificate()
 
@@ -144,19 +146,19 @@ class BiologicalSimulationLaboratory(holder: IMachineBlockEntity) :
             get() {
                 if (!machine.hasProxies()) return null
                 val lab = getMachine()
-                var recipe = machine.recipeType.lookup.find(machine, this::checkRecipe) ?: return null
-                recipe = ParallelLogic.applyParallel(
+                val recipe = machine.recipeType.lookup.find(machine, this::checkRecipe) ?: return null
+                val paralleled = ParallelLogic.applyParallel(
                     lab,
                     recipe,
                     parallel.maxParallel,
                     false
-                ).first
+                )
                 return GTLRecipeModifiers.reduction(
                     lab,
-                    recipe,
+                    paralleled.first,
                     lab.reductionEUt,
                     lab.reductionDuration
-                )
+                )?.also { it.data.putLong(ACTUAL_PARALLELS_KEY, paralleled.second.toLong()) }
             }
     }
 
