@@ -123,7 +123,7 @@ open class GTLAddMultipleRecipesLogic :
     }
 
     protected fun bindMonitorInputs(recipe: GTRecipe, parallelData: ParallelData): GTRecipe {
-        batchMonitorInputs = parallelData.monitorInputs.bind(recipe)
+        batchMonitorInputs = parallelData.bind(recipe)
         return recipe
     }
 

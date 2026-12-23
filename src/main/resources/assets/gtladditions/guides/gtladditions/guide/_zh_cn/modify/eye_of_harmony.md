@@ -30,7 +30,7 @@ item_ids:
 
 <Column gap="2" fullWidth={true}>
 
-* 在内部槽位放入 <ItemLink id="gtladditions:create_data" />，以使基础配方的全部产物转换为 15,728,640 mB <FluidLink id="gtceu:raw_star_matter_plasma" />。该物品不会被消耗。
+* 在内部槽位放入 <ItemLink id="gtladditions:create_data" />，以使基础配方的全部产物转换为 31,457,280 mB <FluidLink id="gtceu:raw_star_matter_plasma" />。该物品不会被消耗。
 
 </Column>
 

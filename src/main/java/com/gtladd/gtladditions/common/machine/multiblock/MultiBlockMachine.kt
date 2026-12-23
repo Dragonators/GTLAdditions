@@ -138,7 +138,6 @@ import org.gtlcore.gtlcore.common.data.GTLMaterials.*
 import org.gtlcore.gtlcore.common.data.GTLRecipeModifiers
 import org.gtlcore.gtlcore.common.data.GTLRecipeTypes.*
 import org.gtlcore.gtlcore.common.data.machines.structure.AdvancedMultiBlockMachineStructureA
-import org.gtlcore.gtlcore.common.machine.multiblock.electric.SuprachronalAssemblyLineModuleMachine
 import org.gtlcore.gtlcore.config.ConfigHolder
 import org.gtlcore.gtlcore.utils.Registries.getBlock
 import org.gtlcore.gtlcore.utils.StructureSlicer
@@ -2600,12 +2599,13 @@ object MultiBlockMachine {
 
         SUPRACHRONAL_ASSEMBLY_RESONATIC_CIRCUIT_ASSEMBLY_MODULE = REGISTRATE.multiblock(
             "suprachronal_assembly_resonatic_circuit_assembly_module",
-            Function { SuprachronalAssemblyLineModuleMachine(it) }
+            Function { SuprachronalResonaticCircuitAssemblyModule(it) }
         )
             .allRotation()
             .tooltipTextKey(
                 Component.translatable("gtceu.machine.duration_multiplier.tooltip", 0.4),
                 Component.translatable("gtceu.machine.suprachronal_assembly_line_module.tooltip.0"),
+                Component.translatable("gtladditions.multiblock.suprachronal_resonatic_module.tooltip.0"),
                 Component.translatable("gtceu.multiblock.laser.tooltip"),
                 Component.translatable("tooltip.gtlcore.structure.source", "TST"),
                 Component.translatable("gtceu.machine.perfect_oc")
@@ -2619,7 +2619,7 @@ object MultiBlockMachine {
                     GTRecipeModifiers.accurateParallel(
                         machine,
                         recipe,
-                        (machine as SuprachronalAssemblyLineModuleMachine).parallel,
+                        (machine as SuprachronalResonaticCircuitAssemblyModule).parallel,
                         false
                     ).first
                 },
@@ -2639,7 +2639,6 @@ object MultiBlockMachine {
                             .or(abilities(IMPORT_ITEMS).setPreviewCount(1))
                             .or(abilities(EXPORT_ITEMS).setPreviewCount(1))
                             .or(abilities(IMPORT_FLUIDS).setPreviewCount(1))
-                            .or(abilities(PartAbility.OPTICAL_DATA_RECEPTION).setExactLimit(1))
                             .or(abilities(INPUT_ENERGY).setMaxGlobalLimited(2))
                             .or(abilities(INPUT_LASER).setMaxGlobalLimited(1))
                     )

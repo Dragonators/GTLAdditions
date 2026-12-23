@@ -10,6 +10,7 @@ import com.gtladd.gtladditions.api.machine.IThreadModifierMachine
 import com.gtladd.gtladditions.api.machine.IWirelessElectricMultiblockMachine
 import com.gtladd.gtladditions.api.machine.feature.IThreadModifierPart
 import com.gtladd.gtladditions.api.machine.logic.MutableRecipesLogic
+import com.gtladd.gtladditions.common.machine.multiblock.controller.module.SuprachronalResonaticCircuitAssemblyModule
 import org.gtlcore.gtlcore.api.machine.multiblock.ParallelMachine
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
 import org.gtlcore.gtlcore.api.recipe.RecipeResult
@@ -39,6 +40,12 @@ class MutableSuprachronalAssemblyLineMachine(holder: IMachineBlockEntity, vararg
         super.onPartUnload()
         threadPartMachine = null
         getRecipeLogic().setUseMultipleRecipes(false)
+        syncConnectedResonaticModules()
+    }
+
+    override fun onConcurrentStateChanged() {
+        super.onConcurrentStateChanged()
+        syncConnectedResonaticModules()
     }
 
     @Suppress("CAST_NEVER_SUCCEEDS")
@@ -49,6 +56,12 @@ class MutableSuprachronalAssemblyLineMachine(holder: IMachineBlockEntity, vararg
     }
 
     override fun getThreadPartMachine(): IThreadModifierPart? = this.threadPartMachine
+
+    private fun syncConnectedResonaticModules() {
+        for (module in moduleSet) {
+            (module as? SuprachronalResonaticCircuitAssemblyModule)?.onConcurrentStateChanged()
+        }
+    }
 
     companion object {
         private val DATA_CHECK = BiPredicate { recipe: GTRecipe, recipeLogicMachine: IRecipeLogicMachine ->

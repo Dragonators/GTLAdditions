@@ -134,6 +134,9 @@ class SubspaceCorridorHubIndustrialArrayModuleBase(holder: IMachineBlockEntity) 
 
     override fun needConfirmMEStock(): Boolean = true
 
+    override fun getTheoreticalParallel(): Long =
+        if (isFormed && isConnectedToHost && host!!.unlockParadoxical()) Long.MAX_VALUE else super.getTheoreticalParallel()
+
     companion object {
         val BEFORE_WORKING = Predicate { machine: IRecipeLogicMachine ->
             (machine as SubspaceCorridorHubIndustrialArrayModuleBase).host?.recipeLogic?.isWorking == true

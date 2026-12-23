@@ -49,6 +49,8 @@ open class GTLAddWorkableElectricMultipleRecipesMachine(holder: IMachineBlockEnt
 
     override fun needConfirmMEStock(): Boolean = false
 
+    override fun getTheoreticalParallel(): Long = if (isFormed) maxParallel.toLong() else 0L
+
     // ========================================
     // GUI SYSTEM
     // ========================================

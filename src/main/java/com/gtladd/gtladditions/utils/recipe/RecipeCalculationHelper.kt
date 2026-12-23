@@ -82,7 +82,7 @@ object RecipeCalculationHelper {
                 val processedRecipe = prepareAndConsumeRecipe(machine, multipleRecipe(r, p))
                 if (processedRecipe != null) {
                     totalEu += getTotalRecipeEu(r) * p * euMultiplier
-                    parallelData.addInputs(processedRecipe.inputs)
+                    parallelData.addProcessed(processedRecipe, p)
                     collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
                 }
 
@@ -90,7 +90,7 @@ object RecipeCalculationHelper {
             } else {
                 val processedRecipe = parallelData.processedRecipeList!![i]
                 totalEu += getTotalRecipeEu(r) * p * euMultiplier
-                parallelData.addInputs(processedRecipe.inputs)
+                parallelData.addProcessed(processedRecipe, p)
                 collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
             }
         }
@@ -137,13 +137,13 @@ object RecipeCalculationHelper {
 
                 val paralleledRecipe = prepareAndConsumeRecipe(machine, multipleRecipe(r, p)) ?: continue
                 accumulatedEu = tempAccumulatedEu
-                parallelData.addInputs(paralleledRecipe.inputs)
+                parallelData.addProcessed(paralleledRecipe, p)
                 collectOutputs(paralleledRecipe, itemOutputs, fluidOutputs)
                 onStarted(paralleledRecipe, p)
             } else {
                 val processedRecipe = parallelData.processedRecipeList!![i]
                 accumulatedEu = tempAccumulatedEu
-                parallelData.addInputs(processedRecipe.inputs)
+                parallelData.addProcessed(processedRecipe, p)
                 collectOutputs(processedRecipe, itemOutputs, fluidOutputs)
                 onStarted(processedRecipe, p)
             }

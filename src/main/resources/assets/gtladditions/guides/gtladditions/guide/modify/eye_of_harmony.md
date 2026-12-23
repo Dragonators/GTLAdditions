@@ -30,7 +30,7 @@ item_ids:
 
 <Column gap="2" fullWidth={true}>
 
-* Insert <ItemLink id="gtladditions:create_data" /> into the internal slot to convert all outputs of the base recipe into 15,728,640 mB of <FluidLink id="gtceu:raw_star_matter_plasma" />. The item is not consumed.
+* Insert <ItemLink id="gtladditions:create_data" /> into the internal slot to convert all outputs of the base recipe into 31,457,280 mB of <FluidLink id="gtceu:raw_star_matter_plasma" />. The item is not consumed.
 
 </Column>
 

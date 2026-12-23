@@ -1,6 +1,6 @@
 package com.gtladd.gtladditions.common.machine.multiblock.controller
 
-import com.google.common.math.IntMath
+import com.google.common.primitives.Ints
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic
 import com.gregtechceu.gtceu.api.recipe.GTRecipe
@@ -50,15 +50,17 @@ class OreProcessorMachine(holder: IMachineBlockEntity) : GTLAddWorkableElectricM
         class OreProcessorRecipeLogic(oreProcessor: OreProcessorMachine) : GTLAddMultipleRecipesLogic(oreProcessor) {
             override fun getMachine(): OreProcessorMachine = super.getMachine() as OreProcessorMachine
 
-            @Suppress("UnstableApiUsage")
-            override fun getMultipleThreads(): Int = IntMath.saturatedAdd(super.getMultipleThreads(), getMachine().opHatch?.advancedThreadBonus ?: 0)
+            override fun getMultipleThreads(): Int {
+                val hatch = getMachine().opHatch
+                val threads = super.getMultipleThreads().toLong() + (hatch?.advancedThreadBonus ?: 0)
+                return Ints.saturatedCast(if (hatch?.matchAll == true) threads * 2L else threads)
+            }
 
             override fun calculateParallels(): ParallelData? {
-                val hatch = getMachine().opHatch
                 val totalParallel = NumberUtils.saturatedMultiply(
                     parallel.maxParallel.toLong(),
                     getMultipleThreads().toLong()
-                ).let { if (hatch?.matchAll == true) NumberUtils.saturatedMultiply(it, 2) else it }
+                )
 
                 val recipes = lookupRecipeIterator().map { getMachine().modifyRecipe(it) }
                 return RecipeCalculationHelper.calculateParallelsWithGreedyAllocation(

@@ -99,6 +99,8 @@ class ForgeOfTheAntichrist(holder: IMachineBlockEntity, vararg args: Any?) :
 
     override fun needConfirmMEStock(): Boolean = true
 
+    override fun getTheoreticalParallel(): Long = if (isFormed) Long.MAX_VALUE else 0L
+
     // ========================================
     // GUI
     // ========================================

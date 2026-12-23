@@ -63,6 +63,8 @@ class ArcanicArmillary(holder: IMachineBlockEntity, vararg args: Any?) :
 
     override fun getLimitedDuration(): Int = 200
 
+    override fun getTheoreticalParallel(): Long = if (isFormed) host?.parallelAmount ?: 0L else 0L
+
     // ========================================
     // ArcanicAstrograph connection
     // ========================================

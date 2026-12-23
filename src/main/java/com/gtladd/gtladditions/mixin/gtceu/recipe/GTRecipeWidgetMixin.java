@@ -1,6 +1,7 @@
 package com.gtladd.gtladditions.mixin.gtceu.recipe;
 
 import org.gtlcore.gtlcore.utils.NumberUtils;
+import org.gtlcore.gtlcore.utils.datastructure.Int128;
 
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.CWURecipeCapability;
@@ -18,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +43,7 @@ public abstract class GTRecipeWidgetMixin {
             isOutput = true;
         }
         if (EUt > 0) {
-            BigInteger euTotal = BigInteger.valueOf(EUt).multiply(BigInteger.valueOf(duration));
+            Int128 euTotal = new Int128(EUt).multiply(duration);
             texts.add(Component.translatable("gtceu.recipe.total", NumberUtils.formatDouble(euTotal.doubleValue())));
             long absEUt = Math.abs(EUt);
             var tier = GTUtil.getTierByVoltage(absEUt);

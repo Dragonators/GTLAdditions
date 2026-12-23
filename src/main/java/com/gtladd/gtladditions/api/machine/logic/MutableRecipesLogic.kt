@@ -138,7 +138,8 @@ open class MutableRecipesLogic<T> :
     }
 
     override fun handleRecipeWorking() {
-        if (useMultipleRecipes) {
+        // Keep charging wireless EU if cross-recipe mode turns off while a wireless batch is in flight.
+        if (useMultipleRecipes || lastRecipe is IWirelessGTRecipe) {
             handleMultipleRecipeWorking()
         } else {
             super.handleRecipeWorking()
@@ -221,7 +222,7 @@ open class MutableRecipesLogic<T> :
             buildFinalNormalRecipe(parallelData)
         }
 
-        return recipe?.also { batchMonitorInputs = parallelData.monitorInputs.bind(it) }
+        return recipe?.also { batchMonitorInputs = parallelData.bind(it) }
     }
 
     protected open fun calculateParallels(): ParallelData? {

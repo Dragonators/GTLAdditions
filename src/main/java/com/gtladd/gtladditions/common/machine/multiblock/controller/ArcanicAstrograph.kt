@@ -45,6 +45,7 @@ import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.api.machine.ISuspendableMachine
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineHost
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule
+import org.gtlcore.gtlcore.api.machine.multiblock.IParallelInfo
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeStatus
 import org.gtlcore.gtlcore.api.recipe.IGTRecipe
@@ -73,6 +74,7 @@ class ArcanicAstrograph(holder: IMachineBlockEntity, vararg args: Any?) :
     HarmonyMachine(holder, *args),
     IAstralArrayInteractionMachine,
     IHarmonyMachineExtension,
+    IParallelInfo,
     IMonitorRecipeType,
     IModularMachineHost<ArcanicAstrograph>,
     IDropSaveMachine {
@@ -91,6 +93,11 @@ class ArcanicAstrograph(holder: IMachineBlockEntity, vararg args: Any?) :
             val parallel = calculateParallel(astralArrayCount)
             return if (readyArmillary() != null) parallel else parallel.coerceAtMost(Int.MAX_VALUE.toLong())
         }
+
+    override fun getTheoreticalParallel(): Long = if (isFormed) parallelAmount else 0L
+
+    override fun getActualParallel(): Long =
+        recipeLogic.lastRecipe?.takeIf { recipeLogic.isWorking }?.let { IGTRecipe.of(it).realParallels } ?: 0L
 
     @field:Persisted
     val astralArrayCompression: AstralArrayCompressionTrait = AstralArrayCompressionTrait(this)

@@ -127,6 +127,8 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
 
     fun getRealParallel(): Long = maxParallel
 
+    override fun getTheoreticalParallel(): Long = if (isFormed) maxParallel else 0L
+
     /**
      * Calculate parallelism for the single tag ingredient in a Chaos Weave recipe.
      *
@@ -473,6 +475,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
             parallelRecipe.tickInputs[EURecipeCapability.CAP] =
                 listOf(RecipeCalculationHelper.guaranteedContent(RECIPE_EU_MULTIPLIER * GTValues.V[machine.tier]))
             IGTRecipe.of(parallelRecipe).setHasTick(true)
+            IGTRecipe.of(parallelRecipe).realParallels = minParallel
 
             return parallelRecipe
         }
@@ -575,7 +578,7 @@ open class TaixuTurbidArray(holder: IMachineBlockEntity) :
                 )
             }
 
-            override fun getMultipleThreads(): Int = 128
+            override fun getMultipleThreads(): Int = if (isMultipleRecipeMode() || getConcurrentEngine().isActive) 128 else 1
 
             override fun allowsConcurrentRecipeRepeats(): Boolean = true
 

@@ -47,6 +47,12 @@ class MacroAtomicResonantFragmentStripper(holder: IMachineBlockEntity) :
 
     override fun getMaxParallel(): Int = Ints.saturatedCast(getRealParallel())
 
+    override fun getTheoreticalParallel(): Long = when {
+        !isFormed -> 0L
+        recipeType == ELEMENT_COPYING_RECIPES -> Long.MAX_VALUE
+        else -> parallelAmount
+    }
+
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = MacroAtomicResonantFragmentStripperLogic(this)
 
     override fun onStructureFormed() {

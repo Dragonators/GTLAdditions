@@ -21,7 +21,7 @@ item_ids:
 * <ItemLink id="gtladditions:arcanic_astrograph" /> is a denser miniature universe than <ItemLink id="gtceu:eye_of_harmony" />, with 2048 base parallel.
 * The machine follows <ItemLink id="gtceu:eye_of_harmony" /> consumption rules: <ItemLink id="kubejs:quantum_chromodynamic_charge" />, <FluidLink id="gtceu:cosmic_element" />, and Cosmos Simulation startup EU all scale with parallel (startup EU along a concave power curve, see below), while startup Hydrogen and Helium consumption remains constant.
 * Once formed, the UI shows the Arcanic Armillary connection, embedded <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> count, current maximum parallel, and Compressed Astral Array output chance. A standalone Astrograph also estimates the Cosmos Simulation startup chance from its stored gases, hidden during Astral Array Compression.
-* Inserting <ItemLink id="gtladditions:create_data" /> into the controller GUI slot replaces all base outputs per parallel with 15,728,640 mB of <FluidLink id="gtceu:raw_star_matter_plasma" />.
+* Inserting <ItemLink id="gtladditions:create_data" /> into the controller GUI slot replaces all base outputs per parallel with 31,457,280 mB of <FluidLink id="gtceu:raw_star_matter_plasma" />.
 * The startup EU shown in the UI estimates the Cosmos Simulation startup cost from the current circuit 1~4, maximum parallel, and Arcanic Armillary status; while Astral Array Compression is running, it shows that recipe's fixed startup cost instead.
 
 </Column>

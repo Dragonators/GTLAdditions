@@ -83,6 +83,9 @@ class ApocalypticWarpQuantumMatrix(holder: IMachineBlockEntity, vararg args: Any
 
     override fun getMaxParallel(): Int = Int.MAX_VALUE
 
+    override fun getTheoreticalParallel(): Long =
+        if (isFormed && quantumWarpTrait.hasInfiniteParallel()) Long.MAX_VALUE else super.getTheoreticalParallel()
+
     override fun createRecipeLogic(vararg args: Any): RecipeLogic = ApocalypticMatrixRecipeLogic(this)
 
     override fun getRecipeLogic(): ApocalypticMatrixRecipeLogic = super.getRecipeLogic() as ApocalypticMatrixRecipeLogic

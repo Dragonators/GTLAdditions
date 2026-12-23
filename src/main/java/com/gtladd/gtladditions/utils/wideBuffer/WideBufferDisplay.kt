@@ -19,50 +19,44 @@ import org.gtlcore.gtlcore.integration.ae2.MEFluidUnits
 import org.gtlcore.gtlcore.utils.NumberUtils
 import org.gtlcore.gtlcore.utils.Registries
 import org.gtlcore.gtlcore.utils.datastructure.Int128
+import org.gtlcore.gtlcore.utils.datastructure.Int128.ZERO
 import snownee.jade.api.ITooltip
 import snownee.jade.api.fluid.JadeFluidObject
-import java.math.BigInteger
 
 object WideBufferDisplay {
     const val MARKER = "gtladdWideBufferDisplay"
     private const val COUNT = "precise_count"
 
-    fun outgoingAmounts(pending: Map<AEKey, Int128>): Map<AEKey, BigInteger> {
-        val amounts = linkedMapOf<AEKey, BigInteger>()
-        pending.forEach { (key, amount) -> amounts.merge(key, amount.toBigInteger(), BigInteger::add) }
-        return amounts
-    }
-
     fun write(tag: CompoundTag, machine: MEPatternBufferPartMachineBase, pendingAmounts: Map<AEKey, Int128>) {
         tag.putBoolean(MARKER, true)
-        tag.putInt("proxies", machine.proxies.size)
+        tag.putInt("proxies", machine.boundProxyPositions.size)
 
-        val items = linkedMapOf<Item, BigInteger>()
-        val fluids = linkedMapOf<Fluid, BigInteger>()
+        val items = linkedMapOf<Item, Int128>()
+        val fluids = linkedMapOf<Fluid, Int128>()
         val slots = machine as IWidePatternBuffer
 
         for (index in 0 until slots.wideSlotCount()) {
             val slot = slots.wideSlot(index)
             slot.wideInputs().forEach { (key, amount) ->
                 when (key) {
-                    is AEItemKey -> items.merge(key.item, amount.toBigInteger(), BigInteger::add)
-                    is AEFluidKey -> fluids.merge(key.fluid, amount.toBigInteger(), BigInteger::add)
+                    is AEItemKey -> items.getOrPut(key.item) { ZERO() }.saturatedAdd(amount)
+                    is AEFluidKey -> fluids.getOrPut(key.fluid) { ZERO() }.saturatedAdd(amount)
                 }
             }
 
             slot.catalystItems().forEach { (key, amount) ->
-                if (amount > 0L) items.merge(key.item, BigInteger.valueOf(amount), BigInteger::add)
+                if (amount > 0L) items.getOrPut(key.item) { ZERO() }.saturatedAdd(amount)
             }
             slot.catalystFluids().forEach { (key, amount) ->
-                if (amount > 0L) fluids.merge(key.fluid, BigInteger.valueOf(amount), BigInteger::add)
+                if (amount > 0L) fluids.getOrPut(key.fluid) { ZERO() }.saturatedAdd(amount)
             }
         }
 
         machine.sharedCatalystInventory.contents.forEach {
-            if (it is ItemStack && !it.isEmpty) items.merge(it.item, BigInteger.valueOf(it.count.toLong()), BigInteger::add)
+            if (it is ItemStack && !it.isEmpty) items.getOrPut(it.item) { ZERO() }.saturatedAdd(it.count.toLong())
         }
         machine.sharedCatalystTank.contents.forEach {
-            if (it is FluidStack && !it.isEmpty) fluids.merge(it.fluid, BigInteger.valueOf(it.amount), BigInteger::add)
+            if (it is FluidStack && !it.isEmpty) fluids.getOrPut(it.fluid) { ZERO() }.saturatedAdd(it.amount)
         }
 
         val itemTags = ListTag()
@@ -71,7 +65,7 @@ object WideBufferDisplay {
             itemTags.add(
                 CompoundTag().apply {
                     putString("item", key.toString())
-                    putString(COUNT, count.toString())
+                    putInt128(COUNT, count)
                 }
             )
         }
@@ -83,18 +77,18 @@ object WideBufferDisplay {
             fluidTags.add(
                 CompoundTag().apply {
                     putString("fluid", key.toString())
-                    putString(COUNT, count.toString())
+                    putInt128(COUNT, count)
                 }
             )
         }
         tag.put("fluids", fluidTags)
 
         val pending = ListTag()
-        outgoingAmounts(pendingAmounts).forEach { (key, count) ->
+        pendingAmounts.forEach { (key, count) ->
             pending.add(
                 CompoundTag().apply {
                     put("key", key.toTagGeneric())
-                    putString(COUNT, count.toString())
+                    putInt128(COUNT, count)
                 }
             )
         }
@@ -107,13 +101,13 @@ object WideBufferDisplay {
         for (value in data.getList("items", Tag.TAG_COMPOUND.toInt())) {
             val tag = value as CompoundTag
             val item = Registries.getItem(tag.getString("item")) ?: continue
-            item(tooltip, ItemStack(item), tag.getString(COUNT))
+            item(tooltip, ItemStack(item), tag.getInt128(COUNT))
         }
 
         for (value in data.getList("fluids", Tag.TAG_COMPOUND.toInt())) {
             val tag = value as CompoundTag
             val fluid = Registries.getFluid(tag.getString("fluid")) ?: continue
-            fluid(tooltip, fluid, tag.getString(COUNT))
+            fluid(tooltip, fluid, tag.getInt128(COUNT))
         }
 
         val pending = data.getList("pending", Tag.TAG_COMPOUND.toInt())
@@ -122,30 +116,30 @@ object WideBufferDisplay {
             for (value in pending) {
                 val tag = value as CompoundTag
                 when (val key = AEKey.fromTagGeneric(tag.getCompound("key"))) {
-                    is AEItemKey -> item(tooltip, key.toStack(1), tag.getString(COUNT))
-                    is AEFluidKey -> fluid(tooltip, key.fluid, tag.getString(COUNT))
+                    is AEItemKey -> item(tooltip, key.toStack(1), tag.getInt128(COUNT))
+                    is AEFluidKey -> fluid(tooltip, key.fluid, tag.getInt128(COUNT))
                 }
             }
         }
     }
 
-    private fun item(tooltip: ITooltip, stack: ItemStack, count: String) {
+    private fun item(tooltip: ITooltip, stack: ItemStack, count: Int128) {
         tooltip.add(tooltip.elementHelper.smallItem(stack))
         tooltip.append(
             Component.literal(" ")
-                .append(Component.literal(NumberUtils.formatDouble(BigInteger(count).toDouble())).withStyle(ChatFormatting.DARK_PURPLE))
+                .append(Component.literal(NumberUtils.formatDouble(count.toDouble())).withStyle(ChatFormatting.DARK_PURPLE))
                 .append(Component.literal(" × ").withStyle(ChatFormatting.WHITE))
                 .append(stack.hoverName.copy().withStyle(ChatFormatting.GOLD))
         )
     }
 
-    private fun fluid(tooltip: ITooltip, fluid: Fluid, count: String) {
+    private fun fluid(tooltip: ITooltip, fluid: Fluid, count: Int128) {
         tooltip.add(GTElementHelper.smallFluid(JadeFluidObject.of(fluid)))
         tooltip.append(
-            Component.literal(" ${formatFluid(BigInteger(count))} ").withStyle(ChatFormatting.DARK_PURPLE)
+            Component.literal(" ${formatFluid(count)} ").withStyle(ChatFormatting.DARK_PURPLE)
                 .append(fluid.fluidType.description.copy().withStyle(ChatFormatting.DARK_AQUA))
         )
     }
 
-    fun formatFluid(amount: BigInteger): String = MEFluidUnits.formatDisplayAmount(amount.toDouble())
+    fun formatFluid(amount: Int128): String = MEFluidUnits.formatDisplayAmount(amount.toDouble())
 }

@@ -21,7 +21,6 @@ import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.client.gui.widget.MEOutListGridWidget
 import org.gtlcore.gtlcore.utils.datastructure.Int128
 import java.math.BigDecimal
-import java.math.BigInteger
 import java.math.MathContext
 import java.util.Optional
 
@@ -32,8 +31,8 @@ class WideBufferOutputWidget(
     rows: Int,
     private val amounts: Map<AEKey, Int128>
 ) : MEOutListGridWidget(x, y, rows, Object2LongOpenHashMap()) {
-    private val sentAmounts = linkedMapOf<AEKey, BigInteger>()
-    private val displayedAmounts = linkedMapOf<AEKey, BigInteger>()
+    private val sentAmounts = linkedMapOf<AEKey, Int128>()
+    private val displayedAmounts = linkedMapOf<AEKey, Int128>()
 
     private fun updateRowKeys() {
         list.clear()
@@ -54,28 +53,27 @@ class WideBufferOutputWidget(
     }
 
     override fun writeListChange(buffer: FriendlyByteBuf) {
-        val changes = linkedMapOf<AEKey, BigInteger>()
+        val changes = linkedMapOf<AEKey, Int128>()
         val iterator = sentAmounts.keys.iterator()
         while (iterator.hasNext()) {
             val key = iterator.next()
             if (amounts[key]?.isPositive != true) {
-                changes[key] = BigInteger.ZERO
+                changes[key] = Int128.ZERO()
                 iterator.remove()
             }
         }
         amounts.forEach { (key, amount) ->
-            if (amount.isPositive) {
-                val exact = amount.toBigInteger()
-                if (sentAmounts[key] != exact) {
-                    changes[key] = exact
-                    sentAmounts[key] = exact
-                }
+            if (amount.isPositive && sentAmounts[key] != amount) {
+                changes[key] = amount
+                // The bus changes its amounts in place; a retained reference would always compare equal.
+                sentAmounts[key] = amount.copy()
             }
         }
         buffer.writeVarInt(changes.size)
         changes.forEach { (key, amount) ->
             buffer.writeNbt(key.toTagGeneric())
-            buffer.writeUtf(amount.toString(), 39)
+            buffer.writeLong(amount.high)
+            buffer.writeLong(amount.low)
         }
     }
 
@@ -84,20 +82,20 @@ class WideBufferOutputWidget(
         if (count == 0) return
         repeat(count) {
             val tag = buffer.readNbt()
-            val amount = BigInteger(buffer.readUtf(39))
+            val amount = Int128(buffer.readLong(), buffer.readLong())
             val key = tag?.let(AEKey::fromTagGeneric)
             if (key != null) {
-                if (amount.signum() > 0) displayedAmounts[key] = amount else displayedAmounts.remove(key)
+                if (amount.isPositive) displayedAmounts[key] = amount else displayedAmounts.remove(key)
             }
         }
         displayList.clear()
         displayedAmounts.forEach { (key, amount) ->
             // The inherited ingredient-link API only needs a bounded icon stack.
-            displayList.add(GenericStack(key, amount.min(BigInteger.valueOf(Long.MAX_VALUE)).toLong()))
+            displayList.add(GenericStack(key, amount.longValue()))
         }
     }
 
-    fun getExactAmount(index: Int): BigInteger? = getAt(index)?.what()?.let(displayedAmounts::get)
+    fun getExactAmount(index: Int): Int128? = getAt(index)?.what()?.let(displayedAmounts::get)
 
     override fun createDisplayWidget(x: Int, y: Int, index: Int): Widget = WideDisplaySlot(x, y, this, index)
 
@@ -126,7 +124,7 @@ class WideBufferOutputWidget(
                 val text = if (Minecraft.getInstance().font.width(full) <= 132) {
                     full
                 } else {
-                    val shortened = BigDecimal(amount).round(MathContext(6)).stripTrailingZeros().toEngineeringString()
+                    val shortened = BigDecimal(amount.toBigInteger()).round(MathContext(6)).stripTrailingZeros().toEngineeringString()
                     if (key is AEFluidKey) "≈$shortened mB" else "≈$shortened"
                 }
                 DrawerHelper.drawText(graphics, text, (x + 21).toFloat(), (y + 6).toFloat(), 1.0f, -1)
@@ -153,6 +151,6 @@ class WideBufferOutputWidget(
     }
 
     companion object {
-        fun formatAmount(key: AEKey, amount: BigInteger): String = if (key is AEFluidKey) "$amount mB" else "× $amount"
+        fun formatAmount(key: AEKey, amount: Int128): String = if (key is AEFluidKey) "$amount mB" else "× $amount"
     }
 }

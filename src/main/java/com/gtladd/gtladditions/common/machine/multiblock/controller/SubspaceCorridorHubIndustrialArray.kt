@@ -142,7 +142,7 @@ open class SubspaceCorridorHubIndustrialArray(holder: IMachineBlockEntity, varar
     }
 
     @OnlyIn(Dist.CLIENT)
-    override fun getModulesForRendering(): List<ModuleRenderInfo?> = listOf(
+    override fun getModulesForRendering(): List<ModuleRenderInfo> = listOf(
         ModuleRenderInfo(
             BlockPos(-1, -100, -29),
             Direction.EAST,

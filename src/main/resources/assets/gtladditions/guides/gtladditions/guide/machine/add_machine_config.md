@@ -96,6 +96,10 @@ GTLAdditions-owned machines:
     <BlockImage id="gtladditions:heart_of_the_cosmos" scale="3" />
 </Row>
 
+<Row>
+    <BlockImage id="gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module" scale="3" />
+</Row>
+
 External machines changed by this mod to use the greedy setting:
 
 <Row>
@@ -151,6 +155,7 @@ Notes:
 
 * <ItemLink id="gtladditions:heart_of_the_cosmos" /> uses greedy allocation in normal cross-recipe mode with a fixed 20t duration; at tier 3 in Concurrent Mode, the same recipe may occupy up to 64 spacetime-resonance processes.
 * <ItemLink id="gtladditions:apocalyptic_quantum_warp_matrix" /> uses greedy allocation in finite mode; after reaching 4 hours of runtime, full Astral Arrays, and binding to a running <ItemLink id="gtladditions:time_space_distorter" />, it enters infinite mode with independent infinite parallel per recipe.
+* <ItemLink id="gtladditions:suprachronal_assembly_resonatic_circuit_assembly_module" /> shares its host <ItemLink id="gtceu:suprachronal_assembly_line" />'s <ItemLink id="gtladditions:thread_modifier_hatch" />: it uses greedy allocation (minimum duration 20t) when the host has the hatch, and switches into Concurrent Mode when the host's hatch holds a <ItemLink id="gtladditions:compressed_astral_array" />.
 
 </Column>
 

@@ -15,11 +15,15 @@ import com.gregtechceu.gtceu.api.recipe.modifier.ParallelLogic
 import com.gtladd.gtladditions.common.machine.hatch.OreProcessorHatch
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.gtladd.gtladditions.utils.recipe.OreProcessorRecipeHelper
+import org.gtlcore.gtlcore.api.machine.multiblock.IParallelInfo
 import org.gtlcore.gtlcore.api.machine.trait.IRecipeCapabilityMachine
+import org.gtlcore.gtlcore.api.recipe.IGTRecipe
 import org.gtlcore.gtlcore.api.recipe.RecipeMultiplierTracker
 import org.gtlcore.gtlcore.common.data.GTLRecipeModifiers
 
-class BasicOreProcessorMachine(holder: IMachineBlockEntity) : WorkableElectricMultiblockMachine(holder) {
+class BasicOreProcessorMachine(holder: IMachineBlockEntity) :
+    WorkableElectricMultiblockMachine(holder),
+    IParallelInfo {
 
     private var opHatch: OreProcessorHatch? = null
 
@@ -51,7 +55,11 @@ class BasicOreProcessorMachine(holder: IMachineBlockEntity) : WorkableElectricMu
         IRecipeCapabilityMachine.attachConfigurators(configuratorPanel, self() as WorkableElectricMultiblockMachine)
     }
 
-    fun getParallel(): Long = GTLRecipeModifiers.getHatchParallel(this).toLong() * (opHatch?.parallelMultiplier ?: 1)
+    override fun getTheoreticalParallel(): Long =
+        if (isFormed) GTLRecipeModifiers.getHatchParallel(this).toLong() * (opHatch?.parallelMultiplier ?: 1) else 0L
+
+    override fun getActualParallel(): Long =
+        recipeLogic.lastRecipe?.takeIf { recipeLogic.isWorking }?.let { IGTRecipe.of(it).realParallels } ?: 0L
 
     companion object {
         fun recipeModifier(machine: MetaMachine?, recipe: GTRecipe, params: OCParams, result: OCResult): GTRecipe? {
