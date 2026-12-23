@@ -15,6 +15,6 @@ interface IHarmonyMachineExtension {
     fun getDisplayStartupEnergy(): BigInteger
 
     companion object {
-        const val CREATE_DATA_PLASMA = 15_728_640L
+        const val CREATE_DATA_PLASMA = 31_457_280L
     }
 }

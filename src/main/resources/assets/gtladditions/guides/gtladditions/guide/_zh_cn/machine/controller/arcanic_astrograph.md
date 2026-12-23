@@ -21,7 +21,7 @@ item_ids:
 * <ItemLink id="gtladditions:arcanic_astrograph" /> 是比 <ItemLink id="gtceu:eye_of_harmony" /> 更加致密的微缩宇宙，基础并行为 2048。
 * 机器沿用 <ItemLink id="gtceu:eye_of_harmony" /> 的消耗逻辑：<ItemLink id="kubejs:quantum_chromodynamic_charge" />、<FluidLink id="gtceu:cosmic_element" /> 与宇宙模拟启动耗能均会随并行增加（启动耗能按凹幂增长，见下文），启动用的氢氦消耗量不变。
 * 成型后，界面显示奥法浑天仪连接状态、已嵌入的 <ItemLink id="gtladditions:astral_array" link={false} linkColor={true} /> 数量、当前最大并行数和压缩星阵产出概率。独立运行时还会根据缓存中的氢氦量预估宇宙模拟启动成功率，星阵压缩期间隐藏这项预估。
-* 在主机 GUI 中的槽位放入 <ItemLink id="gtladditions:create_data" /> 后，每并行的基础产物全部替换为 15,728,640 mB <FluidLink id="gtceu:raw_star_matter_plasma" />。
+* 在主机 GUI 中的槽位放入 <ItemLink id="gtladditions:create_data" /> 后，每并行的基础产物全部替换为 31,457,280 mB <FluidLink id="gtceu:raw_star_matter_plasma" />。
 * 界面中的启动耗能按当前 1~4 号电路、最大并行数与奥法浑天仪状态预估；运行星阵压缩时显示其固定启动耗能。
 
 </Column>

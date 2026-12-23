@@ -1,17 +1,14 @@
 package com.gtladd.gtladditions.client.gui
 
-import appeng.api.stacks.AEKey
 import appeng.api.stacks.GenericStack
 import com.gregtechceu.gtceu.api.block.IMachineBlock
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition
-import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine
 import com.gregtechceu.gtceu.api.pattern.MultiblockShapeInfo
 import com.gregtechceu.gtceu.client.renderer.MultiblockInWorldPreviewRenderer
 import com.gtladd.gtladditions.api.machine.feature.IStructureTierMachine
 import com.gtladd.gtladditions.api.pattern.StructureTierLayout
 import com.gtladd.gtladditions.mixin.gtceu.client.MultiblockInWorldPreviewRendererAccessor
-import com.gtladd.gtladditions.mixin.gtlcore.client.PatternPreviewPatternAccessor
 import com.gtladd.gtladditions.mixin.gtlcore.client.SparsePreviewShapeAccessor
 import com.gtladd.gtladditions.utils.ComponentExtensions.toComponent
 import com.lowdragmc.lowdraglib.utils.BlockInfo
@@ -19,7 +16,6 @@ import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import it.unimi.dsi.fastutil.longs.LongSet
 import it.unimi.dsi.fastutil.longs.LongSets
-import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
@@ -33,9 +29,7 @@ import net.minecraftforge.api.distmarker.OnlyIn
 import org.gtlcore.gtlcore.client.preview.PreviewHeight
 import org.gtlcore.gtlcore.client.preview.SparsePreviewShape
 import org.gtlcore.gtlcore.client.preview.WorldPreview
-import org.gtlcore.gtlcore.integration.ae2.pattern.MultiblockPatternEncoding
 import java.util.WeakHashMap
-import java.util.function.Predicate
 
 @OnlyIn(Dist.CLIENT)
 object StructureTierPreview {
@@ -43,7 +37,6 @@ object StructureTierPreview {
     private val kept = HashMap<Pair<StructureTierLayout, IntRange>, LongSet>()
     private val sparse = WeakHashMap<SparsePreviewShape, HashMap<IntRange, SparsePreviewShape>>()
     private val full = WeakHashMap<MultiblockShapeInfo, HashMap<IntRange, MultiblockShapeInfo>>()
-    private val tiers = WeakHashMap<IMultiController, TierCache>()
 
     private var shownAt: BlockPos? = null
     private var shownTicks = 0
@@ -191,66 +184,31 @@ object StructureTierPreview {
     fun shown(layout: StructureTierLayout, tier: Int, upgrade: Boolean): IntRange =
         if (upgrade && tier > layout.minTier) tier..tier else 0..tier
 
-    fun filterShown(
-        pattern: PatternPreviewPatternAccessor,
-        shown: IntRange,
-        predicate: Predicate<BlockPos>
-    ): Predicate<BlockPos> {
-        val cache = cache(pattern, shown) ?: return predicate
-        if (cache.allInTiers && shown.first == shown.last) {
-            val kept = cache.tierPositions[shown.first]
-            return Predicate { predicate.test(it) && kept.contains(it.asLong()) }
-        }
-        val last = cache.tierPositions.lastIndex
-        if (shown.first == 0 && shown.last == last - 1) {
-            val hidden = cache.tierPositions[last]
-            return Predicate { predicate.test(it) && !hidden.contains(it.asLong()) }
-        }
-        return Predicate { predicate.test(it) && !cache.isHidden(it.asLong(), shown) }
-    }
+    fun whole(layout: StructureTierLayout, shown: IntRange): Boolean = shown.first == 0 && shown.last == layout.maxTier
 
-    /** GTLCore already counts a replaced position as its replacement, so a hidden one gives that back. */
-    fun materials(
-        pattern: PatternPreviewPatternAccessor,
-        shown: IntRange,
-        list: List<List<GenericStack>>,
-        replacements: Map<BlockPos, AEKey>
-    ): List<List<GenericStack>> {
-        val cache = cache(pattern, shown) ?: return list
-        val minus = cache.hiddenMaterials(shown, pattern.materials, replacements)
-
-        return list.mapNotNull { options ->
-            val deduct = minus.getLong(options[0].what)
-            when {
-                deduct == 0L -> options
-                options[0].amount <= deduct -> null
-                else -> {
-                    val left = options[0].amount - deduct
-                    options.map { GenericStack(it.what, left) }
-                }
-            }
-        }
-    }
-
-    fun dimensions(pattern: PatternPreviewPatternAccessor, shown: IntRange, modules: Boolean): PreviewHeight.Dimensions? =
-        cache(pattern, shown)?.bounds(shown)?.dimensions(modules)
-
-    /** The controller belongs to the base that upgrade views hide, so its height is read from the whole structure up to the tier. */
-    fun controllerHeight(pattern: PatternPreviewPatternAccessor, shown: IntRange, modules: Boolean): Int? {
-        val range = if (shown.first == 0) shown else 0..shown.last
-        return cache(pattern, range)?.bounds(range)?.aboveBottom(pattern.controllerBase.self().pos.y, modules)
-    }
-
-    private fun cache(pattern: PatternPreviewPatternAccessor, shown: IntRange): TierCache? {
-        val controller = pattern.controllerBase
+    /** Returns the controller's height over the structure up to the shown tier, as an upgrade view hides the base it stands in. */
+    fun hideTiers(blocks: MutableMap<BlockPos, BlockInfo>, controller: MultiblockControllerMachine, shown: IntRange): Int {
         val layout = (controller as IStructureTierMachine).structureTierTrait.layout
-        if (whole(layout, shown)) return null
-        return tiers.getOrPut(controller) { TierCache.build(pattern, layout) }
+        for (tier in shown.last + 1..layout.maxTier) hideTier(blocks, controller, layout, tier)
+
+        val height = PreviewHeight()
+        for ((pos, info) in blocks) {
+            if (!info.blockState.isAir) height.include(pos.x, pos.y, pos.z)
+        }
+
+        for (tier in 0 until shown.first) hideTier(blocks, controller, layout, tier)
+        return height.aboveBottom(controller.pos.y)
     }
 
-    fun outputs(definition: MultiblockMachineDefinition, layout: StructureTierLayout, shown: IntRange): List<GenericStack> {
-        if (whole(layout, shown)) return MultiblockPatternEncoding.outputs(definition)
+    private fun hideTier(blocks: MutableMap<BlockPos, BlockInfo>, controller: MultiblockControllerMachine, layout: StructureTierLayout, tier: Int) {
+        val origin = controller.pos
+        val cursor = BlockPos.MutableBlockPos()
+        layout.forEachPosition(tier, origin.x, origin.y, origin.z, controller.frontFacing, controller.upwardsFacing, controller.isFlipped) { x, y, z ->
+            blocks.remove(cursor.set(x, y, z))
+        }
+    }
 
+    fun outputs(definition: MultiblockMachineDefinition, shown: IntRange): List<GenericStack> {
         val machine = Component.translatable(definition.descriptionId)
         val name = if (shown.first == 0) {
             "gtladditions.structure_tier.xei.structure".toComponent(machine, shown.last)
@@ -280,194 +238,5 @@ object StructureTierPreview {
             },
             "gtladditions.structure_tier.preview.upgrade.hint".toComponent.withStyle(ChatFormatting.GRAY)
         )
-    }
-
-    private fun whole(layout: StructureTierLayout, shown: IntRange): Boolean = shown.first == 0 && shown.last == layout.maxTier
-
-    private class Box(
-        var minX: Int,
-        var minY: Int,
-        var minZ: Int,
-        var maxX: Int,
-        var maxY: Int,
-        var maxZ: Int
-    ) {
-        constructor(x: Int, y: Int, z: Int) : this(x, y, z, x, y, z)
-
-        fun include(x: Int, y: Int, z: Int) {
-            if (x < minX) minX = x
-            if (y < minY) minY = y
-            if (z < minZ) minZ = z
-            if (x > maxX) maxX = x
-            if (y > maxY) maxY = y
-            if (z > maxZ) maxZ = z
-        }
-
-        fun includeInto(height: PreviewHeight, moduleOnly: Boolean) {
-            height.include(minX, minY, minZ, moduleOnly)
-            height.include(maxX, maxY, maxZ, moduleOnly)
-        }
-    }
-
-    private class TierCache(
-        val tierPositions: Array<LongSet>,
-        private val tierMaterials: Array<Object2LongOpenHashMap<AEKey>>,
-        private val tierHostBounds: Array<Box?>,
-        private val tierModuleBounds: Array<Box?>,
-        private val extraHost: Box?,
-        private val extraModule: Box?,
-        val allInTiers: Boolean
-    ) {
-        private val heights = HashMap<IntRange, PreviewHeight>()
-        private val baseHiddenMaterials = HashMap<IntRange, Object2LongOpenHashMap<AEKey>>()
-
-        fun isHidden(posLong: Long, shown: IntRange): Boolean {
-            for (tier in 0 until shown.first) {
-                if (tierPositions[tier].contains(posLong)) return true
-            }
-            for (tier in shown.last + 1 until tierPositions.size) {
-                if (tierPositions[tier].contains(posLong)) return true
-            }
-            return false
-        }
-
-        fun hiddenMaterials(
-            shown: IntRange,
-            materials: Map<BlockPos, AEKey>,
-            replacements: Map<BlockPos, AEKey>
-        ): Object2LongOpenHashMap<AEKey> {
-            val base = baseHiddenMaterials.getOrPut(shown) {
-                if (shown.first == 0 && shown.last == tierMaterials.lastIndex - 1) {
-                    tierMaterials[tierMaterials.lastIndex]
-                } else {
-                    Object2LongOpenHashMap<AEKey>().also { sum ->
-                        for (tier in 0 until shown.first) addAll(sum, tierMaterials[tier])
-                        for (tier in shown.last + 1 until tierMaterials.size) addAll(sum, tierMaterials[tier])
-                    }
-                }
-            }
-            if (replacements.isEmpty()) return base
-
-            var adjusted: Object2LongOpenHashMap<AEKey>? = null
-            for ((pos, replacement) in replacements) {
-                if (!isHidden(pos.asLong(), shown)) continue
-                val original = materials[pos] ?: continue
-                if (original == replacement) continue
-                val map = adjusted ?: base.clone().also { adjusted = it }
-                map.addTo(original, -1L)
-                map.addTo(replacement, 1L)
-            }
-            return adjusted ?: base
-        }
-
-        fun bounds(shown: IntRange): PreviewHeight = heights.getOrPut(shown) {
-            PreviewHeight().also { height ->
-                for (tier in shown) {
-                    tierHostBounds[tier]?.includeInto(height, false)
-                    tierModuleBounds[tier]?.includeInto(height, true)
-                }
-                extraHost?.includeInto(height, false)
-                extraModule?.includeInto(height, true)
-            }
-        }
-
-        companion object {
-            fun build(pattern: PatternPreviewPatternAccessor, layout: StructureTierLayout): TierCache {
-                val controller = pattern.controllerBase.self()
-                val origin = controller.pos
-                val facing = controller.frontFacing
-                val upwards = controller.upwardsFacing
-                val flipped = controller.isFlipped
-                val tierCount = layout.maxTier + 1
-
-                val tierPositions = Array<LongSet>(tierCount) { tier ->
-                    val size = layout.cells(tier).size
-                    if (size == 0) LongSets.EMPTY_SET else LongOpenHashSet(size)
-                }
-                val tierMaterials = Array(tierCount) { Object2LongOpenHashMap<AEKey>() }
-                val tierHostBounds = arrayOfNulls<Box>(tierCount)
-                val tierModuleBounds = arrayOfNulls<Box>(tierCount)
-                val materials = pattern.materials
-                val blockMap = pattern.blockMap
-                val moduleOnly = pattern.moduleOnlyBlocks
-                val hasModules = moduleOnly.isNotEmpty()
-                val cursor = BlockPos.MutableBlockPos()
-                var countedBlocks = 0
-                var countedMaterials = 0
-
-                for (tier in 0 until tierCount) {
-                    val positions = tierPositions[tier] as? LongOpenHashSet ?: continue
-                    val matCounts = tierMaterials[tier]
-                    var hostBox: Box? = null
-                    var modBox: Box? = null
-
-                    layout.forEachPosition(tier, origin.x, origin.y, origin.z, facing, upwards, flipped) { x, y, z ->
-                        positions.add(BlockPos.asLong(x, y, z))
-                        cursor.set(x, y, z)
-
-                        val key = materials[cursor]
-                        if (key != null) {
-                            matCounts.addTo(key, 1L)
-                            countedMaterials++
-                        }
-
-                        val info = blockMap[cursor]
-                        if (info != null) {
-                            countedBlocks++
-                            if (!info.blockState.isAir) {
-                                if (hasModules && cursor in moduleOnly) {
-                                    modBox?.include(x, y, z) ?: run { modBox = Box(x, y, z) }
-                                } else {
-                                    hostBox?.include(x, y, z) ?: run { hostBox = Box(x, y, z) }
-                                }
-                            }
-                        }
-                    }
-
-                    tierHostBounds[tier] = hostBox
-                    tierModuleBounds[tier] = modBox
-                }
-
-                var extraHost: Box? = null
-                var extraModule: Box? = null
-                if (countedBlocks < blockMap.size) {
-                    for ((pos, info) in blockMap) {
-                        if (info == null || info.blockState.isAir) continue
-                        val packed = pos.asLong()
-                        if (containsAny(tierPositions, packed)) continue
-                        if (hasModules && pos in moduleOnly) {
-                            extraModule?.include(pos.x, pos.y, pos.z) ?: run { extraModule = Box(pos.x, pos.y, pos.z) }
-                        } else {
-                            extraHost?.include(pos.x, pos.y, pos.z) ?: run { extraHost = Box(pos.x, pos.y, pos.z) }
-                        }
-                    }
-                }
-
-                return TierCache(
-                    tierPositions = tierPositions,
-                    tierMaterials = tierMaterials,
-                    tierHostBounds = tierHostBounds,
-                    tierModuleBounds = tierModuleBounds,
-                    extraHost = extraHost,
-                    extraModule = extraModule,
-                    allInTiers = countedBlocks == blockMap.size && countedMaterials == materials.size
-                )
-            }
-
-            private fun containsAny(sets: Array<LongSet>, posLong: Long): Boolean {
-                for (set in sets) {
-                    if (set.contains(posLong)) return true
-                }
-                return false
-            }
-
-            private fun addAll(target: Object2LongOpenHashMap<AEKey>, source: Object2LongOpenHashMap<AEKey>) {
-                val iterator = source.object2LongEntrySet().fastIterator()
-                while (iterator.hasNext()) {
-                    val entry = iterator.next()
-                    target.addTo(entry.key, entry.longValue)
-                }
-            }
-        }
     }
 }

@@ -16,7 +16,7 @@ GTLAdditions 基于 Minecraft Forge 1.20.1 与 GregTech Leisure 生态开发。�
 | 需求 | 版本 / 范围 |
 | --- | --- |
 | Java | `>= 21` |
-| GTLCore (`gtlcore`) | `>= 1.2.3.4` |
+| GTLCore (`gtlcore`) | `>= 1.2.3.4-fix1` |
 | Stargate Journey (`sgjourney`) | 仅支持 `0.6.55` |
 | Embeddium (`embeddium`) | `>= 0.3.19`，客户端侧 |
 | Oculus (`oculus`) | `>= 1.7.0`，客户端侧 |
@@ -25,7 +25,7 @@ GTLAdditions 基于 Minecraft Forge 1.20.1 与 GregTech Leisure 生态开发。�
 ## 安装流程
 
 1. 在[此处](https://pan.quark.cn/s/d13f899cdab5#/list/share)或[这里](https://drive.google.com/drive/folders/1Ga_w-TmDKNru0me1kAM_gXyedz_Ne4-x)下载 `GregTech Leisure`，然后使用你的 Minecraft 启动器安装它。
-2. 删除其中的 `GTLCore`，接着在[这里](https://github.com/AaAdoniSsS/GTLCore)下载并安装最新版 GTLCore。
+2. 删除其中的 `GTLCore`，接着在[这里](https://github.com/GNSW/GTLCore)下载并安装最新版 GTLCore。
 3. 将 GTLAdditions 添加到 `mods` 文件夹中。
 4. 使用 JEI 和游戏内 GTLAdditions 指南查询配方、结构与功能细节。
 
